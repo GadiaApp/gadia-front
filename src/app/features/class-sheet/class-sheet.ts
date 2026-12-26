@@ -54,6 +54,7 @@ import { JoinGroup } from '../class-forms/join-group';
 import { LeaveGroup } from '../class-forms/leave-group';
 import { LeaveSchool } from '../class-forms/leave-school';
 import { CoursePanel } from '../course-panel/course-panel';
+import { PupilContacts } from './pupil-contacts';
 
 type Sheet = Response<'groups.show'>;
 type Pupil = Sheet['pupils'][number];
@@ -107,6 +108,7 @@ type Task =
     LeaveSchool,
     ListExport,
     PageLayout,
+    PupilContacts,
     RouterLink,
     YearStrip,
   ],
@@ -140,6 +142,13 @@ export class ClassSheet {
   protected readonly canOpenPeople = computed(() =>
     this.abilities.can('family_account.manage'),
   );
+
+  /** Who cannot open the files still sees whom to call, in a drawer */
+  protected readonly canCall = computed(
+    () => !this.canOpenPeople() && this.abilities.can('pupil.guardians'),
+  );
+  protected readonly reached = signal<Pupil | null>(null);
+
   /** With its dates. Null while it is over: nothing changes any more. */
   protected readonly openYear = computed(() => {
     const sheet = this.sheet();

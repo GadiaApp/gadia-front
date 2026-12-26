@@ -77,6 +77,17 @@
                 <a class="gadia-name" [routerLink]="['/personnes', pupil.id]">{{
                   listedName(pupil)
                 }}</a>
+              } @else if (canCall()) {
+                <button
+                  class="gadia-text-button text-left font-semibold underline"
+                  type="button"
+                  [attr.aria-label]="
+                    listedName(pupil) + ', joindre les responsables'
+                  "
+                  (click)="reached.set(pupil)"
+                >
+                  {{ listedName(pupil) }}
+                </button>
               } @else {
                 <strong>{{ listedName(pupil) }}</strong>
               }
@@ -106,6 +117,17 @@
                       [routerLink]="['/personnes', pupil.id]"
                       >{{ listedName(pupil) }}</a
                     >
+                  } @else if (canCall()) {
+                    <button
+                      class="gadia-text-button text-left font-semibold underline"
+                      type="button"
+                      [attr.aria-label]="
+                        listedName(pupil) + ', joindre les responsables'
+                      "
+                      (click)="reached.set(pupil)"
+                    >
+                      {{ listedName(pupil) }}
+                    </button>
                   } @else {
                     <strong>{{ listedName(pupil) }}</strong>
                   }
@@ -331,4 +353,7 @@
     (saved)="finish({ text: $event })"
     (closed)="editing.set(null)"
   />
+}
+@if (reached(); as pupil) {
+  <gadia-pupil-contacts [pupil]="pupil" (closed)="reached.set(null)" />
 }

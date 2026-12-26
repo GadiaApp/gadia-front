@@ -16,7 +16,7 @@ export const PASSWORD = 'une phrase assez courte';
 const ROOT = join(__dirname, '..', '.e2e');
 let used = 0;
 
-const STAFF = /School life|Management|Administrator/;
+const STAFF = /School life|Supervisor|Management|Administrator/;
 
 /**
  * Login of a person who needs no second step. Each call gives the next one, so that the
@@ -75,6 +75,13 @@ export function ageRecoveryAddress(login: string, days: number) {
   execFileSync('node', [...program, login, String(days)], {
     cwd: join(ROOT, 'api'),
   });
+}
+
+/** Login of the first account whose label starts so */
+export function loginOf(label: string): string {
+  const lines = readFileSync(join(ROOT, 'accounts.txt'), 'utf8').split('\n');
+  const line = lines.find((one) => one.includes(label));
+  return line!.match(/[a-z-]+\.[a-z-]+\d*/)![0];
 }
 
 /**

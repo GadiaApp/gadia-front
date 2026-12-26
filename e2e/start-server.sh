@@ -18,7 +18,7 @@ if [ "$(git -C "$api" rev-parse HEAD 2>/dev/null)" != "$revision" ] || [ ! -d "$
 fi
 
 cat >"$api/.env" <<ENV
-TZ=UTC
+TZ=Europe/Paris
 NODE_ENV=development
 HOST=127.0.0.1
 PORT=3399

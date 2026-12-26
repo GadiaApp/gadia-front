@@ -92,7 +92,9 @@ export class PageLayout {
       this.compact() ||
       this.session
         .account()
-        ?.roles.some((role) => role === 'admin' || role === 'school_life'),
+        ?.roles.some((role) =>
+          ['admin', 'school_life', 'supervisor'].includes(role),
+        ),
   );
 
   private readonly isWide = isWideScreen();
