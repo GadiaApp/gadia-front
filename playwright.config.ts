@@ -4,6 +4,13 @@ const URL = 'http://127.0.0.1:3399';
 const phone = { viewport: { width: 360, height: 740 }, hasTouch: true };
 
 /**
+ * Time zone of the browser, of the tests and of the API: around midnight, they would
+ * otherwise not be on the same day.
+ */
+const TIME_ZONE = 'Europe/Paris';
+process.env['TZ'] = TIME_ZONE;
+
+/**
  * Chromium on the computer of a developer. The CI adds the two others, with E2E_ALL=1.
  */
 export default defineConfig({
@@ -15,7 +22,7 @@ export default defineConfig({
   use: {
     baseURL: URL,
     locale: 'fr-FR',
-    timezoneId: 'Europe/Paris',
+    timezoneId: TIME_ZONE,
     trace: 'retain-on-failure',
   },
   projects: [
