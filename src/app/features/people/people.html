@@ -8,16 +8,28 @@
         }
       </p>
     </div>
-    @if (canAdd) {
-      <button
-        aeButton
-        variant="primary"
-        icon="user-plus"
-        (click)="adding.set(true)"
-      >
-        Ajouter une personne
-      </button>
-    }
+    <div class="flex flex-wrap gap-2.5">
+      @if (found()?.total; as total) {
+        <gadia-list-export
+          [columns]="['contacts', 'nationalNumber']"
+          [scope]="
+            counted(total, 'personne') +
+            (isFiltered() ? ', selon les filtres en cours' : '')
+          "
+          [read]="export"
+        />
+      }
+      @if (canAdd) {
+        <button
+          aeButton
+          variant="primary"
+          icon="user-plus"
+          (click)="adding.set(true)"
+        >
+          Ajouter une personne
+        </button>
+      }
+    </div>
   </div>
   <search class="flex flex-wrap items-center gap-2.5">
     <ae-search-field

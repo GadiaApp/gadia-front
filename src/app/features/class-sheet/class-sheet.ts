@@ -39,6 +39,7 @@ import { CourseAction } from '@shared/course-action';
 import { CourseTeachers } from '@shared/course-teachers';
 import { Course } from '@shared/course-texts';
 import { formatShortDay } from '@shared/dates';
+import { ExtraColumns, ListExport } from '@shared/list-export';
 import { PageLayout } from '@shared/page-layout';
 import { listedName, nameOf } from '@shared/person-name';
 import { counted, formatHours, listed } from '@shared/texts';
@@ -104,6 +105,7 @@ type Task =
     JoinGroup,
     LeaveGroup,
     LeaveSchool,
+    ListExport,
     PageLayout,
     RouterLink,
     YearStrip,
@@ -160,6 +162,11 @@ export class ClassSheet {
       this.sheet()?.pupils.filter(({ id }) => this.selected().includes(id)) ??
       [],
   );
+  protected readonly export = (extras: ExtraColumns) =>
+    this.api.call('exports.pupils', {
+      params: { id: this.id() },
+      query: extras,
+    });
   protected readonly task = signal<Task | null>(null);
   protected readonly editing = signal<{ course: Course | null } | null>(null);
 

@@ -14,6 +14,11 @@
           <button aeButton icon="printer" (click)="page.print()">
             Imprimer la liste
           </button>
+          <gadia-list-export
+            [columns]="['contacts', 'guardians', 'nationalNumber']"
+            [scope]="counted(sheet()!.pupils.length, 'élève')"
+            [read]="export"
+          />
         }
         @if (canManage()) {
           <button aeButton icon="pencil-simple" (click)="start('edit')">

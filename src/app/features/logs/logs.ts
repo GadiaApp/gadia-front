@@ -51,7 +51,7 @@ import {
 
 type LogName = 'securite' | 'consultations';
 type Filter = 'onglet' | 'personne' | 'du' | 'au' | 'evenement' | 'droit';
-type Nature = 'refused' | 'change' | 'reading';
+type Nature = 'refused' | 'change' | 'export' | 'reading';
 
 interface Line {
   id: string;
@@ -84,8 +84,13 @@ const lineOfEvent = (event: SecurityEvent): Line => ({
   people: [event.person, event.actor],
 });
 
-const describeNature = ({ isRefused, isChange }: Access): Nature => {
+const describeNature = ({
+  isRefused,
+  isChange,
+  exportedRows,
+}: Access): Nature => {
   if (isRefused) return 'refused';
+  if (exportedRows !== null) return 'export';
   return isChange ? 'change' : 'reading';
 };
 
@@ -145,6 +150,7 @@ export class Logs {
   protected readonly natures = {
     refused: { label: 'Refus', tone: 'danger' },
     change: { label: 'Modification', tone: 'warning' },
+    export: { label: 'Export', tone: 'info' },
     reading: { label: 'Consultation', tone: 'neutral' },
   } as const;
   protected readonly kinds = Object.entries(EVENT_NAMES);

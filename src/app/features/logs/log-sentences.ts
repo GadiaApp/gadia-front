@@ -3,6 +3,7 @@ import { Response } from '@core/api-client';
 import { formatDay } from '@shared/dates';
 import { loggedName } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
+import { counted } from '@shared/texts';
 
 export type SecurityEvent = Response<'logs.security'>['events'][number];
 export type Access = Response<'logs.accesses'>['accesses'][number];
@@ -173,10 +174,14 @@ function describeTarget(access: Access) {
 
 /** "Jade Brun, au nom de Karim Picard, a consulté les coordonnées de Léa Martin" */
 export function describeAccess(access: Access) {
-  const { person, lentBy, isRefused, isChange } = access;
+  const { person, lentBy, isRefused, isChange, exportedRows } = access;
   const who = lentBy
     ? `${inside(person)}, au nom ${of(inside(lentBy))},`
     : inside(person);
+  if (exportedRows !== null)
+    return capitalised(
+      `${who} a exporté ${describeTarget(access)} (${counted(exportedRows, 'ligne')})`,
+    );
   const verb = isChange ? 'a modifié' : 'a consulté';
   const did = isRefused ? 'n’a pas eu le droit d’ouvrir ou de modifier' : verb;
   return capitalised(`${who} ${did} ${describeTarget(access)}`);

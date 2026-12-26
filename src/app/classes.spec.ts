@@ -1302,6 +1302,35 @@ describe('Classes', () => {
       expect(sheet.textContent).toContain('Martin Léa');
     });
 
+    it('exports the pupils, with the columns that were asked for', async () => {
+      const read = () =>
+        app.http.expectOne(({ url }) => url === '/api/groups/g2/export');
+      await openSheet(SHEET, {
+        ...JADE,
+        actions: [...JADE.actions, 'pupil.record'],
+      });
+      await app.click('Exporter');
+      expect(app.text()).toContain('de la page, pour 2 élèves.');
+      expect(app.text()).toContain('INE des élèves');
+      expect(app.text()).not.toContain('Responsables et leurs coordonnées');
+      const box = app.element.querySelector<HTMLInputElement>(
+        'dialog[open] input[type="checkbox"]',
+      )!;
+      box.click();
+      await app.settle();
+      expect(app.text()).toContain('Supprimez le fichier dès que');
+      await app.click('Télécharger');
+      const request = read();
+      expect(request.request.params.toString()).toBe('contacts=1');
+      request.flush({
+        success: true,
+        data: { fileName: '2de-B.csv', content: 'Nom' },
+      });
+      await app.settle();
+      expect(app.page.save).toHaveBeenCalledOnceWith('2de-B.csv', 'Nom');
+      expect(app.element.querySelector('dialog[open]')).toBeNull();
+    });
+
     it('says that a class is gone, and lets the person try again', async () => {
       await signIn(JADE);
       await go('/classes/g2');

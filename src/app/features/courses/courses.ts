@@ -34,6 +34,7 @@ import { SchoolYear, SchoolYears } from '@core/school-years';
 import { CourseAction } from '@shared/course-action';
 import { CourseTeachers } from '@shared/course-teachers';
 import { Course, hasNoTeacher } from '@shared/course-texts';
+import { ListExport } from '@shared/list-export';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, formatHours, listed, plain } from '@shared/texts';
@@ -94,6 +95,7 @@ interface TaughtSubject {
     CoursePanel,
     CourseTeachers,
     LevelHours,
+    ListExport,
     PageLayout,
     RouterLink,
     SubjectPanel,
@@ -140,6 +142,8 @@ export class Courses {
     return !!year && year.state !== 'over';
   });
   protected readonly search = signal('');
+  protected readonly export = () =>
+    this.api.call('exports.courses', { params: { id: this.year()!.id } });
 
   protected readonly canManage = computed(() =>
     this.abilities.can('structure.manage'),
