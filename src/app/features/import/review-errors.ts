@@ -30,7 +30,7 @@ import { countOf, explainProblem, locate } from './review-texts';
     <gadia-review-list [list]="errors" [lines]="lines" />
     <ng-template #lines let-items>
       <div class="ae-tablewrap">
-        <table class="ae-table gadia-lines">
+        <table class="ae-table">
           <caption class="ae-sr">
             Lignes en erreur
           </caption>

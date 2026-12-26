@@ -16,6 +16,7 @@ import {
   AeField,
   AeModal,
   AePassword,
+  AeLink,
 } from '@gadia/aether-ui';
 
 import { ApiFailure } from '@core/api-client';
@@ -32,6 +33,7 @@ import { Proof } from '@core/proof';
     AeButton,
     AeCodeInput,
     AeField,
+    AeLink,
     AeModal,
     AePassword,
     FormsModule,
@@ -69,11 +71,7 @@ import { Proof } from '@core/proof';
               />
             </ae-field>
             <p>
-              <button
-                class="ae-link gadia-text-button"
-                type="button"
-                (click)="swap()"
-              >
+              <button aeLink (click)="swap()">
                 {{
                   isBackup()
                     ? 'Utiliser l’application'

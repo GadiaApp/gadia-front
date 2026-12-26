@@ -26,6 +26,7 @@ import {
   AeTabs,
   AeToaster,
   TableColumn,
+  AeLink,
 } from '@gadia/aether-ui';
 import { Subscription } from 'rxjs';
 
@@ -93,6 +94,7 @@ type Task =
     AeCheckbox,
     AeDataTable,
     AeEmptyState,
+    AeLink,
     AeModal,
     AeSkeletonRows,
     AeTabPanel,
