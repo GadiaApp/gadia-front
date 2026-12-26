@@ -14,6 +14,7 @@ import {
   AeButton,
   AeFooter,
   AeModal,
+  AePageSection,
   AeToaster,
 } from '@gadia/aether-ui';
 
@@ -21,7 +22,6 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { CodeSheets } from '@core/code-sheets';
 import { describeBlock, describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
-import { PageSection } from '@shared/page-section';
 import { stateOf } from '@shared/person-name';
 
 type Change = 'code' | 'disable' | 'enable' | 'secondStep';
@@ -61,9 +61,9 @@ const CHANGES: Record<
  */
 @Component({
   selector: 'gadia-account-panel',
-  imports: [AeBadge, AeBanner, AeButton, AeFooter, AeModal, PageSection],
+  imports: [AeBadge, AeBanner, AeButton, AeFooter, AeModal, AePageSection],
   template: `
-    <gadia-page-section
+    <ae-page-section
       heading="Compte"
       detail="Pour entrer dans Gadia. Personne d’autre ne connaît le mot de passe."
     >
@@ -95,7 +95,7 @@ const CHANGES: Record<
           }
         </div>
       }
-    </gadia-page-section>
+    </ae-page-section>
     <ae-modal [heading]="texts[asked()].heading" [(open)]="confirming">
       <p>{{ texts[asked()].text }}</p>
       <ng-container aeFooter>

@@ -1,34 +1,18 @@
+import { SUBJECT_COLOR_NAMES } from '@gadia/aether-ui';
+
 import { Response } from '@core/api-client';
 import { counted, plain } from '@shared/texts';
 
 export type Subject = Response<'subjects.index'>[number];
 export type SubjectTeacher = Response<'subject_teachers.index'>[number];
 
-/** Names of the colours of the design system, in the order of their numbers */
-export const COLOURS = [
-  'Violet',
-  'Rose',
-  'Vert d’eau',
-  'Bleu',
-  'Orange',
-  'Prune',
-  'Ocre',
-  'Vert',
-  'Sapin',
-  'Magenta',
-  'Bleu nuit',
-  'Bronze',
-  'Indigo',
-  'Gris',
-].map((name, index) => ({ name, number: index + 1 }));
-
 export const colourName = (colour: number) =>
-  COLOURS.find(({ number }) => number === colour)?.name ?? '';
+  SUBJECT_COLOR_NAMES.at(colour - 1) ?? '';
 
 /** The colour that the fewest subjects have, to tell a new one apart */
 export function freeColour(subjects: Subject[]) {
-  const uses = COLOURS.map(
-    ({ number }) => subjects.filter(({ colour }) => colour === number).length,
+  const uses = SUBJECT_COLOR_NAMES.map(
+    (_, index) => subjects.filter(({ colour }) => colour === index + 1).length,
   );
   return uses.indexOf(Math.min(...uses)) + 1;
 }

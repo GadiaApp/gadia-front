@@ -7,14 +7,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { AeBanner, AeButton, AeField } from '@gadia/aether-ui';
+import { AeBanner, AeButton, AeCodeInput, AeField } from '@gadia/aether-ui';
 
 import { ApiFailure } from '@core/api-client';
 import { describeFailure, WRONG_BACKUP_CODE } from '@core/error-messages';
 import { readReturnAddress } from '@core/return-address';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
-import { CodeInput } from '@shared/code-input';
 
 /**
  * Asks for the code after the password. The name of the person is not known here: the
@@ -22,7 +21,7 @@ import { CodeInput } from '@shared/code-input';
  */
 @Component({
   selector: 'gadia-second-step',
-  imports: [AeBanner, AeButton, AeField, AuthLayout, CodeInput],
+  imports: [AeBanner, AeButton, AeCodeInput, AeField, AuthLayout],
   template: `
     <gadia-auth-layout heading="Vérification">
       @if (problem()) {
@@ -44,8 +43,9 @@ import { CodeInput } from '@shared/code-input';
           [label]="isBackup() ? 'Code de secours' : 'Code à 6 chiffres'"
           [error]="error()"
         >
-          <gadia-code-input
-            [kind]="isBackup() ? 'printed' : 'digits'"
+          <ae-code-input
+            [kind]="isBackup() ? 'letters' : 'digits'"
+            [length]="isBackup() ? 10 : 6"
             [(value)]="code"
             (filled)="isBackup() || submit()"
           />
@@ -103,12 +103,12 @@ export class SecondStep {
   protected readonly sending = signal(false);
   protected readonly error = signal('');
   protected readonly problem = signal('');
-  private readonly field = viewChild.required(CodeInput);
+  private readonly field = viewChild.required(AeCodeInput);
 
   protected swap() {
     this.isBackup.update((isBackup) => !isBackup);
     this.error.set('');
-    this.field().clear();
+    this.field().value.set('');
     this.field().focus();
   }
 
@@ -143,7 +143,7 @@ export class SecondStep {
         this.isBackup() ? WRONG_BACKUP_CODE : describeFailure(failure),
       );
     else this.problem.set(describeFailure(failure));
-    if (failure.kind === 'refused') this.field().clear();
+    if (failure.kind === 'refused') this.field().value.set('');
     this.field().focus();
     if (failure.kind === 'unreachable') this.field().selectAll();
   }

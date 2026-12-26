@@ -60,13 +60,24 @@
       />
     }
     @if (details(); as calendar) {
-      <gadia-year-timeline
-        [year]="calendar"
-        [plans]="plans()"
-        [closures]="calendar.closures"
-        [levels]="levels()"
-        [alone]="alone()"
-      />
+      <section
+        class="ae-card gadia-roomy-card"
+        aria-labelledby="timeline-title"
+      >
+        <div class="flex flex-col gap-0.5">
+          <h2 id="timeline-title" class="ae-heading">
+            L’année en un coup d’œil
+          </h2>
+          <p class="ae-small ae-muted">
+            Les mêmes dates sont écrites dans les listes en dessous.
+          </p>
+        </div>
+        <ae-timeline
+          [from]="calendar.startsOn"
+          [to]="calendar.endsOn"
+          [rows]="drawing()"
+        />
+      </section>
       <div class="grid items-start gap-6 lg:grid-cols-[8fr_7fr]">
         <section class="flex flex-col gap-2.5" aria-labelledby="plans-title">
           <div class="flex min-h-[44px] items-center">

@@ -16,6 +16,7 @@ import {
   AeFooter,
   AeInput,
   AeModal,
+  AePageSection,
   AeSchool,
   AeToaster,
 } from '@gadia/aether-ui';
@@ -26,7 +27,6 @@ import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { School } from '@core/school';
 import { UnsavedWork } from '@core/unsaved-work';
-import { PageSection } from '@shared/page-section';
 import { initialsOf } from '@shared/school-brand';
 
 const MAX_BYTES = 1024 * 1024;
@@ -56,11 +56,11 @@ const readAsAddress = (file: File) =>
     AeFooter,
     AeInput,
     AeModal,
+    AePageSection,
     AeSchool,
-    PageSection,
   ],
   template: `
-    <gadia-page-section
+    <ae-page-section
       heading="Nom de l’établissement"
       detail="Il est visible avant la connexion."
     >
@@ -91,8 +91,8 @@ const readAsAddress = (file: File) =>
           </button>
         </div>
       </form>
-    </gadia-page-section>
-    <gadia-page-section
+    </ae-page-section>
+    <ae-page-section
       heading="Logo"
       detail="Sans logo, Gadia affiche les initiales de l’établissement."
     >
@@ -135,7 +135,7 @@ const readAsAddress = (file: File) =>
           }
         </div>
       </div>
-    </gadia-page-section>
+    </ae-page-section>
     <ae-modal heading="Retirer le logo" [(open)]="removing">
       <p>
         Gadia affichera les initiales. Pour remettre ce logo, il faudra

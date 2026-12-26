@@ -12,20 +12,26 @@ import {
   AeActions,
   AeBanner,
   AeButton,
+  AeCheckboxGroup,
   AeField,
   AeFooter,
+  AeInlineQuestion,
   AeInput,
   AeModal,
 } from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
-import { DeleteQuestion } from '@features/school-year/delete-question';
 import { injectChange } from '@shared/change';
 import { injectFocus } from '@shared/focus';
 
-import { findTwin, readCapacity, Room, RoomPlan } from './room-list';
-import { TypeChoice } from './type-choice';
+import {
+  findTwin,
+  readCapacity,
+  Room,
+  RoomPlan,
+  typeOptions,
+} from './room-list';
 
 /**
  * Creates a room, corrects it, takes it out of service or deletes it.
@@ -36,12 +42,12 @@ import { TypeChoice } from './type-choice';
     AeActions,
     AeBanner,
     AeButton,
+    AeCheckboxGroup,
     AeField,
     AeFooter,
+    AeInlineQuestion,
     AeInput,
     AeModal,
-    DeleteQuestion,
-    TypeChoice,
   ],
   template: `
     <ae-modal
@@ -80,7 +86,15 @@ import { TypeChoice } from './type-choice';
             </select>
           </ae-field>
         }
-        <gadia-type-choice [types]="plan().types" [(chosen)]="typeIds" />
+        <ae-checkbox-group
+          label="Types, un ou plusieurs"
+          [options]="types()"
+          [(value)]="typeIds"
+        >
+          <p class="ae-ui ae-muted py-2">
+            Aucun type. Vous pouvez en créer depuis « Types de salle ».
+          </p>
+        </ae-checkbox-group>
         <ae-field
           label="Capacité, facultative"
           [help]="
@@ -145,8 +159,8 @@ import { TypeChoice } from './type-choice';
               </div>
             </div>
           } @else if (question() === 'delete') {
-            <gadia-delete-question
-              [name]="one.name"
+            <ae-inline-question
+              question="Supprimer « {{ one.name }} » ?"
               detail="Vous ne pourrez pas revenir en arrière."
               [sending]="change.sending()"
               (kept)="question.set(null)"
@@ -204,6 +218,7 @@ export class RoomPanel {
   protected readonly siteId = linkedSignal(
     () => this.room()?.siteId ?? this.plan().sites.at(0)?.id ?? '',
   );
+  protected readonly types = computed(() => typeOptions(this.plan().types));
   protected readonly typeIds = linkedSignal(() => this.room()?.typeIds ?? []);
   protected readonly capacity = linkedSignal(() =>
     String(this.room()?.capacity ?? ''),
@@ -221,7 +236,7 @@ export class RoomPanel {
   protected ask(question: 'close' | 'delete') {
     this.change.problem.set('');
     this.question.set(question);
-    this.focus('.gadia-close-question, gadia-delete-question');
+    this.focus('.gadia-close-question, ae-inline-question');
   }
 
   protected save() {

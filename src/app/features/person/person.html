@@ -32,7 +32,7 @@
       }
     }
     @if (shown.person.wards.length) {
-      <gadia-page-section
+      <ae-page-section
         heading="Enfants"
         detail="Les élèves dont cette personne est responsable."
       >
@@ -49,7 +49,7 @@
             </li>
           }
         </ul>
-      </gadia-page-section>
+      </ae-page-section>
     }
     <gadia-account-panel [person]="shown.person" (changed)="load()" />
     <gadia-record-form [person]="shown.person" (changed)="load()" />

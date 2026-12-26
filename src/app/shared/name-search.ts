@@ -7,7 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { AeBanner, AeButton, AeField, AeSearchField } from '@gadia/aether-ui';
+import { AeBanner, AeField, AeResultPicker } from '@gadia/aether-ui';
 import { Observable } from 'rxjs';
 
 import { ApiFailure } from '@core/api-client';
@@ -16,7 +16,6 @@ import { listedName } from '@shared/person-name';
 
 const TYPING_MS = 250;
 const SHORTEST_SEARCH = 2;
-const SHOWN = 8;
 
 export interface FoundName {
   id: string;
@@ -29,51 +28,19 @@ export interface FoundName {
  */
 @Component({
   selector: 'gadia-name-search',
-  imports: [AeBanner, AeButton, AeField, AeSearchField],
+  imports: [AeBanner, AeField, AeResultPicker],
   template: `
     @if (problem()) {
       <ae-banner tone="danger">{{ problem() }}</ae-banner>
     }
     <ae-field [label]="label()">
-      <ae-search-field
+      <ae-result-picker
         [label]="label()"
-        placeholder="Deux lettres au moins"
-        [value]="text()"
-        (valueChange)="text.set($event ?? '')"
-        (keydown.enter)="$event.preventDefault()"
+        [(text)]="text"
+        [results]="results()"
+        (picked)="picked.emit($event.person)"
       />
     </ae-field>
-    @if (found(); as people) {
-      <p role="status" [class.sr-only]="people.length">
-        {{
-          people.length
-            ? people.length + (people.length > 1 ? ' résultats' : ' résultat')
-            : 'Aucun nom ne correspond.'
-        }}
-      </p>
-      @if (people.length) {
-        <ul class="flex flex-col gap-2" aria-label="Noms trouvés">
-          @for (person of people.slice(0, shown); track person.id) {
-            <li>
-              <button
-                aeButton
-                type="button"
-                class="gadia-choice"
-                (click)="pick(person)"
-              >
-                {{ listedName(person) }}
-                @if (describe()?.(person); as text) {
-                  <span class="ae-small ae-muted">{{ text }}</span>
-                }
-              </button>
-            </li>
-          }
-        </ul>
-        @if (people.length > shown) {
-          <p class="ae-muted">D’autres noms correspondent : précisez.</p>
-        }
-      }
-    }
   `,
   host: { class: 'flex flex-col gap-3' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -86,8 +53,6 @@ export class NameSearch<Found extends FoundName = FoundName> {
   readonly describe = input<(person: Found) => string>();
   readonly picked = output<Found>();
 
-  protected readonly listedName = listedName;
-  protected readonly shown = SHOWN;
   protected readonly text = signal('');
   protected readonly problem = signal('');
 
@@ -96,9 +61,15 @@ export class NameSearch<Found extends FoundName = FoundName> {
     search: string;
     people: Found[];
   } | null>(null);
-  protected readonly found = computed(() => {
+  protected readonly results = computed(() => {
     const answer = this.answer();
-    return answer?.search === this.text().trim() ? answer.people : null;
+    if (answer?.search !== this.text().trim()) return null;
+    return answer.people.map((person) => ({
+      id: person.id,
+      label: listedName(person),
+      detail: this.describe()?.(person),
+      person,
+    }));
   });
 
   constructor() {
@@ -111,11 +82,6 @@ export class NameSearch<Found extends FoundName = FoundName> {
       }, TYPING_MS);
       onCleanup(() => clearTimeout(waiting));
     });
-  }
-
-  protected pick(person: Found) {
-    this.text.set('');
-    this.picked.emit(person);
   }
 
   private read(search: string) {

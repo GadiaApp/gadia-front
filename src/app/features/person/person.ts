@@ -10,14 +10,19 @@ import {
   untracked,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AeBadge, AeBanner, AeLink, AeSkeletonRows } from '@gadia/aether-ui';
+import {
+  AeBadge,
+  AeBanner,
+  AeLink,
+  AePageSection,
+  AeSkeletonRows,
+} from '@gadia/aether-ui';
 import { map, Observable, of, Subscription, switchMap } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { PageLayout } from '@shared/page-layout';
-import { PageSection } from '@shared/page-section';
 import { nameOf } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
 
@@ -42,10 +47,10 @@ interface File {
     AeBadge,
     AeBanner,
     AeLink,
+    AePageSection,
     AeSkeletonRows,
     GuardiansPanel,
     PageLayout,
-    PageSection,
     RecordForm,
     RouterLink,
     SchoolingPanel,

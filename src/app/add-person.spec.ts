@@ -210,9 +210,7 @@ describe('Adding a person', () => {
       data: { total: 1, people: [{ ...ZOE, classes: ['2de B'], roles: [] }] },
     });
     await app.settle();
-    app.element
-      .querySelector<HTMLElement>('[aria-label="Noms trouvés"] button')!
-      .click();
+    app.element.querySelector<HTMLElement>('.ae-results button')!.click();
     await app.settle();
     await app.answer('/api/pupils/p1', { ...ZOE, guardians: [] });
     expect(app.text()).toContain('Responsable de Zoé Quillivic');

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
 } from '@angular/core';
@@ -10,6 +11,7 @@ import {
   AeBreadcrumbs,
   AeButton,
   AeEmptyState,
+  AeSteps,
   AeToaster,
 } from '@gadia/aether-ui';
 
@@ -19,8 +21,16 @@ import { SchoolYear, yearName } from '@core/school-years';
 import { PageLayout } from '@shared/page-layout';
 import { isWideScreen } from '@shared/wide-screen';
 
-import { ImportSteps, Step } from './import-steps';
-import { Source } from './import-texts';
+import { Source, Step } from './import-texts';
+
+const STEPS = [
+  'Choisir la source',
+  'Déposer les fichiers',
+  'Associer les colonnes',
+  'Vérifier',
+  'Résultat',
+];
+const COLUMNS_STEP = 3;
 
 /**
  * What every step of an import has around it. Records are compared side by side: a phone only
@@ -33,7 +43,7 @@ import { Source } from './import-texts';
     AeBreadcrumbs,
     AeButton,
     AeEmptyState,
-    ImportSteps,
+    AeSteps,
     PageLayout,
     RouterLink,
   ],
@@ -57,7 +67,11 @@ import { Source } from './import-texts';
         </div>
       </div>
       @if (isWide()) {
-        <gadia-import-steps [current]="step()" [source]="source()" />
+        <ae-steps
+          label="Étapes de l’import"
+          [steps]="steps()"
+          [current]="step()"
+        />
         <hr class="ae-divider" />
         <ng-content />
       } @else {
@@ -91,6 +105,16 @@ export class ImportFrame {
   readonly source = input.required<Source>();
   readonly year = input<SchoolYear | null>(null);
 
+  /** Only the CSV files have columns to choose */
+  protected readonly steps = computed(() =>
+    STEPS.map((name, index) => ({
+      name,
+      skipped:
+        index + 1 === COLUMNS_STEP && this.source() !== 'csv'
+          ? 'Pour les fichiers CSV'
+          : undefined,
+    })),
+  );
   protected readonly isWide = isWideScreen();
   protected readonly path = [
     { label: 'Classes et groupes', link: '/classes' },

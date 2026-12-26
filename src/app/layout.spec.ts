@@ -15,7 +15,7 @@ const SCHOOL = {
 describe('Layout', () => {
   let app: TestApp;
   const drawer = () =>
-    app.element.querySelector<HTMLDialogElement>('dialog.gadia-drawer')!;
+    app.element.querySelector<HTMLDialogElement>('dialog.ae-drawer')!;
   const logos = () => app.element.querySelectorAll('svg[role=img]').length;
   const goTo = async (url: string) => {
     await TestBed.inject(Router).navigateByUrl(url);

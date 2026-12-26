@@ -191,7 +191,9 @@ describe('Subjects', () => {
       .expectOne(({ url }) => url === '/api/teachers')
       .flush({ success: true, data: [TEACHERS[0]] });
     await app.settle();
-    [...app.element.querySelectorAll<HTMLElement>('.gadia-choice')][0].click();
+    [
+      ...app.element.querySelectorAll<HTMLElement>('.ae-results button'),
+    ][0].click();
     await app.settle();
     await app.click('Créer la matière');
     expect(await accept('/api/subjects', { id: 'es' })).toEqual({

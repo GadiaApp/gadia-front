@@ -14,6 +14,7 @@ import {
   AeBanner,
   AeButton,
   AeCheckbox,
+  AeCodeInput,
   AeField,
   AeLink,
   AeSkeletonRows,
@@ -28,7 +29,6 @@ import { readReturnAddress } from '@core/return-address';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
 import { BackupCodes } from '@shared/backup-codes';
-import { CodeInput } from '@shared/code-input';
 import { injectFocus } from '@shared/focus';
 
 import { QrCode } from './qr-code';
@@ -54,12 +54,12 @@ const WRONG =
     AeBanner,
     AeButton,
     AeCheckbox,
+    AeCodeInput,
     AeField,
     AeLink,
     AeSkeletonRows,
     AuthLayout,
     BackupCodes,
-    CodeInput,
     FormsModule,
     QrCode,
     RouterLink,
@@ -94,7 +94,7 @@ export class MfaSetup implements OnInit {
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
   protected readonly codeError = signal('');
-  private readonly field = viewChild(CodeInput);
+  private readonly field = viewChild(AeCodeInput);
 
   /** The answer of the last confirmation never came: it may have been made */
   private isAnswerLost = false;
@@ -183,7 +183,7 @@ export class MfaSetup implements OnInit {
     else this.problem.set(describeFailure(failure));
     if (this.part() !== 'scan') return;
     if (failure.kind === 'unreachable') this.isAnswerLost = true;
-    else this.field()?.clear();
+    else this.field()?.value.set('');
     this.field()?.focus();
     if (failure.kind === 'unreachable') this.field()?.selectAll();
   }

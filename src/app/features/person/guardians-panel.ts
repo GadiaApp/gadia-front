@@ -7,11 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AeBadge, AeButton, AeLink, AeModal } from '@gadia/aether-ui';
+import {
+  AeBadge,
+  AeButton,
+  AeLink,
+  AeModal,
+  AePageSection,
+} from '@gadia/aether-ui';
 
 import { Response } from '@core/api-client';
 import { formatDay } from '@shared/dates';
-import { PageSection } from '@shared/page-section';
 import { nameOf } from '@shared/person-name';
 
 import { ACCESS_NAMES } from './guardian-access';
@@ -30,12 +35,12 @@ type Guardian = NonNullable<Pupil['guardians']>[number];
     AeButton,
     AeLink,
     AeModal,
+    AePageSection,
     GuardianForm,
-    PageSection,
     RouterLink,
   ],
   template: `
-    <gadia-page-section
+    <ae-page-section
       heading="Responsables"
       detail="Ce que chacun peut voir et faire pour cet élève."
     >
@@ -89,7 +94,7 @@ type Guardian = NonNullable<Pupil['guardians']>[number];
           </button>
         </div>
       }
-    </gadia-page-section>
+    </ae-page-section>
     <ae-modal
       [heading]="heading()"
       [open]="target() !== null"

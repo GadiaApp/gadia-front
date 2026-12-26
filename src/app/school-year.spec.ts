@@ -188,7 +188,7 @@ describe('School year', () => {
     expect(app.text()).toContain(
       'Commence avant la fin du 1er trimestre, le 27 novembre.',
     );
-    expect(app.element.querySelector('.gadia-timeline-conflict')).toBeTruthy();
+    expect(app.element.querySelector('.ae-timeline .is-conflict')).toBeTruthy();
     await app.click('Enregistrer les dates');
     app.http.expectNone('/api/term-plans/p1');
     await fill(start, '2026-12-01');

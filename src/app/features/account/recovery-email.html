@@ -1,5 +1,5 @@
 @if (school.identity()?.canSendMail) {
-  <gadia-page-section
+  <ae-page-section
     heading="Adresse de récupération"
     detail="Pour choisir un autre mot de passe si vous oubliez le vôtre."
   >
@@ -41,7 +41,7 @@
               label="Code à 6 chiffres"
               [error]="error()"
             >
-              <gadia-code-input [(value)]="code" (filled)="confirm()" />
+              <ae-code-input [(value)]="code" (filled)="confirm()" />
             </ae-field>
             <div class="flex flex-wrap gap-3">
               <button
@@ -136,7 +136,7 @@
     } @else if (!problem()) {
       <ae-skeleton-rows [rows]="2" />
     }
-  </gadia-page-section>
+  </ae-page-section>
   <ae-modal heading="Retirer l’adresse de récupération" [(open)]="removing">
     <p>
       Si vous oubliez votre mot de passe, seul votre établissement pourra vous
