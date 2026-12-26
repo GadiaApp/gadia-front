@@ -35,8 +35,10 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { CodeSheets } from '@core/code-sheets';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYears, yearName } from '@core/school-years';
+import { ExtraColumns, ListExport } from '@shared/list-export';
 import { PageLayout } from '@shared/page-layout';
 import { ACCOUNT_STATES, listedName, stateOf } from '@shared/person-name';
+import { counted } from '@shared/texts';
 import { isWideScreen } from '@shared/wide-screen';
 
 import { AddPerson, kindsToAdd } from './add-person';
@@ -90,6 +92,7 @@ const known = <Key extends string>(
     AePagination,
     AeSearchField,
     AeSkeletonRows,
+    ListExport,
     PageLayout,
     RouterLink,
   ],
@@ -132,6 +135,7 @@ export class People {
   ];
   protected readonly listedName = listedName;
   protected readonly stateOf = stateOf;
+  protected readonly counted = counted;
   protected readonly describeType = describeType;
   protected readonly describeFunction = describeFunction;
   protected readonly describeLinks = describeLinks;
@@ -230,6 +234,11 @@ export class People {
       },
     });
   }
+
+  protected readonly export = (extras: ExtraColumns) =>
+    this.api.call('exports.people', {
+      query: { ...this.filters(), ...extras },
+    });
 
   private ask(page: number) {
     return this.api.call('people.index', {

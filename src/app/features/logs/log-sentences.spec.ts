@@ -34,6 +34,7 @@ const access = (more: object) =>
     targetCourse: null,
     isRefused: false,
     isChange: false,
+    exportedRows: null,
     createdAt: '2026-12-24T10:00:00.000Z',
     ...more,
   } as Access);

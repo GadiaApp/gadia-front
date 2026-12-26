@@ -37,6 +37,7 @@ const access = (id: string, more: object = {}) => ({
   targetGroup: null,
   isRefused: false,
   isChange: false,
+  exportedRows: null,
   createdAt: '2026-12-24T10:00:00.000Z',
   ...more,
 });
@@ -54,6 +55,18 @@ describe('Log sentences', () => {
       );
     expect(line({ isChange: true })).toBe(
       'Léa Martin a modifié un import de fichiers',
+    );
+  });
+
+  it('tells what left the application, and how many lines', () => {
+    const line = access('1', {
+      targetKind: 'group',
+      targetPerson: null,
+      targetGroup: '2de B',
+      exportedRows: 31,
+    }) as Access;
+    expect(describeAccess(line)).toBe(
+      'Léa Martin a exporté les coordonnées des élèves de 2de B (31 lignes)',
     );
   });
 });

@@ -14,6 +14,9 @@
       @if (year(); as shown) {
         <gadia-year-select [year]="shown" />
       }
+      @if (!open() && courses()?.length) {
+        <gadia-list-export [read]="export" />
+      }
       @if (isOpen() && timed().length) {
         <button aeButton icon="clock" (click)="isTiming.set(true)">
           Durées par niveau

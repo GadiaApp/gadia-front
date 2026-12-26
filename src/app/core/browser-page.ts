@@ -29,6 +29,18 @@ export class BrowserPage {
     print();
   }
 
+  /** Puts a text in a file, among the downloads of the person */
+  save(fileName: string, content: string) {
+    const address = URL.createObjectURL(
+      new Blob([content], { type: 'text/csv;charset=utf-8' }),
+    );
+    const link = document.createElement('a');
+    link.href = address;
+    link.download = fileName;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(address), 60_000);
+  }
+
   /** Tells whether the browser accepted */
   async copy(text: string) {
     try {
