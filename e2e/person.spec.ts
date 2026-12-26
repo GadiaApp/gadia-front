@@ -34,7 +34,7 @@ test('adds a guardian, changes their record, then removes the access', async ({
   await checkScreen(page);
   await page.getByRole('link', { name: 'Martin Léa' }).click();
   await expect(page.getByRole('heading', heading('Léa Martin'))).toBeVisible();
-  await expect(page.getByText('2de B')).toBeVisible();
+  await expect(page.getByText('Élève 2de B')).toBeVisible();
   await checkScreen(page);
 
   const digits = String(project.name.length).padStart(10, '0');
