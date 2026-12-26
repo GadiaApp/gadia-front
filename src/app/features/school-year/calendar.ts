@@ -1,3 +1,5 @@
+import { TimelineRow } from '@gadia/aether-ui';
+
 import { Response } from '@core/api-client';
 import { formatShortDay, Period } from '@shared/dates';
 import { listed } from '@shared/texts';
@@ -159,39 +161,68 @@ export const CLOSURE_KINDS: { value: Closure['kind']; label: string }[] = [
   { value: 'bridge', label: 'Pont' },
 ];
 
-/** Place of some days on the width of the year, in percent */
-export interface Span {
-  left: number;
-  width: number;
+/** "1er", from "1er trimestre", and "2", from "Trimestre 2" */
+const shorten = (name: string) =>
+  name.split(' ').find((word) => /^\d/.test(word)) ?? name;
+
+const drawDays = ({ startsOn, endsOn }: Period) => ({
+  from: startsOn,
+  to: endsOn,
+});
+
+function drawPlan(plan: PlanDraft, levels: Level[], year: Period): TimelineRow {
+  const { name, levelIds, terms } = plan;
+  const drawn = terms.filter(
+    ({ startsOn, endsOn }) => startsOn && startsOn <= endsOn,
+  );
+  const shared = findProblems(terms, year).flatMap((one) => one.shared ?? []);
+  return {
+    label: nameLevels(levels, levelIds),
+    detail: name,
+    bars: [
+      ...drawn.map((term) => ({
+        name: term.name,
+        short: shorten(term.name),
+        ...drawDays(term),
+      })),
+      ...shared.map((days) => ({
+        name: 'Chevauchement',
+        tone: 'conflict' as const,
+        ...drawDays(days),
+      })),
+    ],
+  };
 }
 
 /**
- * Places some days on the width of the year. A single day stays visible.
+ * The year on one drawing: the terms of each level, the levels without any, and the days
+ * without lessons.
  */
-export function placeDays(days: Period, year: Period, least = 0.6): Span {
-  const length = daysBetween(year.startsOn, year.endsOn) + 1;
-  const at = (gap: number) =>
-    Math.min(100, Math.max(0, (gap / length) * 100)) || 0;
-  const left = at(daysBetween(year.startsOn, days.startsOn));
-  const right = at(daysBetween(year.startsOn, days.endsOn) + 1);
-  return { left, width: Math.max(least, right - left) };
-}
-
-const MONTH = new Intl.DateTimeFormat('fr-FR', {
-  month: 'short',
-  timeZone: 'UTC',
-});
-
-/** Months of a year, where each one starts */
-export function placeMonths(year: Period) {
-  const [first, month] = year.startsOn.split('-').map(Number);
-  const months: { name: string; left: number }[] = [];
-  for (let index = 0; index < 24; index++) {
-    const date = new Date(Date.UTC(first, month - 1 + index, 1));
-    const day = date.toISOString().slice(0, 10);
-    if (day > year.endsOn) break;
-    const { left } = placeDays({ startsOn: day, endsOn: day }, year);
-    months.push({ name: MONTH.format(date), left });
-  }
-  return months;
+export function drawYear(
+  year: Period,
+  plans: PlanDraft[],
+  alone: Level[],
+  levels: Level[],
+  closures: Closure[],
+): TimelineRow[] {
+  const closed: TimelineRow = {
+    label: 'Fermetures',
+    namesBelow: true,
+    bars: closures.map((closure) => ({
+      name: closure.name,
+      tone: 'closed',
+      ...drawDays(closure),
+    })),
+  };
+  return [
+    ...plans
+      .filter(({ levelIds }) => levelIds.length)
+      .map((plan) => drawPlan(plan, levels, year)),
+    ...alone.map(({ name }) => ({
+      label: name,
+      bars: [],
+      missing: 'Sans découpage',
+    })),
+    ...(closures.length ? [closed] : []),
+  ];
 }

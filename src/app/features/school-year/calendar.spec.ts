@@ -1,9 +1,9 @@
 import {
+  Closure,
   describeDays,
+  drawYear,
   findProblems,
   hasGapBefore,
-  placeDays,
-  placeMonths,
   proposePlan,
   sortPlans,
   summarize,
@@ -82,14 +82,53 @@ describe('School calendar', () => {
     ]);
   });
 
-  it('places days on the width of the year', () => {
-    expect(placeDays(YEAR, YEAR)).toEqual({ left: 0, width: 100 });
-    const day = { startsOn: '2026-11-11', endsOn: '2026-11-11' };
-    expect(placeDays(day, YEAR).left).toBeCloseTo((71 / 365) * 100);
-    expect(placeDays(day, YEAR).width).toBe(0.6);
-    const months = placeMonths(YEAR);
-    expect(months.length).toBe(12);
-    expect(months[0]).toEqual({ name: 'sept.', left: 0 });
-    expect(describeDays(day)).toBe('Le 11 novembre');
+  it('draws the plans, the levels without any, and the closures', () => {
+    const levels = [
+      { id: 'l1', name: 'Seconde' },
+      { id: 'l2', name: 'Terminale' },
+    ];
+    const plan = {
+      id: 'p1',
+      name: 'Trimestres',
+      version: 1,
+      levelIds: ['l1'],
+      terms: [
+        term('1er trimestre', '2026-09-01', '2026-11-27'),
+        term('Trimestre 2', '2026-11-23', '2027-03-05'),
+        term('3e trimestre', '', '2027-06-30'),
+      ],
+    };
+    const armistice = {
+      id: 'c1',
+      name: 'Armistice',
+      kind: 'public_holiday' as const,
+      startsOn: '2026-11-11',
+      endsOn: '2026-11-11',
+    };
+    const draw = (closures: Closure[]) =>
+      drawYear(
+        YEAR,
+        [plan, { ...plan, levelIds: [] }],
+        [levels[1]],
+        levels,
+        closures,
+      );
+    const [drawn, missing, closed] = draw([armistice]);
+    expect([drawn.label, drawn.detail]).toEqual(['Seconde', 'Trimestres']);
+    expect(
+      drawn.bars.map(({ short, tone, from, to }) => [short, tone, from, to]),
+    ).toEqual([
+      ['1er', undefined, '2026-09-01', '2026-11-27'],
+      ['2', undefined, '2026-11-23', '2027-03-05'],
+      [undefined, 'conflict', '2026-11-23', '2026-11-27'],
+    ]);
+    expect(missing).toEqual({
+      label: 'Terminale',
+      bars: [],
+      missing: 'Sans découpage',
+    });
+    expect(closed.bars[0].name).toBe('Armistice');
+    expect(draw([]).length).toBe(2);
+    expect(describeDays(armistice)).toBe('Le 11 novembre');
   });
 });

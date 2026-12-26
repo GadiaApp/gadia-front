@@ -1,4 +1,4 @@
-<gadia-page-section
+<ae-page-section
   heading="Mes appareils"
   detail="Si vous ne reconnaissez pas un appareil, déconnectez-le et changez de mot de passe."
 >
@@ -51,7 +51,7 @@
   } @else if (!problem()) {
     <ae-skeleton-rows [rows]="3" />
   }
-</gadia-page-section>
+</ae-page-section>
 <ae-modal heading="Déconnecter les autres appareils" [(open)]="confirming">
   <p>Vous resterez connecté sur cet appareil seulement.</p>
   <ng-container aeFooter>

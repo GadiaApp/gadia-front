@@ -1,5 +1,5 @@
 @if (isShown()) {
-  <gadia-page-section
+  <ae-page-section
     heading="Double authentification"
     detail="Un code de votre téléphone, en plus du mot de passe."
   >
@@ -62,7 +62,7 @@
     } @else if (!problem()) {
       <ae-skeleton-rows [rows]="2" />
     }
-  </gadia-page-section>
+  </ae-page-section>
 }
 <ae-modal heading="Créer de nouveaux codes" [(open)]="renewing">
   <p>Les codes de secours que vous avez gardés ne marcheront plus.</p>

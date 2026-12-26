@@ -8,6 +8,7 @@ import {
   AeActions,
   AeBanner,
   AeButton,
+  AePageSection,
   AeSettingRow,
   AeSkeletonRows,
   AeSwitch,
@@ -17,7 +18,6 @@ import {
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
-import { PageSection } from '@shared/page-section';
 
 type Right = Response<'right_settings.index'>[number];
 
@@ -39,13 +39,13 @@ const RIGHTS: Record<Right['key'], { label: string; description: string }> = {
     AeActions,
     AeBanner,
     AeButton,
+    AePageSection,
     AeSettingRow,
     AeSkeletonRows,
     AeSwitch,
-    PageSection,
   ],
   template: `
-    <gadia-page-section
+    <ae-page-section
       heading="Droits"
       detail="Chaque changement s’applique tout de suite et reste dans le journal."
     >
@@ -76,7 +76,7 @@ const RIGHTS: Record<Right['key'], { label: string; description: string }> = {
       } @else if (!problem()) {
         <ae-skeleton-rows [rows]="1" />
       }
-    </gadia-page-section>
+    </ae-page-section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

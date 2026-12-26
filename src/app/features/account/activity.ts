@@ -12,6 +12,7 @@ import {
   AeActions,
   AeBanner,
   AeButton,
+  AePageSection,
   AeSkeletonRows,
 } from '@gadia/aether-ui';
 
@@ -21,7 +22,6 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { formatMoment } from '@shared/dates';
 import { injectFocus } from '@shared/focus';
-import { PageSection } from '@shared/page-section';
 
 import { describeDevice } from './device-name';
 
@@ -67,9 +67,9 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
 
 @Component({
   selector: 'gadia-activity',
-  imports: [AeActions, AeBanner, AeButton, PageSection, AeSkeletonRows],
+  imports: [AeActions, AeBanner, AeButton, AePageSection, AeSkeletonRows],
   template: `
-    <gadia-page-section
+    <ae-page-section
       heading="Activité récente"
       detail="Ce qui s’est passé sur votre compte."
     >
@@ -119,7 +119,7 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
           </button>
         </div>
       }
-    </gadia-page-section>
+    </ae-page-section>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

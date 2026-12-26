@@ -73,7 +73,10 @@
           />
         </ae-field>
       </div>
-      <gadia-colour-choice [others]="others()" [(colour)]="colour" />
+      <div class="flex flex-col gap-1.5">
+        <ae-subject-color-picker [(value)]="colour" />
+        <p class="ae-small ae-muted">{{ sharing() }}</p>
+      </div>
       <div [class]="'gadia-subject-preview subject-' + colour()">
         <strong class="ae-ui">{{ name().trim() || "Nouvelle matière" }}</strong>
         <span class="ae-small ae-muted"
@@ -136,8 +139,8 @@
           </div>
         </div>
       } @else if (question() === "delete") {
-        <gadia-delete-question
-          [name]="one.name"
+        <ae-inline-question
+          question="Supprimer « {{ one.name }} » ?"
           detail="Vous ne pourrez pas revenir en arrière."
           [sending]="change.sending()"
           (kept)="question.set(null)"

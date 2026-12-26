@@ -7,14 +7,13 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AeMenuDrawer, AeThemeButton } from '@gadia/aether-ui';
 
 import { Session } from '@core/session';
 
 import { MainMenu } from './main-menu';
-import { MenuDrawer } from './menu-drawer';
 import { PersonMenu } from './person-menu';
 import { SchoolBrand } from './school-brand';
-import { ThemeButton } from './theme-button';
 import { isWideScreen } from './wide-screen';
 
 /**
@@ -25,12 +24,12 @@ import { isWideScreen } from './wide-screen';
 @Component({
   selector: 'gadia-page-layout',
   imports: [
+    AeMenuDrawer,
+    AeThemeButton,
     MainMenu,
-    MenuDrawer,
     PersonMenu,
     RouterLink,
     SchoolBrand,
-    ThemeButton,
   ],
   template: `
     <a
@@ -52,14 +51,14 @@ import { isWideScreen } from './wide-screen';
           class="ae-topbar gadia-topbar"
           [attr.data-density]="barDensity()"
         >
-          <gadia-menu-drawer class="lg:hidden" />
+          <ae-menu-drawer class="lg:hidden"><gadia-main-menu /></ae-menu-drawer>
           <a
             routerLink="/"
             class="flex min-w-0 text-content no-underline lg:hidden"
             ><gadia-school-brand
           /></a>
           <div class="ml-auto flex flex-none items-center gap-2">
-            <gadia-theme-button />
+            <ae-theme-button />
             <gadia-person-menu />
           </div>
         </header>

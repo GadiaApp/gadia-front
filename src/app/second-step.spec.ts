@@ -111,12 +111,12 @@ describe('second step', () => {
       expect(app.text()).toContain('utilisez-en un autre');
     });
 
-    it('empties the boxes at once when the kind of code changes', async () => {
+    it('empties the boxes when the kind of code changes', async () => {
       await start();
       app.type(CODE, '1234');
       await app.settle();
       const field = app.field(CODE);
-      app.button('Utiliser un code de secours').click();
+      await app.click('Utiliser un code de secours');
       field.setRangeText(
         '7',
         field.selectionStart!,

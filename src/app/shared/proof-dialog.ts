@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import {
   AeBanner,
   AeButton,
+  AeCodeInput,
   AeField,
   AeModal,
   AePassword,
@@ -21,8 +22,6 @@ import { ApiFailure } from '@core/api-client';
 import { describeFailure, WRONG_BACKUP_CODE } from '@core/error-messages';
 import { Proof } from '@core/proof';
 
-import { CodeInput } from './code-input';
-
 /**
  * Window of Proof: a code for those who have a second step, the password for the others.
  */
@@ -31,10 +30,10 @@ import { CodeInput } from './code-input';
   imports: [
     AeBanner,
     AeButton,
+    AeCodeInput,
     AeField,
     AeModal,
     AePassword,
-    CodeInput,
     FormsModule,
   ],
   template: `
@@ -63,8 +62,9 @@ import { CodeInput } from './code-input';
               [label]="isBackup() ? 'Code de secours' : 'Code à 6 chiffres'"
               [error]="error()"
             >
-              <gadia-code-input
-                [kind]="isBackup() ? 'printed' : 'digits'"
+              <ae-code-input
+                [kind]="isBackup() ? 'letters' : 'digits'"
+                [length]="isBackup() ? 10 : 6"
                 [(value)]="typed"
               />
             </ae-field>
@@ -109,7 +109,7 @@ export class ProofDialog {
   protected readonly error = signal('');
   protected readonly problem = signal('');
 
-  private readonly code = viewChild(CodeInput);
+  private readonly code = viewChild(AeCodeInput);
   private readonly password = viewChild(AePassword);
   private readonly field = computed(() => this.code() ?? this.password());
 
@@ -161,7 +161,7 @@ export class ProofDialog {
   }
 
   private clear() {
-    this.code()?.clear();
+    this.code()?.value.set('');
     this.typed.set('');
     this.error.set('');
     this.problem.set('');

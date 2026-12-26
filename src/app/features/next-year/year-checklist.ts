@@ -5,7 +5,13 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AeButton, AeIcon, AeProgress, IconName } from '@gadia/aether-ui';
+import {
+  AeActions,
+  AeButton,
+  AeChecklist,
+  AeChecklistItem,
+  IconName,
+} from '@gadia/aether-ui';
 
 import { Response } from '@core/api-client';
 import { counted } from '@shared/texts';
@@ -30,7 +36,7 @@ interface Step {
   name: string;
   state: string;
   detail: string;
-  progress: number | null;
+  progress?: number;
   action: {
     label: string;
     link: string;
@@ -44,38 +50,31 @@ interface Step {
  */
 @Component({
   selector: 'gadia-year-checklist',
-  imports: [AeButton, AeIcon, AeProgress, RouterLink],
+  imports: [AeActions, AeButton, AeChecklist, AeChecklistItem, RouterLink],
   template: `
-    <ul class="ae-card ae-card--flush gap-0">
+    <ae-checklist>
       @for (step of steps(); track step.name) {
-        <li class="gadia-step">
-          <ae-icon [name]="step.icon" size="lg" class="ae-muted" />
-          <div class="gadia-step__text">
-            <h2 class="ae-ui ae-muted font-medium">{{ step.name }}</h2>
-            <p class="ae-heading ae-num">{{ step.state }}</p>
-            <p class="ae-ui ae-muted">{{ step.detail }}</p>
-          </div>
-          @if (step.progress !== null) {
-            <ae-progress
-              class="flex-[0_1_180px]"
-              [label]="step.name"
-              [value]="step.progress"
-            />
+        <ae-checklist-item
+          [icon]="step.icon"
+          [heading]="step.name"
+          [state]="step.state"
+          [detail]="step.detail"
+          [progress]="step.progress"
+        >
+          @if (step.action; as action) {
+            <a
+              aeActions
+              aeButton
+              class="max-md:w-full"
+              [variant]="action.isMain ? 'primary' : 'secondary'"
+              [routerLink]="action.link"
+              [queryParams]="action.query"
+              >{{ action.label }}</a
+            >
           }
-          <div class="gadia-step__action">
-            @if (step.action; as action) {
-              <a
-                aeButton
-                [variant]="action.isMain ? 'primary' : 'secondary'"
-                [routerLink]="action.link"
-                [queryParams]="action.query"
-                >{{ action.label }}</a
-              >
-            }
-          </div>
-        </li>
+        </ae-checklist-item>
       }
-    </ul>
+    </ae-checklist>
   `,
   host: { class: 'block' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,7 +101,6 @@ export class YearChecklist {
       detail: classes
         ? 'Vous pouvez encore en créer, en renommer ou en supprimer.'
         : 'Recopiez celles de l’année en cours, ou créez-les.',
-      progress: null,
       action: {
         label: 'Voir les classes',
         link: '/classes',
@@ -124,7 +122,6 @@ export class YearChecklist {
       state: `${counted(placed, 'placé')}, ${toPlace ? `${toPlace} encore à placer` : 'aucun à placer'}`,
       detail:
         leaving || (toPlace ? 'Choisissez leur classe de la rentrée.' : ''),
-      progress: null,
       action: classes
         ? {
             label: isOver ? 'Voir les élèves' : 'Placer des élèves',
@@ -147,7 +144,7 @@ export class YearChecklist {
         : missing
           ? `${missing} ${missing > 1 ? 'n’ont' : 'n’a'} pas encore de professeur.`
           : 'Tous ont un professeur.',
-      progress: courses ? (coursesWithTeacher / courses) * 100 : null,
+      progress: courses ? (coursesWithTeacher / courses) * 100 : undefined,
       action: {
         label: missing ? 'Choisir les professeurs' : 'Voir les enseignements',
         link: '/enseignements',
@@ -168,7 +165,6 @@ export class YearChecklist {
       detail: accountsToActivate
         ? 'Les feuilles sortent rangées par classe de la rentrée.'
         : detail,
-      progress: null,
       action: accountsToActivate
         ? {
             label: 'Imprimer les codes',

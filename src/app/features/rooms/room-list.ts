@@ -14,6 +14,10 @@ export interface RoomPlan {
 
 export const LONGEST_SERIES = 100;
 
+/** What a form shows of the types to choose from */
+export const typeOptions = (types: RoomType[]) =>
+  types.map(({ id, name }) => ({ value: id, label: name }));
+
 /** Names of the types of a room, in the order of the school */
 export const nameTypes = (types: RoomType[], ids: string[]) =>
   types

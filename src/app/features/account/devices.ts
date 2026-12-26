@@ -15,6 +15,7 @@ import {
   AeButton,
   AeFooter,
   AeModal,
+  AePageSection,
   AeSkeletonRows,
   AeToaster,
 } from '@gadia/aether-ui';
@@ -25,7 +26,6 @@ import { describeFailure } from '@core/error-messages';
 import { Session } from '@core/session';
 import { formatMoment } from '@shared/dates';
 import { injectFocus } from '@shared/focus';
-import { PageSection } from '@shared/page-section';
 
 import { describeDevice } from './device-name';
 
@@ -38,9 +38,9 @@ type Device = Response<'my_account.list_sessions'>[number];
     AeBadge,
     AeBanner,
     AeButton,
-    PageSection,
     AeFooter,
     AeModal,
+    AePageSection,
     AeSkeletonRows,
   ],
   templateUrl: './devices.html',

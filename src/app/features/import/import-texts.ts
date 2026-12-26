@@ -7,6 +7,9 @@ export type CsvKind = CsvFile['kind'];
 export type OfficialKind = ShownImport['missing'][number];
 export type Source = ShownImport['source'];
 
+/** Pages of an import, in their order */
+export type Step = 1 | 2 | 3 | 4 | 5;
+
 export const isOpen = ({ state }: { state: ShownImport['state'] }) =>
   ['draft', 'checking', 'ready', 'applying'].includes(state);
 

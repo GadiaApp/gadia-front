@@ -16,8 +16,10 @@ import {
   AeButton,
   AeField,
   AeFooter,
+  AeInlineQuestion,
   AeInput,
   AeModal,
+  AeSubjectColorPicker,
 } from '@gadia/aether-ui';
 import {
   concat,
@@ -35,7 +37,6 @@ import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYear, yearName } from '@core/school-years';
-import { DeleteQuestion } from '@features/school-year/delete-question';
 import { injectChange } from '@shared/change';
 import { Course } from '@shared/course-texts';
 import { injectFocus } from '@shared/focus';
@@ -46,9 +47,8 @@ import {
   mapLevels,
 } from '@shared/level-durations';
 import { ChosenTeacher, TeacherChoice } from '@shared/teacher-choice';
-import { counted } from '@shared/texts';
+import { counted, listed } from '@shared/texts';
 
-import { ColourChoice } from './colour-choice';
 import { changedLevels, DurationChoice, NewDurations } from './duration-choice';
 import { findTwin, freeColour, Subject, SubjectTeacher } from './subject-list';
 
@@ -76,10 +76,10 @@ const idsOf = (people: { id: string }[]) =>
     AeButton,
     AeField,
     AeFooter,
+    AeInlineQuestion,
     AeInput,
     AeModal,
-    ColourChoice,
-    DeleteQuestion,
+    AeSubjectColorPicker,
     DurationChoice,
     TeacherChoice,
   ],
@@ -152,6 +152,14 @@ export class SubjectPanel {
   protected readonly twin = computed(() =>
     findTwin(this.others(), this.name()),
   );
+  protected readonly sharing = computed(() => {
+    const names = this.others()
+      .filter(({ colour }) => colour === this.colour())
+      .map(({ name }) => name);
+    return names.length
+      ? `Aussi utilisée par ${listed(names)}.`
+      : 'Aucune autre matière ne l’utilise.';
+  });
   protected readonly missing = computed(() => {
     if (!this.canDescribe()) return '';
     if (!this.name().trim()) return 'Donnez un nom à la matière.';
@@ -225,7 +233,7 @@ export class SubjectPanel {
   protected ask(question: 'close' | 'delete') {
     this.change.problem.set('');
     this.question.set(question);
-    this.focus('.gadia-close-question, gadia-delete-question');
+    this.focus('.gadia-close-question, ae-inline-question');
   }
 
   protected save() {

@@ -13,6 +13,7 @@ import {
   AeButton,
   AeCheckbox,
   AeField,
+  AeInlineQuestion,
   AeInput,
 } from '@gadia/aether-ui';
 
@@ -31,7 +32,6 @@ import {
   PlanDraft,
   summarize,
 } from './calendar';
-import { DeleteQuestion } from './delete-question';
 
 /**
  * The terms of some levels. They change in the card itself, while the drawing of the year
@@ -39,7 +39,7 @@ import { DeleteQuestion } from './delete-question';
  */
 @Component({
   selector: 'gadia-term-plan-card',
-  imports: [AeBanner, AeButton, AeCheckbox, AeField, AeInput, DeleteQuestion],
+  imports: [AeBanner, AeButton, AeCheckbox, AeField, AeInlineQuestion, AeInput],
   template: `
     <div class="flex items-center justify-between gap-3">
       <div class="flex flex-col">
@@ -119,8 +119,8 @@ import { DeleteQuestion } from './delete-question';
           <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
         }
         @if (isDeleting()) {
-          <gadia-delete-question
-            [name]="written.name"
+          <ae-inline-question
+            question="Supprimer « {{ written.name }} » ?"
             detail="Ses niveaux n’auront plus de moyennes ni de bulletins."
             [sending]="change.sending()"
             (kept)="isDeleting.set(false)"

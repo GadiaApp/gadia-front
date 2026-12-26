@@ -11,9 +11,7 @@ test('prepares the next year and places a pupil', async ({ page, request }) => {
   await page.goto('/annee/preparer');
   await signIn(page, await activeLogin(request, 'jade.brun'));
   await setUpSecondStep(page);
-  const isPrepared = page.getByRole('heading', {
-    name: 'Comptes jamais activés',
-  });
+  const isPrepared = page.getByText('Comptes jamais activés');
   const create = page.getByRole('button', { name: /^Créer l’année 20/ });
   await expect(isPrepared.or(create)).toBeVisible();
   await checkScreen(page);

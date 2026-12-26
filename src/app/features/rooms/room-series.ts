@@ -11,10 +11,12 @@ import {
 import {
   AeBanner,
   AeButton,
+  AeCheckboxGroup,
   AeField,
   AeFooter,
   AeInput,
   AeModal,
+  AeNamePreview,
 } from '@gadia/aether-ui';
 
 import { ApiClient } from '@core/api-client';
@@ -27,8 +29,8 @@ import {
   nameTypes,
   readCapacity,
   RoomPlan,
+  typeOptions,
 } from './room-list';
-import { TypeChoice } from './type-choice';
 
 const MOST_NAMES = 5;
 
@@ -40,11 +42,12 @@ const MOST_NAMES = 5;
   imports: [
     AeBanner,
     AeButton,
+    AeCheckboxGroup,
     AeField,
     AeFooter,
     AeInput,
     AeModal,
-    TypeChoice,
+    AeNamePreview,
   ],
   template: `
     <ae-modal
@@ -108,7 +111,15 @@ const MOST_NAMES = 5;
             </select>
           </ae-field>
         }
-        <gadia-type-choice [types]="plan().types" [(chosen)]="typeIds" />
+        <ae-checkbox-group
+          label="Types, un ou plusieurs"
+          [options]="types()"
+          [(value)]="typeIds"
+        >
+          <p class="ae-ui ae-muted py-2">
+            Aucun type. Vous pouvez en créer depuis « Types de salle ».
+          </p>
+        </ae-checkbox-group>
         @if (isFilled() && series().problem) {
           <ae-banner tone="danger">{{ series().problem }}</ae-banner>
         }
@@ -129,16 +140,11 @@ const MOST_NAMES = 5;
               </p>
               <p class="ae-small ae-muted">{{ summary() }}</p>
             </div>
-            <ul class="gadia-room-names" tabindex="0" aria-label="Noms">
-              @for (name of series().names; track name) {
-                <li [class.is-taken]="taken().includes(name)">
-                  {{ name }}
-                  @if (taken().includes(name)) {
-                    <span class="ae-caption">existe déjà</span>
-                  }
-                </li>
-              }
-            </ul>
+            <ae-name-preview
+              label="Noms"
+              [names]="series().names"
+              [taken]="taken()"
+            />
           </section>
         }
       </form>
@@ -178,6 +184,7 @@ export class RoomSeries {
   protected readonly from = signal('');
   protected readonly until = signal('');
   protected readonly capacity = signal('');
+  protected readonly types = computed(() => typeOptions(this.plan().types));
   protected readonly typeIds = signal<string[]>([]);
   protected readonly siteId = linkedSignal(
     () => this.plan().sites.at(0)?.id ?? '',

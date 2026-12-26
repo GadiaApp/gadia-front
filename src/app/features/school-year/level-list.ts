@@ -1,13 +1,22 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   inject,
   input,
   linkedSignal,
   output,
   signal,
 } from '@angular/core';
-import { AeBanner, AeButton, AeIconButton, AeInput } from '@gadia/aether-ui';
+import {
+  AeBanner,
+  AeButton,
+  AeIconButton,
+  AeInlineQuestion,
+  AeInput,
+  AeSortableList,
+  SortableItem,
+} from '@gadia/aether-ui';
 
 import { ApiClient } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
@@ -16,7 +25,6 @@ import { injectFocus } from '@shared/focus';
 import { isWideScreen } from '@shared/wide-screen';
 
 import { Level } from './calendar';
-import { DeleteQuestion } from './delete-question';
 
 /** Stands for the level that is being added */
 const NEW = 'new';
@@ -26,7 +34,14 @@ const NEW = 'new';
  */
 @Component({
   selector: 'gadia-level-list',
-  imports: [AeBanner, AeButton, AeIconButton, AeInput, DeleteQuestion],
+  imports: [
+    AeBanner,
+    AeButton,
+    AeIconButton,
+    AeInlineQuestion,
+    AeInput,
+    AeSortableList,
+  ],
   template: `
     <div class="flex min-h-[44px] items-center justify-between gap-3">
       <div class="flex flex-col">
@@ -48,12 +63,18 @@ const NEW = 'new';
     @if (change.problem()) {
       <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
     }
-    <ol class="ae-card ae-card--flush gap-0">
-      @for (level of ordered(); track level.id) {
-        <li class="border-b border-border last:border-b-0">
+    @if (ordered().length) {
+      <ae-sortable-list
+        label="Niveaux"
+        [items]="ordered()"
+        [disabled]="!canChange() || isWriting()"
+        (sorted)="sort($event)"
+      >
+        <ng-template let-level>
           @if (deletingId() === level.id) {
-            <gadia-delete-question
-              [name]="level.name"
+            <ae-inline-question
+              class="-my-1 -mr-2 -ml-4"
+              question="Supprimer « {{ level.label }} » ?"
               detail="Seul un niveau sans classe, sans groupe et sans découpage se supprime."
               [sending]="change.sending()"
               (kept)="deletingId.set(null)"
@@ -61,7 +82,7 @@ const NEW = 'new';
             />
           } @else if (renamingId() === level.id) {
             <form
-              class="flex min-h-[52px] items-center gap-2 py-1 pr-2 pl-4"
+              class="flex items-center gap-2"
               novalidate
               (submit)="$event.preventDefault(); save(level)"
             >
@@ -79,7 +100,7 @@ const NEW = 'new';
               <button
                 aeIconButton
                 icon="trash"
-                [label]="'Supprimer ' + level.name"
+                [label]="'Supprimer ' + level.label"
                 (click)="ask(level.id)"
               ></button>
               <button
@@ -92,85 +113,59 @@ const NEW = 'new';
               </button>
             </form>
           } @else {
-            <div class="flex min-h-[52px] items-center gap-1 py-1 pr-2 pl-4">
-              <span class="ae-ui ae-strong flex-1">{{ level.name }}</span>
+            <div class="flex items-center gap-1">
+              <span class="ae-ui ae-strong flex-1">{{ level.label }}</span>
               @if (canChange()) {
                 <button
                   aeIconButton
                   icon="pencil-simple"
-                  [label]="'Renommer ' + level.name"
+                  [label]="'Renommer ' + level.label"
                   (click)="rename(level)"
                 ></button>
-                @if ($first) {
-                  <span class="w-[44px]"></span>
-                } @else {
-                  <button
-                    aeIconButton
-                    icon="arrow-up"
-                    [attr.data-up]="level.id"
-                    [label]="'Monter ' + level.name"
-                    (click)="move($index, -1)"
-                  ></button>
-                }
-                @if ($last) {
-                  <span class="w-[44px]"></span>
-                } @else {
-                  <button
-                    aeIconButton
-                    icon="arrow-down"
-                    [attr.data-down]="level.id"
-                    [label]="'Descendre ' + level.name"
-                    (click)="move($index, 1)"
-                  ></button>
-                }
               }
             </div>
           }
-        </li>
-      } @empty {
-        @if (renamingId() !== added) {
-          <li class="ae-ui ae-muted px-4 py-5">
-            Aucun niveau. Ajoutez par exemple Seconde, Première et Terminale.
-          </li>
-        }
-      }
-      @if (renamingId() === added) {
-        <li>
-          <form
-            class="flex min-h-[52px] flex-wrap items-center gap-2 py-1 pr-2 pl-4"
-            novalidate
-            (submit)="$event.preventDefault(); save(null)"
-          >
-            <input
-              #created
-              aeInput
-              class="min-w-0 flex-1"
-              maxlength="100"
-              autocomplete="off"
-              aria-label="Nom du niveau"
-              [value]="name()"
-              (input)="name.set(created.value)"
-            />
-            <button
-              aeButton
-              variant="quiet"
-              [size]="isWide() ? 'sm' : 'md'"
-              (click)="renamingId.set(null)"
-            >
-              Annuler
-            </button>
-            <button
-              aeButton
-              type="submit"
-              [size]="isWide() ? 'sm' : 'md'"
-              [loading]="change.sending()"
-            >
-              Enregistrer
-            </button>
-          </form>
-        </li>
-      }
-    </ol>
+        </ng-template>
+      </ae-sortable-list>
+    } @else if (renamingId() !== added) {
+      <p class="ae-card ae-ui ae-muted">
+        Aucun niveau. Ajoutez par exemple Seconde, Première et Terminale.
+      </p>
+    }
+    @if (renamingId() === added) {
+      <form
+        class="ae-card gadia-tight-card"
+        novalidate
+        (submit)="$event.preventDefault(); save(null)"
+      >
+        <input
+          #created
+          aeInput
+          class="min-w-0 flex-1"
+          maxlength="100"
+          autocomplete="off"
+          aria-label="Nom du niveau"
+          [value]="name()"
+          (input)="name.set(created.value)"
+        />
+        <button
+          aeButton
+          variant="quiet"
+          [size]="isWide() ? 'sm' : 'md'"
+          (click)="renamingId.set(null)"
+        >
+          Annuler
+        </button>
+        <button
+          aeButton
+          type="submit"
+          [size]="isWide() ? 'sm' : 'md'"
+          [loading]="change.sending()"
+        >
+          Enregistrer
+        </button>
+      </form>
+    }
   `,
   host: { class: 'flex flex-col gap-2.5' },
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -189,15 +184,22 @@ export class LevelList {
   readonly saved = output<string>();
 
   /** Follows a move before the API answers */
-  protected readonly ordered = linkedSignal(() => this.levels());
+  protected readonly ordered = linkedSignal<SortableItem[]>(() =>
+    this.levels().map(({ id, name }) => ({ id, label: name })),
+  );
   protected readonly renamingId = signal<string | null>(null);
   protected readonly deletingId = signal<string | null>(null);
   protected readonly name = signal('');
 
-  protected rename(level: Level | null) {
+  /** A line that holds a form or a question cannot be dragged */
+  protected readonly isWriting = computed(
+    () => this.renamingId() !== null || this.deletingId() !== null,
+  );
+
+  protected rename(level: SortableItem | null) {
     this.change.problem.set('');
     this.deletingId.set(null);
-    this.name.set(level?.name ?? '');
+    this.name.set(level?.label ?? '');
     this.renamingId.set(level?.id ?? NEW);
     this.focus('form input');
   }
@@ -205,13 +207,13 @@ export class LevelList {
   protected ask(id: string) {
     this.renamingId.set(null);
     this.deletingId.set(id);
-    this.focus('gadia-delete-question');
+    this.focus('ae-inline-question');
   }
 
-  protected save(level: Level | null) {
+  protected save(level: SortableItem | null) {
     const name = this.name().trim();
     if (!name) return this.change.problem.set('Donnez un nom.');
-    if (name === level?.name) return this.renamingId.set(null);
+    if (name === level?.label) return this.renamingId.set(null);
     const call = level
       ? this.api.call('levels.update', {
           params: { id: level.id },
@@ -226,25 +228,18 @@ export class LevelList {
     });
   }
 
-  protected remove({ id, name }: Level) {
+  protected remove({ id, label }: SortableItem) {
     this.change.send(this.api.call('levels.remove', { params: { id } }), () => {
       this.deletingId.set(null);
-      this.saved.emit(`Niveau ${name} supprimé.`);
+      this.saved.emit(`Niveau ${label} supprimé.`);
     });
   }
 
-  /** The focus follows the level, on the arrow that it still has */
-  protected move(index: number, step: 1 | -1) {
-    if (this.change.sending()) return;
-    const levels = [...this.ordered()];
-    const [level] = levels.splice(index, 1);
-    levels.splice(index + step, 0, level);
-    const before = this.ordered();
+  /** One order at a time: a move made while another is being saved is undone */
+  protected sort(levels: SortableItem[]) {
+    const before = [...this.ordered()];
+    if (this.change.sending()) return this.ordered.set(before);
     this.ordered.set(levels);
-    const arrow = step < 0 ? 'up' : 'down';
-    const isAtEnd = index + step === (step < 0 ? 0 : levels.length - 1);
-    const other = step < 0 ? 'down' : 'up';
-    this.focus(`[data-${isAtEnd ? other : arrow}="${level.id}"]`);
     const ids = levels.map(({ id }) => id);
     this.change.send(
       this.api.call('levels.sort', { body: { ids } }),

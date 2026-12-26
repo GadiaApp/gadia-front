@@ -18,6 +18,7 @@ import {
   AeCheckbox,
   AeField,
   AeInput,
+  AePageSection,
   AeToaster,
 } from '@gadia/aether-ui';
 
@@ -25,7 +26,6 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeBlock, describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { UnsavedWork } from '@core/unsaved-work';
-import { PageSection } from '@shared/page-section';
 
 type Person = Response<'people.show'>;
 type PersonRecord = NonNullable<Person['record']>;
@@ -64,7 +64,7 @@ type Values = ReturnType<typeof valuesOf>;
     AeCheckbox,
     AeField,
     AeInput,
-    PageSection,
+    AePageSection,
     ReactiveFormsModule,
   ],
   templateUrl: './record-form.html',

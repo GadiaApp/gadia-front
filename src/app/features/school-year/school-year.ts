@@ -16,6 +16,7 @@ import {
   AeButton,
   AeEmptyState,
   AeSkeletonRows,
+  AeTimeline,
   AeToaster,
 } from '@gadia/aether-ui';
 import { forkJoin, Subscription } from 'rxjs';
@@ -37,6 +38,7 @@ import { YearSelect } from '@shared/year-select';
 import { YearStrip } from '@shared/year-strip';
 
 import {
+  drawYear,
   Level,
   modelName,
   PlanDraft,
@@ -49,7 +51,6 @@ import { ClosureList } from './closure-list';
 import { LevelList } from './level-list';
 import { TermPlanCard } from './term-plan-card';
 import { YearForm } from './year-form';
-import { YearTimeline } from './year-timeline';
 
 const STATES: Record<YearState, string> = {
   current: 'En cours',
@@ -76,6 +77,7 @@ const MODELS: { value: PlanModel; label: string }[] = [
     AeButton,
     AeEmptyState,
     AeSkeletonRows,
+    AeTimeline,
     ClosureList,
     LevelList,
     PageLayout,
@@ -84,7 +86,6 @@ const MODELS: { value: PlanModel; label: string }[] = [
     YearForm,
     YearSelect,
     YearStrip,
-    YearTimeline,
   ],
   templateUrl: './school-year.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -174,6 +175,12 @@ export class SchoolYearPage {
   protected readonly alone = computed(() => {
     const followed = new Set(this.plans().flatMap(({ levelIds }) => levelIds));
     return this.levels().filter(({ id }) => !followed.has(id));
+  });
+  protected readonly drawing = computed(() => {
+    const year = this.details();
+    if (!year) return [];
+    const { closures } = year;
+    return drawYear(year, this.plans(), this.alone(), this.levels(), closures);
   });
   protected readonly aloneTitle = computed(() => {
     const names = this.alone().map(({ name }) => name);

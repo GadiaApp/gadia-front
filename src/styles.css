@@ -69,33 +69,9 @@
 }
 
 /**
- * Field of CodeInput: invisible, above the boxes that show what it contains.
+ * A refused code. To remove once aether-ui does it.
  */
-.ae-input.gadia-code-field {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  opacity: 0;
-  cursor: text;
-}
-[data-box] {
-  border-radius: var(--field-radius);
-}
-.gadia-code-half {
-  margin-left: var(--space-2);
-}
-.gadia-code-active {
-  box-shadow: 0 0 0 var(--focus-ring-width) var(--color-accent-subtle);
-  outline: 2px solid var(--color-accent);
-  outline-offset: -1px;
-}
-.gadia-code-empty::after {
-  content: "";
-  width: 2px;
-  height: 1.25rem;
-  background: currentColor;
-}
-.ae-field.is-invalid [data-box] {
+.ae-field.is-invalid .ae-code__boxes > span {
   border-color: var(--field-border-error);
 }
 
@@ -259,42 +235,6 @@ html:has(.gadia-topbar) {
   border: 0;
   border-radius: var(--radius-pill);
   cursor: pointer;
-}
-
-.gadia-drawer {
-  width: min(18rem, 85vw);
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--color-content);
-  background: var(--sidebar-surface);
-  animation: gadia-drawer-in var(--duration-slow) var(--ease-enter);
-}
-.gadia-drawer::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-.gadia-drawer__content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 100%;
-  padding: var(--space-3);
-}
-html:has(.gadia-drawer[open]) {
-  overflow: hidden;
-}
-@keyframes gadia-drawer-in {
-  from {
-    transform: translateX(-100%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .gadia-drawer {
-    animation: none;
-  }
 }
 
 @media print {
@@ -685,35 +625,6 @@ html:has(.ae-actionbar) {
     width: 13rem;
   }
 }
-
-/**
- * Colours of the subjects to choose from. The chosen one has a ring.
- */
-.gadia-swatch {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 3px;
-  border: 2px solid transparent;
-  border-radius: 10px;
-  background: var(--subject) content-box;
-  color: var(--color-surface);
-  cursor: pointer;
-}
-.gadia-swatch:has(:checked) {
-  border-color: var(--color-content);
-}
-.gadia-swatch:has(:focus-visible) {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-@media (max-width: 47.99rem) {
-  .gadia-swatch {
-    width: 44px;
-    height: 44px;
-  }
-}
 .gadia-subject-chip {
   flex: none;
   width: 14px;
@@ -770,50 +681,6 @@ html:has(.ae-actionbar) {
 }
 .gadia-picks > li + li {
   border-top: var(--stroke-hairline) solid var(--color-border);
-}
-
-/**
- * Steps of an import
- */
-.gadia-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 20px;
-}
-.gadia-steps > li {
-  display: flex;
-  flex: 1 1 170px;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-  color: var(--color-content-muted);
-}
-.gadia-steps > .is-current {
-  color: var(--color-content);
-  font-weight: 700;
-}
-.gadia-steps .ae-small {
-  font-weight: 400;
-}
-.gadia-steps__mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1.5px solid var(--color-border-strong);
-  border-radius: 9999px;
-  font: 700 14px/1 var(--font-display);
-}
-.is-current > .gadia-steps__mark {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-content-on-accent);
-}
-.is-done > .gadia-steps__mark {
-  border-color: var(--color-success-border);
-  background: var(--color-success-subtle);
-  color: var(--color-success-content);
 }
 
 .ae-card.gadia-source {
@@ -942,102 +809,6 @@ html:has(.ae-actionbar) {
 }
 
 /**
- * Drawing of a school year: a name on the left, the days on the right. On a phone, the name
- * goes above.
- */
-.gadia-timeline-row {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-}
-.gadia-timeline-label {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  width: 9.375rem;
-}
-.gadia-timeline-names {
-  margin-top: -6px;
-}
-.gadia-timeline-track {
-  position: relative;
-  display: block;
-  flex: 1;
-  height: 1.625rem;
-  background: var(--color-surface-sunken);
-  border-radius: 6px;
-}
-.gadia-timeline-track--thin {
-  height: 1.125rem;
-}
-.gadia-timeline-track > * {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  box-sizing: border-box;
-}
-.gadia-timeline-month {
-  position: absolute;
-  top: 0;
-  height: 1rem;
-  padding-left: var(--space-1);
-  border-left: var(--stroke-hairline) solid var(--color-border-strong);
-}
-.gadia-timeline-term {
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  padding: 0 var(--space-2);
-  white-space: nowrap;
-  background: var(--color-accent-subtle);
-  border: var(--stroke-hairline) solid var(--color-border-strong);
-  border-radius: 6px;
-}
-.gadia-timeline-term:nth-child(even) {
-  background: var(--color-surface-pressed);
-}
-.gadia-timeline-track > .gadia-timeline-conflict {
-  top: -4px;
-  bottom: -4px;
-  background: var(--color-danger-subtle);
-  border: 2px solid var(--color-danger-content);
-  border-radius: 4px;
-}
-.gadia-timeline-missing {
-  right: 0;
-  left: 0;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding: 0 var(--space-2);
-  color: var(--color-warning-content);
-  background: var(--color-warning-subtle);
-  border: var(--stroke-hairline) dashed var(--color-warning);
-  border-radius: 6px;
-}
-.gadia-timeline-closure {
-  background: var(--color-content-muted);
-  border-radius: 4px;
-}
-@media (max-width: 47.99rem) {
-  .gadia-timeline-row {
-    flex-direction: column;
-    gap: var(--space-1);
-    align-items: stretch;
-  }
-  .gadia-timeline-label {
-    width: auto;
-  }
-  .gadia-timeline-names {
-    display: none;
-  }
-  .gadia-timeline-row > .flex-1,
-  .gadia-timeline-track {
-    flex: none;
-  }
-}
-
-/**
  * One year among those of the school.
  */
 .gadia-year-choice {
@@ -1058,28 +829,9 @@ html:has(.ae-actionbar) {
   background: var(--color-accent-subtle);
   border-color: var(--color-accent);
 }
-
-.ae-card.gadia-timeline {
-  gap: 0.875rem;
-  padding: 1.25rem;
-}
 .ae-card.gadia-tight-card {
   gap: 0.625rem;
   padding: var(--space-4);
-}
-
-/**
- * Question in the place of the line that would go.
- */
-.gadia-delete-question {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0.875rem var(--space-4);
-  background: var(--color-danger-subtle);
-}
-.gadia-delete-question:focus {
-  outline: none;
 }
 
 .ae-card.gadia-roomy-card {
@@ -1093,47 +845,6 @@ html:has(.ae-actionbar) {
   padding: 0.875rem;
   background: var(--color-surface-sunken);
   border-radius: var(--radius-control);
-}
-
-/**
- * One thing to do before a year starts: how far it is, then where to go.
- */
-.gadia-step {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-  align-items: center;
-  padding: 1.125rem 1.25rem;
-}
-.gadia-step + .gadia-step {
-  border-top: var(--stroke-hairline) solid var(--color-border);
-}
-.gadia-step > ae-icon {
-  align-self: flex-start;
-  padding-top: 2px;
-}
-.gadia-step__text {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: 2px;
-  min-width: min(15rem, 70%);
-}
-.gadia-step__action {
-  display: flex;
-  flex: 0 0 13.25rem;
-  justify-content: flex-end;
-}
-.gadia-step__action:empty {
-  display: none;
-}
-@media (max-width: 47.99rem) {
-  .gadia-step__action {
-    flex: 1 1 100%;
-  }
-  .gadia-step__action > * {
-    flex: 1;
-  }
 }
 
 /**
@@ -1166,34 +877,6 @@ html:has(.ae-actionbar) {
   background: var(--color-warning-subtle);
   border: var(--stroke-hairline) solid var(--color-warning-border);
   border-radius: var(--radius-control);
-}
-
-/**
- * Names that a series would give, before it is created.
- */
-.gadia-room-names {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
-  gap: 6px;
-  max-height: 190px;
-  overflow-y: auto;
-}
-.gadia-room-names > li {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  min-height: 40px;
-  padding: 2px 10px;
-  font-weight: 600;
-  background: var(--color-surface);
-  border: var(--stroke-hairline) solid var(--color-border);
-  border-radius: 8px;
-  overflow-wrap: anywhere;
-}
-.gadia-room-names > .is-taken {
-  color: var(--color-danger-content);
-  background: var(--color-danger-subtle);
-  border-color: var(--color-danger-border);
 }
 
 /**

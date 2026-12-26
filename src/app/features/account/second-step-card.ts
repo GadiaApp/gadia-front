@@ -16,6 +16,7 @@ import {
   AeButton,
   AeFooter,
   AeModal,
+  AePageSection,
   AeSkeletonRows,
   AeToaster,
 } from '@gadia/aether-ui';
@@ -28,7 +29,6 @@ import { Proof } from '@core/proof';
 import { Session } from '@core/session';
 import { BackupCodes } from '@shared/backup-codes';
 import { injectFocus } from '@shared/focus';
-import { PageSection } from '@shared/page-section';
 
 const FEW_CODES = 3;
 const ALREADY_REMOVED = 'La double authentification était déjà retirée.';
@@ -47,9 +47,9 @@ const MAYBE_REMOVED =
     AeBadge,
     AeBanner,
     AeButton,
-    PageSection,
     AeFooter,
     AeModal,
+    AePageSection,
     AeSkeletonRows,
     BackupCodes,
     RouterLink,

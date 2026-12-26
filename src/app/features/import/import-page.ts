@@ -29,8 +29,7 @@ import { ImportFiles } from './import-files';
 import { ImportFrame } from './import-frame';
 import { ImportResult } from './import-result';
 import { ImportReview } from './import-review';
-import { Step } from './import-steps';
-import { describeImportFailure, ShownImport } from './import-texts';
+import { describeImportFailure, ShownImport, Step } from './import-texts';
 
 const POLL_MS = 2000;
 

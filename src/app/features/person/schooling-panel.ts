@@ -8,14 +8,19 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { AeActions, AeBanner, AeButton, AeToaster } from '@gadia/aether-ui';
+import {
+  AeActions,
+  AeBanner,
+  AeButton,
+  AePageSection,
+  AeToaster,
+} from '@gadia/aether-ui';
 
 import { Response } from '@core/api-client';
 import { SchoolYears } from '@core/school-years';
 import { Done } from '@features/class-forms/enrolment-texts';
 import { injectReturn, LeaveSchool } from '@features/class-forms/leave-school';
 import { formatDay, today } from '@shared/dates';
-import { PageSection } from '@shared/page-section';
 import { listed } from '@shared/texts';
 
 /**
@@ -23,9 +28,9 @@ import { listed } from '@shared/texts';
  */
 @Component({
   selector: 'gadia-schooling-panel',
-  imports: [AeActions, AeBanner, AeButton, LeaveSchool, PageSection],
+  imports: [AeActions, AeBanner, AeButton, AePageSection, LeaveSchool],
   template: `
-    <gadia-page-section
+    <ae-page-section
       heading="Scolarité"
       detail="La classe et les groupes de cet élève, et son départ."
     >
@@ -49,7 +54,7 @@ import { listed } from '@shared/texts';
           </button>
         }
       </div>
-    </gadia-page-section>
+    </ae-page-section>
     @if (isLeaving() && years.current(); as year) {
       <gadia-leave-school
         [pupils]="[pupil()]"

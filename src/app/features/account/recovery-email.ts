@@ -16,10 +16,12 @@ import {
   AeActions,
   AeBanner,
   AeButton,
+  AeCodeInput,
   AeField,
   AeFooter,
   AeInput,
   AeModal,
+  AePageSection,
   AeSkeletonRows,
   AeToaster,
 } from '@gadia/aether-ui';
@@ -29,10 +31,8 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { School } from '@core/school';
-import { CodeInput } from '@shared/code-input';
 import { formatMoment } from '@shared/dates';
 import { injectFocus } from '@shared/focus';
-import { PageSection } from '@shared/page-section';
 
 const WRONG_ADDRESS = 'Cette adresse e-mail est incorrecte.';
 
@@ -46,13 +46,13 @@ const WRONG_ADDRESS = 'Cette adresse e-mail est incorrecte.';
     AeActions,
     AeBanner,
     AeButton,
+    AeCodeInput,
     AeField,
     AeFooter,
     AeInput,
     AeModal,
+    AePageSection,
     AeSkeletonRows,
-    CodeInput,
-    PageSection,
     ReactiveFormsModule,
   ],
   templateUrl: './recovery-email.html',
@@ -96,7 +96,7 @@ export class RecoveryEmailCard {
   });
 
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
-  private readonly codeField = viewChild(CodeInput);
+  private readonly codeField = viewChild(AeCodeInput);
 
   constructor() {
     effect(() => {
@@ -143,7 +143,7 @@ export class RecoveryEmailCard {
       this.isEditing.set(false);
       this.code.set('');
       if (isAgain) this.toaster.show('Un autre code est parti');
-      this.load('gadia-code-input input');
+      this.load('ae-code-input input');
     });
   }
 
@@ -186,7 +186,7 @@ export class RecoveryEmailCard {
   private fail(failure: ApiFailure) {
     if (failure.code === 'E_WRONG_EMAIL_CODE') {
       this.error.set(describeFailure(failure));
-      this.codeField()?.clear();
+      this.codeField()?.value.set('');
       this.codeField()?.focus();
     } else if (failure.code === 'VALIDATION_ERROR') {
       this.error.set(WRONG_ADDRESS);

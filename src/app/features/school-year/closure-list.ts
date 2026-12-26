@@ -12,6 +12,7 @@ import {
   AeButton,
   AeField,
   AeIconButton,
+  AeInlineQuestion,
   AeInput,
 } from '@gadia/aether-ui';
 
@@ -22,7 +23,6 @@ import { injectFocus } from '@shared/focus';
 import { isWideScreen } from '@shared/wide-screen';
 
 import { Closure, CLOSURE_KINDS, describeDays } from './calendar';
-import { DeleteQuestion } from './delete-question';
 import { OfficialClosures } from './official-closures';
 
 type ClosureDraft = Omit<Closure, 'id'> & { id: string | null };
@@ -40,8 +40,8 @@ const kindName = (kind: Closure['kind']) =>
     AeButton,
     AeField,
     AeIconButton,
+    AeInlineQuestion,
     AeInput,
-    DeleteQuestion,
     OfficialClosures,
   ],
   template: `
@@ -167,8 +167,8 @@ const kindName = (kind: Closure['kind']) =>
         @for (closure of sorted(); track closure.id) {
           <li class="border-b border-border last:border-b-0">
             @if (deletingId() === closure.id) {
-              <gadia-delete-question
-                [name]="closure.name"
+              <ae-inline-question
+                question="Supprimer « {{ closure.name }} » ?"
                 [detail]="describeLoss(closure)"
                 [sending]="change.sending()"
                 (kept)="deletingId.set(null)"
@@ -270,7 +270,7 @@ export class ClosureList {
     this.change.problem.set('');
     this.draft.set(null);
     this.deletingId.set(id);
-    this.focus('gadia-delete-question');
+    this.focus('ae-inline-question');
   }
 
   protected describeLoss({ startsOn, endsOn }: Closure) {
