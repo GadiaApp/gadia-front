@@ -8,6 +8,11 @@ export type RoleName = StaffRole['role'];
 
 export const ROLE_OPTIONS: ChoiceOption<RoleName>[] = [
   {
+    value: 'supervisor',
+    label: 'Surveillant',
+    hint: 'Voit les élèves et appelle les familles, sans rien modifier.',
+  },
+  {
     value: 'school_life',
     label: 'Vie scolaire',
     hint: 'Suit les élèves et gère les comptes des familles.',

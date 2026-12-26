@@ -132,7 +132,7 @@ export class LoanForm {
     this.session
       .account()
       ?.roles.some((role) =>
-        ['school_life', 'management', 'admin'].includes(role),
+        ['supervisor', 'school_life', 'management', 'admin'].includes(role),
       ),
   );
 

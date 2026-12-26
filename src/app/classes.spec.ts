@@ -571,6 +571,54 @@ describe('Classes', () => {
     });
   });
 
+  describe('call of the families', () => {
+    const SUPERVISOR = {
+      ...JADE,
+      roles: ['supervisor'],
+      actions: ['pupil.identity', 'pupil.guardians', 'structure.view'],
+    };
+    const [first] = SHEET.pupils;
+    const reach = () =>
+      app.click(
+        `${first.lastName} ${first.firstName}, joindre les responsables`,
+      );
+
+    it('opens a drawer with the guardians, and changes nothing', async () => {
+      await openSheet(SHEET, SUPERVISOR);
+      expect(app.element.querySelector('a[href^="/personnes/"]')).toBeNull();
+      expect(() => app.button('Inscrire des élèves')).toThrow();
+      await reach();
+      await app.answer(`/api/pupils/${first.id}`, {
+        guardians: [
+          {
+            id: 'g1',
+            firstName: 'Claire',
+            lastName: 'Martin',
+            access: 'none',
+            next: null,
+            phone: '+33 6 39 98 00 01',
+            contactEmail: null,
+            postalAddress: null,
+            isContactHidden: false,
+          },
+        ],
+      });
+      expect(windowText()).toContain('Claire Martin');
+      expect(windowText()).toContain('Aucun accès');
+      const link = app.element.querySelector('dialog[open] a[href^="tel:"]');
+      expect(link?.textContent).toContain('+33 6 39 98 00 01');
+    });
+
+    it('says why nothing comes, and tries again', async () => {
+      await openSheet(SHEET, SUPERVISOR);
+      await reach();
+      await app.cut(`/api/pupils/${first.id}`);
+      await app.click('Réessayer');
+      await app.answer(`/api/pupils/${first.id}`, { guardians: [] });
+      expect(windowText()).toContain('Aucun responsable.');
+    });
+  });
+
   describe('enrolment', () => {
     it('warns about two pupils of the same name', async () => {
       await open('/classes?voir=eleves');
