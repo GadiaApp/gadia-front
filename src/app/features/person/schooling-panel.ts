@@ -20,7 +20,7 @@ import { Response } from '@core/api-client';
 import { SchoolYears } from '@core/school-years';
 import { Done } from '@features/class-forms/enrolment-texts';
 import { injectReturn, LeaveSchool } from '@features/class-forms/leave-school';
-import { formatDay, today } from '@shared/dates';
+import { formatDay, formatPeriod, today } from '@shared/dates';
 import { listed } from '@shared/texts';
 
 /**
@@ -32,7 +32,7 @@ import { listed } from '@shared/texts';
   template: `
     <ae-page-section
       heading="Scolarité"
-      detail="La classe et les groupes de cet élève, et son départ."
+      detail="La classe et les groupes de cet élève, depuis son arrivée, et son départ."
     >
       <div class="flex flex-col items-start gap-4">
         <p>{{ places() || 'Aucune classe et aucun groupe aujourd’hui.' }}</p>
@@ -52,6 +52,26 @@ import { listed } from '@shared/texts';
           <button aeButton icon="sign-out" (click)="isLeaving.set(true)">
             Quitte l’établissement
           </button>
+        }
+        @if (pupil().history?.length) {
+          <h3 class="ae-label">Parcours</h3>
+          <ul class="gadia-picks self-stretch" aria-label="Parcours">
+            @for (one of pupil().history; track one.id) {
+              <li>
+                <div
+                  class="flex flex-1 flex-wrap items-center gap-x-2.5 py-2 pr-2"
+                >
+                  <strong class="ae-ui">{{ one.name }}</strong>
+                  &ngsp;<span class="ae-small ae-muted flex-1">{{
+                    one.kind === 'class' ? 'Classe' : 'Groupe'
+                  }}</span>
+                  &ngsp;<span class="ae-small">{{
+                    formatPeriod(one.startsOn, one.endsOn)
+                  }}</span>
+                </div>
+              </li>
+            }
+          </ul>
         }
       </div>
     </ae-page-section>
@@ -77,6 +97,7 @@ export class SchoolingPanel {
   readonly changed = output<void>();
 
   protected readonly formatDay = formatDay;
+  protected readonly formatPeriod = formatPeriod;
   protected readonly isLeaving = signal(false);
   protected readonly places = computed(() =>
     listed(this.pupil().groups.map(({ name }) => name)),

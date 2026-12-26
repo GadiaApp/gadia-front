@@ -188,6 +188,31 @@ describe('Person', () => {
       expect(app.text()).not.toContain('a quitté');
     });
 
+    it('lists every former class with its dates', async () => {
+      const row = { id: 'a', kind: 'class', name: '3e A' };
+      await openManaged({
+        departure: null,
+        history: [
+          { ...row, startsOn: '2025-09-01', endsOn: '2026-08-31' },
+          {
+            ...row,
+            id: 'b',
+            kind: 'group',
+            name: 'Latin',
+            startsOn: '2025-09-01',
+            endsOn: '2025-12-19',
+          },
+        ],
+      });
+      const rows = [
+        ...app.element.querySelectorAll('[aria-label="Parcours"] li'),
+      ].map((one) => one.textContent?.replace(/\s+/g, ' ').trim());
+      expect(rows).toEqual([
+        '3e A Classe Du 1er septembre 2025 au 31 août 2026',
+        'Latin Groupe Du 1er septembre 2025 au 19 décembre 2025',
+      ]);
+    });
+
     it('is left to those who enrol pupils', async () => {
       await open({}, { departure: null });
       expect(app.text()).not.toContain('Quitte l’établissement');
