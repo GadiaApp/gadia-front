@@ -102,13 +102,7 @@
   @if (part() !== "codes") {
     <p below class="text-center">
       @if (isRequired()) {
-        <button
-          class="ae-link gadia-text-button"
-          type="button"
-          (click)="signOut()"
-        >
-          Se déconnecter
-        </button>
+        <button aeLink (click)="signOut()">Se déconnecter</button>
       } @else {
         <a aeLink routerLink="/compte">Revenir à mon compte</a>
       }

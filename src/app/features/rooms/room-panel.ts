@@ -51,7 +51,7 @@ import {
   ],
   template: `
     <ae-modal
-      class="gadia-panel"
+      placement="side"
       [heading]="room()?.name ?? 'Créer une salle'"
       [open]="true"
       (openChange)="$event || closed.emit()"

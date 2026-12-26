@@ -41,6 +41,7 @@ import { isWideScreen } from './wide-screen';
     <div class="flex min-h-dvh">
       <gadia-main-menu
         class="gadia-column"
+        data-controls="full"
         [attr.data-density]="barDensity()"
       />
       <div
@@ -49,6 +50,7 @@ import { isWideScreen } from './wide-screen';
       >
         <header
           class="ae-topbar gadia-topbar"
+          data-controls="full"
           [attr.data-density]="barDensity()"
         >
           <ae-menu-drawer class="lg:hidden"><gadia-main-menu /></ae-menu-drawer>
@@ -67,6 +69,7 @@ import { isWideScreen } from './wide-screen';
           #content
           id="content"
           tabindex="-1"
+          data-controls="full"
           [attr.data-density]="isCompact() ? barDensity() : null"
           class="mx-auto flex w-full max-w-[72rem] flex-col gap-5 px-4 pt-6 pb-8 outline-none md:px-6 md:pt-7"
         >

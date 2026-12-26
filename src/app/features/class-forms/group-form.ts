@@ -98,7 +98,7 @@ export interface SavedGroup {
         @if (!group()) {
           <div class="flex flex-col gap-2">
             <ae-radio-group
-              class="gadia-cards"
+              layout="cards"
               label="Que voulez-vous créer ?"
               [options]="kinds"
               [value]="kind()"

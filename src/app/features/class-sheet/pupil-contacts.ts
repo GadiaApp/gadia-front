@@ -43,7 +43,7 @@ type Guardians = Response<'pupils.show'>['guardians'];
   ],
   template: `
     <ae-modal
-      class="gadia-panel"
+      placement="side"
       [heading]="nameOf(pupil())"
       [open]="true"
       (openChange)="$event || closed.emit()"

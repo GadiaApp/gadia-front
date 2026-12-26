@@ -19,7 +19,7 @@ import { RoomPlan } from './room-list';
   imports: [AeButton, AeFooter, AeModal, NameList],
   template: `
     <ae-modal
-      class="gadia-panel"
+      placement="side"
       description="Les noms s’enregistrent pendant la saisie."
       [heading]="hasSites() ? 'Sites et types de salle' : 'Types de salle'"
       [open]="true"

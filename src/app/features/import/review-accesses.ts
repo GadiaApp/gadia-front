@@ -61,7 +61,7 @@ export const countWaiting = ({ waitingAccesses }: ShownImport) =>
     <gadia-review-list [list]="links" [lines]="lines" />
     <ng-template #lines let-items>
       <div class="ae-tablewrap">
-        <table class="ae-table gadia-lines">
+        <table class="ae-table">
           <caption class="ae-sr">
             Niveau d’accès des nouveaux responsables
           </caption>

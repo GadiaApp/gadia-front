@@ -7,7 +7,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { AeBanner, AeButton, AeCodeInput, AeField } from '@gadia/aether-ui';
+import {
+  AeBanner,
+  AeButton,
+  AeCodeInput,
+  AeField,
+  AeLink,
+} from '@gadia/aether-ui';
 
 import { ApiFailure } from '@core/api-client';
 import { describeFailure, WRONG_BACKUP_CODE } from '@core/error-messages';
@@ -21,7 +27,7 @@ import { AuthLayout } from '@shared/auth-layout';
  */
 @Component({
   selector: 'gadia-second-step',
-  imports: [AeBanner, AeButton, AeCodeInput, AeField, AuthLayout],
+  imports: [AeBanner, AeButton, AeCodeInput, AeField, AeLink, AuthLayout],
   template: `
     <gadia-auth-layout heading="Vérification">
       @if (problem()) {
@@ -61,11 +67,7 @@ import { AuthLayout } from '@shared/auth-layout';
         </button>
       </form>
       <p class="text-center">
-        <button
-          class="ae-link gadia-text-button"
-          type="button"
-          (click)="swap()"
-        >
+        <button aeLink (click)="swap()">
           {{
             isBackup()
               ? 'Utiliser l’application'
@@ -74,13 +76,7 @@ import { AuthLayout } from '@shared/auth-layout';
         </button>
       </p>
       <p below class="text-center">
-        <button
-          class="ae-link gadia-text-button"
-          type="button"
-          (click)="leave()"
-        >
-          Revenir à la connexion
-        </button>
+        <button aeLink (click)="leave()">Revenir à la connexion</button>
       </p>
       <p below class="text-center text-content-muted">
         Plus de téléphone ni de code de secours ? Demandez à votre établissement
