@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { createServer, Socket } from 'node:net';
 
-const PORT = 3398;
+const PORT = Number(process.env['E2E_PORT'] ?? 3399) - 1;
 const WAIT_MS = 20_000;
 
 interface Mail {

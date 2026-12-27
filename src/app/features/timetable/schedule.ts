@@ -22,7 +22,7 @@ export interface Moment {
   minute: number;
 }
 
-const DAY_NAMES = [
+export const DAY_NAMES = [
   'Lundi',
   'Mardi',
   'Mercredi',

@@ -135,6 +135,16 @@ export const routes: Routes = [
     loadComponent: async () =>
       (await withTimetable(import('@features/building/lessons'))).Lessons,
   },
+  {
+    path: 'emploi-du-temps/horaires',
+    title: 'Horaires et semaines',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    data: { action: 'structure.manage' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/hours/hours'))).Hours,
+  },
   ...SCHEDULE_PAGES.map(({ path, kind, action }) => ({
     path: `emploi-du-temps/${path}/:id`,
     title: 'Emploi du temps',

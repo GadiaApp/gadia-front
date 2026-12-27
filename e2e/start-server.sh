@@ -3,12 +3,14 @@
 # Usage: bun run build && bun run e2e
 # Mail goes to e2e/mailbox.ts, only open during its test.
 # Needs PostgreSQL 18 on DB_HOST:DB_PORT. Its database "gadia_e2e" is emptied.
+# E2E_PORT and E2E_DATABASE let two checkouts run at the same time.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 root=$PWD
 revision=$(node -p "require('./package.json').apiRevision")
 api=$root/.e2e/api
+port=${E2E_PORT:-3399}
 
 if [ "$(git -C "$api" rev-parse HEAD 2>/dev/null)" != "$revision" ] || [ ! -d "$api/node_modules" ]; then
   rm -rf "$api"
@@ -21,23 +23,23 @@ cat >"$api/.env" <<ENV
 TZ=Europe/Paris
 NODE_ENV=development
 HOST=127.0.0.1
-PORT=3399
+PORT=$port
 LOG_LEVEL=warn
-APP_URL=http://127.0.0.1:3399
+APP_URL=http://127.0.0.1:$port
 APP_KEY=$(openssl rand -base64 32)
 MFA_KEY_BASE64=$(openssl rand -base64 32)
 DB_HOST=${DB_HOST:-127.0.0.1}
 DB_PORT=${DB_PORT:-5432}
 DB_USER=${DB_USER:-gadia}
 DB_PASSWORD=${DB_PASSWORD:-}
-DB_DATABASE=gadia_e2e
+DB_DATABASE=${E2E_DATABASE:-gadia_e2e}
 LIMITER_STORE=database
 RATE_GLOBAL_POINTS=100000
 RATE_GLOBAL_DURATION=60
 STORAGE_DISK=local
 STORAGE_PATH=tmp/storage
 SMTP_HOST=127.0.0.1
-SMTP_PORT=3398
+SMTP_PORT=$((port - 1))
 SMTP_SECURITY=none
 MAIL_FROM=gadia@lycee.example
 ENV

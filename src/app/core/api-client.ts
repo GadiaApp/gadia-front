@@ -126,6 +126,10 @@ const ROUTES = {
   'schedules.room': ['GET', '/api/rooms/:id/schedule'],
   'schedules.pupil': ['GET', '/api/pupils/:id/schedule'],
   'school_hours.slots': ['GET', '/api/years/:id/slots'],
+  'school_hours.update_slots': ['PUT', '/api/years/:id/slots'],
+  'school_hours.weeks': ['GET', '/api/years/:id/weeks'],
+  'school_hours.propose_weeks': ['GET', '/api/years/:id/week-proposal'],
+  'school_hours.update_weeks': ['PUT', '/api/years/:id/weeks'],
   'timetables.index': ['GET', '/api/years/:id/timetables'],
   'timetables.create': ['POST', '/api/years/:id/timetables'],
   'timetables.update': ['PATCH', '/api/timetables/:id'],
@@ -240,6 +244,8 @@ export class ApiFailure extends Error {
     readonly needs: 'code' | 'password' | null = null,
     /** Who stops a change about several people */
     readonly personId: string | null = null,
+    /** How many things stop a change */
+    readonly count: number | null = null,
   ) {
     super(code || kind);
   }
@@ -263,6 +269,7 @@ function readFailure(error: unknown): ApiFailure {
     wait > 0 ? wait : null,
     body.error.needs ?? null,
     body.error.personId ?? null,
+    body.error.count ?? null,
   );
 }
 
