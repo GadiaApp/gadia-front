@@ -44,8 +44,8 @@
     tone="warning"
     heading="Cela complète les moyens officiels de l’établissement, sans les remplacer."
   >
-    Un écran éteint ou sans réseau ne reçoit rien. La sirène et les consignes de
-    sécurité restent la règle.
+    Un écran débranché ou sans réseau ne reçoit rien. La sirène et les consignes
+    de sécurité restent la règle.
   </ae-banner>
   @if (problem()) {
     <ae-banner tone="danger">{{ problem() }}</ae-banner>
@@ -97,7 +97,7 @@
             >
           }
         </div>
-        <ae-display-preview [label]="alert.name">
+        <ae-display-preview class="self-start" [label]="alert.name">
           <ae-alert-screen
             [heading]="alert.heading"
             [text]="alert.text ?? undefined"
@@ -125,8 +125,9 @@
         <div>
           <h2 class="ae-heading">Passer à une autre alerte</h2>
           <p class="ae-ui ae-muted">
-            Elle remplace l’alerte en cours, sans « {{ alert.overHeading }} »
-            entre les deux.
+            Elle remplace l’alerte en cours, sans «&nbsp;{{
+              alert.overHeading
+            }}&nbsp;» entre les deux.
           </p>
         </div>
         <ng-container
