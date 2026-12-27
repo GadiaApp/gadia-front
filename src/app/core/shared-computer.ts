@@ -18,6 +18,10 @@ export class SharedComputer {
     else this.stop();
   }
 
+  isShared() {
+    return localStorage.getItem(KEY) !== null;
+  }
+
   stop() {
     localStorage.removeItem(KEY);
   }

@@ -7,6 +7,7 @@ import {
   output,
 } from '@angular/core';
 import {
+  AeActions,
   AeBanner,
   AeButton,
   AeLine,
@@ -15,19 +16,13 @@ import {
 } from '@gadia/aether-ui';
 import { AeAttendanceChip, AttendanceKind } from '@gadia/aether-ui/attendance';
 
+import { knownOf, Noted, RollCall } from '@core/roll-call-content';
 import { Session } from '@core/session';
 import { nameOf } from '@shared/person-name';
 import { counted } from '@shared/texts';
 
 import { momentOf, writeMinute } from '../timetable/schedule';
-import {
-  countPupils,
-  describeExit,
-  Draft,
-  knownOf,
-  Noted,
-  RollCall,
-} from './roll-call-list';
+import { countPupils, describeExit, Draft } from './roll-call-list';
 
 interface Line {
   id: string;
@@ -54,14 +49,36 @@ const KINDS: Record<Noted['state'], AttendanceKind> = {
  */
 @Component({
   selector: 'gadia-roll-call-report',
-  imports: [AeAttendanceChip, AeBanner, AeButton, AeLine, AeLines, AeLineText],
+  imports: [
+    AeActions,
+    AeAttendanceChip,
+    AeBanner,
+    AeButton,
+    AeLine,
+    AeLines,
+    AeLineText,
+  ],
   template: `
-    <ae-banner
-      [tone]="isMine() ? 'success' : 'info'"
-      [heading]="isMine() ? 'Appel terminé' : 'Appel déjà fait'"
-    >
-      {{ sentence() }}
-    </ae-banner>
+    @if (isWaiting()) {
+      <ae-banner tone="info" heading="Appel enregistré sur cet appareil">
+        Il partira tout seul au retour du réseau. Rouvrez Gadia si vous le
+        fermez entre-temps.
+        @if (isCorrection()) {
+          Votre correction doit partir aujourd’hui : demain, seule la vie
+          scolaire pourra changer cet appel.
+        }
+        <button aeActions aeButton size="sm" (click)="asked.emit()">
+          Envoyer maintenant
+        </button>
+      </ae-banner>
+    } @else {
+      <ae-banner
+        [tone]="isMine() ? 'success' : 'info'"
+        [heading]="isMine() ? 'Appel terminé' : 'Appel déjà fait'"
+      >
+        {{ sentence() }}
+      </ae-banner>
+    }
     <section class="flex flex-col gap-3" aria-labelledby="counted">
       <h2 id="counted" class="ae-subheading ae-num">{{ title() }}</h2>
       @if (others().length) {
@@ -101,7 +118,14 @@ export class RollCallReport {
   private readonly session = inject(Session);
 
   readonly content = input.required<RollCall>();
+  readonly isWaiting = input(false);
+
+  /** The server already has the roll call: only its correction waits */
+  readonly isCorrection = input(false);
   readonly corrected = output<void>();
+
+  /** Try to send the list again */
+  readonly asked = output<void>();
 
   protected readonly canWrite = computed(() => this.content().canWrite);
   protected readonly isToday = computed(

@@ -101,12 +101,7 @@ test('notes a pupil who goes out, and comes back', async ({ page, request }, {
   await row.getByRole('button', { name: /^Noter le retour/ }).click();
   await expect(row.getByText(/Infirmerie, de/)).toBeVisible();
 
-  const questions: string[] = [];
-  page.on('dialog', (dialog) => {
-    questions.push(dialog.message());
-    void dialog.dismiss();
-  });
   await page.getByRole('link', { name: 'Mes cours du jour' }).click();
-  await expect.poll(() => questions).toHaveLength(1);
-  await expect(row).toBeVisible();
+  await page.getByRole('link', { name: /^Faire l’appel$/ }).click();
+  await expect(row.getByText(/Infirmerie, de/)).toBeVisible();
 });

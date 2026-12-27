@@ -106,6 +106,15 @@ const TEXTS: Record<string, string> = {
     'Vous ne suivez pas tous les élèves de ce cours : le professeur termine l’appel.',
   E_ATTENDANCE_INVALID:
     'Un retard ou une sortie dépasse la durée du cours. Corrigez-le, puis réessayez.',
+  E_ROLL_CALL_FINISHED:
+    'L’appel de ce cours est déjà fait, et sa journée est finie : seule la vie scolaire peut le corriger.',
+  E_ROLL_CALL_TOO_LATE:
+    'Il arrive plus de sept jours après le cours, ou ce cours n’est plus le vôtre.',
+  E_ROLL_CALL_OTHER_DAY:
+    'Cet appel n’a pas été fait le jour du cours, ou la date de cet appareil était fausse.',
+  E_OTHER_PERSON: 'Une autre personne est connectée. Rechargez la page.',
+  E_UNAVAILABLE:
+    'Gadia n’est pas disponible pour le moment. Réessayez dans quelques minutes.',
   E_SENDING_KNOWN: 'Cet envoi a déjà servi. Rechargez la page.',
   E_NOTHING_TO_RESTORE: 'Ce cours est déjà normal.',
   E_ABSENCE_NOT_FOUND: 'Cette absence n’existe plus. Rechargez la page.',
@@ -218,6 +227,7 @@ const describeWait = (seconds: number) => {
  */
 export function describeFailure(failure: ApiFailure): string {
   if (failure.kind === 'unreachable') return UNREACHABLE;
+  if (failure.code === 'E_UNAVAILABLE') return TEXTS[failure.code];
   if (failure.retryAfter !== null)
     return `Trop de tentatives. Réessayez dans ${describeWait(failure.retryAfter)}.`;
   if (failure.code === 'VALIDATION_ERROR') return describeFields(failure);

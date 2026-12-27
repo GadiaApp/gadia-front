@@ -19,6 +19,7 @@ import { AeAppearance, AeToasterOutlet, injectFocus } from '@gadia/aether-ui';
 
 import { Abilities, Action, refuse } from '@core/abilities';
 import { BRAND } from '@core/brand';
+import { RollCallSync } from '@core/roll-call-sync';
 import { School } from '@core/school';
 import { Session } from '@core/session';
 import { PageDown } from '@features/page-down/page-down';
@@ -66,6 +67,7 @@ export class App {
 
   constructor() {
     inject(AeAppearance);
+    inject(RollCallSync);
     inject(Title).setTitle(BRAND.name);
     const start = effect(() => {
       if (this.session.state() === 'unavailable') this.lastPath = '';

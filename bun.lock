@@ -11,6 +11,7 @@
         "@angular/forms": "^22.3.4",
         "@angular/platform-browser": "^22.3.4",
         "@angular/router": "^22.3.4",
+        "@angular/service-worker": "^22.3.4",
         "@gadia/aether-ui": "https://github.com/GadiaApp/aether-ui/releases/download/v0.8.12/gadia-aether-ui-0.8.12.tgz",
         "@tailwindcss/postcss": "^4.1.11",
         "postcss": "^8.5.6",
@@ -67,6 +68,8 @@
     "@angular/platform-browser": ["@angular/platform-browser@22.3.4", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/animations": "22.3.4", "@angular/common": "22.3.4", "@angular/core": "22.3.4" }, "optionalPeers": ["@angular/animations"] }, "sha512-TUjE3rK+EgT1CGTRGcRtoQuFoge/SSdqWFUa/eAje4HU7I5bap8GdSaHlDB5ja2TeB/AqcJ/o2+tofAQD588Tw=="],
 
     "@angular/router": ["@angular/router@22.3.4", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/common": "22.3.4", "@angular/core": "22.3.4", "@angular/platform-browser": "22.3.4", "rxjs": "^6.5.3 || ^7.4.0" } }, "sha512-lUQV6dlhjk4yuEjraTLYtLl9ts/mMM1B9D/OscEFdajcysGDPC1S1Tme78PmC0kaVo837tKBJjnLmiqjQy/aBg=="],
+
+    "@angular/service-worker": ["@angular/service-worker@22.3.4", "", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/core": "22.3.4", "rxjs": "^6.5.3 || ^7.4.0" }, "bin": { "ngsw-config": "ngsw-config.js" } }, "sha512-E8utPYg1RaRXR0k9YTtFIB425kJ5J32/ccgbPoqDZXwEt9ImcOnv5KWU4aB2oT4A0RU+TdY3JmThDkZgG4ld+A=="],
 
     "@axe-core/playwright": ["@axe-core/playwright@4.14.1", "", { "dependencies": { "axe-core": "~4.14.1" }, "peerDependencies": { "playwright-core": ">= 1.0.0" } }, "sha512-cSN1ijrWLnlOof22sPN4RtWGSoPpt7GzOVyOKomyhnPsy1fPNoRdBiJAUziuCRs8KoK50kKufiMUFt7itAuwOg=="],
 

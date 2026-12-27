@@ -293,6 +293,12 @@ export class ApiFailure extends Error {
   }
 }
 
+/** The API is stopped, or broken: what this device has kept can serve instead */
+export const isDown = ({ kind, code }: ApiFailure) =>
+  kind === 'unreachable' ||
+  code === 'E_UNAVAILABLE' ||
+  code === 'INTERNAL_SERVER_ERROR';
+
 /**
  * A proxy or another site can answer in place of the API: only its own shape is trusted.
  */
@@ -314,6 +320,9 @@ function readFailure(error: unknown): ApiFailure {
     body.error.count ?? null,
   );
 }
+
+/** The service worker leaves such a call to the browser: no answer goes through it */
+const OUTSIDE_WORKER = { 'ngsw-bypass': 'true' };
 
 /**
  * The only way to talk to the API.
@@ -356,6 +365,7 @@ export class ApiClient {
       .request<Answer<Response<Name>> | null>(method, url, {
         body,
         params: search,
+        headers: OUTSIDE_WORKER,
         observe: 'response',
       })
       .pipe(

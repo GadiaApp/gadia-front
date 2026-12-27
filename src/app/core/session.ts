@@ -6,12 +6,21 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { EMPTY, Observable, catchError, exhaustMap, map, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  exhaustMap,
+  firstValueFrom,
+  map,
+  tap,
+} from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from './api-client';
 import { Api } from './api.types';
 import { BrowserPage } from './browser-page';
 import { EXPIRED_KEY, RETURN_KEY, returnAddressFrom } from './return-address';
+import { KeptRollCalls } from './kept-roll-calls';
 import { SharedComputer } from './shared-computer';
 
 type OpenSession = Response<'sign_in.show'>;
@@ -20,10 +29,15 @@ export const CHANNEL_NAME = 'gadia-session';
 
 const IDLE_CHECK_MS = 30_000;
 
+/** Longest wait before leaving the page */
+const PATIENCE_MS = 1_000;
+
 /** Who is signed in, or the step that is missing, said to the other tabs */
 export interface SessionNews {
   login: string | null;
 }
+
+const dayOfDevice = () => new Date().toLocaleDateString('sv');
 
 const nameOf = (session: OpenSession | null) =>
   session?.step === 'done' ? session.login : (session?.step ?? null);
@@ -38,6 +52,7 @@ export class Session {
   private readonly page = inject(BrowserPage);
   private readonly router = inject(Router);
   private readonly shared = inject(SharedComputer);
+  private readonly kept = inject(KeptRollCalls);
   private readonly channel = new BroadcastChannel(CHANNEL_NAME);
 
   private readonly current = signal<OpenSession | null>(null);
@@ -54,6 +69,11 @@ export class Session {
     'loading' | 'ready' | 'unavailable' | 'leaving'
   >('loading');
   readonly state = this.progress.asReadonly();
+
+  private readonly offline = signal(false);
+
+  /** The server did not answer at the start: the person only has the roll calls of the day */
+  readonly isOffline = this.offline.asReadonly();
 
   constructor() {
     const ended = this.api.signedOut.subscribe(() => this.expire());
@@ -111,9 +131,45 @@ export class Session {
         this.current.set(account);
         this.progress.set('ready');
       },
-      error: ({ code }: ApiFailure) =>
-        this.progress.set(code === 'E_SIGNED_OUT' ? 'ready' : 'unavailable'),
+      error: ({ code }: ApiFailure) => {
+        if (code === 'E_SIGNED_OUT') {
+          void this.forgetRollCalls();
+          this.progress.set('ready');
+        } else if (this.kept.owner()) void this.startOffline();
+        else this.progress.set('unavailable');
+      },
     });
+  }
+
+  /**
+   * Opens the roll calls that this device has kept today, with nothing else. The server still
+   * checks who sends them.
+   */
+  private async startOffline() {
+    const today = dayOfDevice();
+    await this.kept.clean(this.kept.owner(), today);
+    const day = await this.kept.dayOf(today);
+    if (day) {
+      this.offline.set(true);
+      this.current.set({ ...day.account, actions: ['attendance.call'] });
+    }
+    this.progress.set(day ? 'ready' : 'unavailable');
+  }
+
+  /** Asks again who is signed in, after a start without the server */
+  async reconnect() {
+    const former = this.account();
+    const session = await firstValueFrom(this.api.call('sign_in.show')).catch(
+      () => null,
+    );
+    if (!session) return;
+    if (nameOf(session) !== former?.login) return this.startAgain();
+    this.current.set(session);
+    this.offline.set(false);
+  }
+
+  private forgetRollCalls() {
+    return this.kept.clean(null, dayOfDevice());
   }
 
   signIn(input: Api['sign_in.sign_in']['body']): Observable<void> {
@@ -149,7 +205,14 @@ export class Session {
   }
 
   private open(answer: Observable<OpenSession>, isShared: boolean) {
-    return this.keep(answer.pipe(tap(() => this.shared.start(isShared))));
+    return this.keep(
+      answer.pipe(
+        tap(() => {
+          if (isShared) void this.forgetRollCalls();
+          this.shared.start(isShared);
+        }),
+      ),
+    );
   }
 
   private keep(answer: Observable<OpenSession>): Observable<void> {
@@ -168,6 +231,7 @@ export class Session {
    */
   private startAgain() {
     this.progress.set('leaving');
+    this.current.set(null);
     this.page.reload();
   }
 
@@ -181,17 +245,29 @@ export class Session {
     this.leave(`/connexion?${search}`);
   }
 
+  /** The names go from the device before the browser leaves the page, which could stop it */
   private leave(address: string) {
+    const hasNames = this.kept.owner() !== null;
+    const forgetting = this.forgetRollCalls();
     this.shared.stop();
-    this.hide(address);
+    if (!hasNames) return this.hide(address);
+    this.empty();
+    const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
+    void Promise.race([forgetting, patience]).then(() =>
+      this.page.open(address),
+    );
+  }
+
+  private hide(address: string) {
+    this.empty();
+    this.page.open(address);
   }
 
   /** The pages disappear at once, before the browser has loaded the next one */
-  private hide(address: string) {
+  private empty() {
     this.progress.set('leaving');
     this.current.set(null);
     this.tell(null);
-    this.page.open(address);
   }
 
   private tell(login: string | null) {

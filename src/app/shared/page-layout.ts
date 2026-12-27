@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  AeBanner,
   AeMenuColumn,
   AeMenuDrawer,
   AeSkipLink,
@@ -30,6 +31,7 @@ import { SchoolBrand } from './school-brand';
 @Component({
   selector: 'gadia-page-layout',
   imports: [
+    AeBanner,
     AeMenuColumn,
     AeMenuDrawer,
     AeSkipLink,
@@ -77,6 +79,11 @@ import { SchoolBrand } from './school-brand';
           [class.max-w-[72rem]]="!wide()"
           class="mx-auto flex w-full flex-col gap-5 px-4 pt-6 pb-8 outline-none md:px-6 md:pt-7"
         >
+          @if (isOffline()) {
+            <ae-banner tone="info" heading="Le serveur ne répond pas">
+              En attendant, seuls vos appels du jour sont disponibles.
+            </ae-banner>
+          }
           <ng-content />
         </main>
       </div>
@@ -95,6 +102,7 @@ export class PageLayout {
   readonly preparing = input(false);
 
   private readonly session = inject(Session);
+  protected readonly isOffline = this.session.isOffline;
 
   /** Who works all day with lists has smaller texts on every page, so that nothing moves */
   protected readonly isCompact = computed(

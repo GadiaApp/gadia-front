@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "navigationRequestStrategy": "freshness",
+  "navigationUrls": ["/**", "!/api/**", "!/ecran", "!/ecran/**", "!/**/*.*"],
+  "assetGroups": [
+    {
+      "name": "application",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/index.html", "/*.js", "/*.css", "/favicon.svg", "/media/**"]
+      }
+    }
+  ]
+}

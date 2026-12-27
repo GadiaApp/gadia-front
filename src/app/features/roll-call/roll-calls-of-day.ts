@@ -19,9 +19,14 @@ import {
   AeLineText,
   AeSkeletonRows,
 } from '@gadia/aether-ui';
+import { firstValueFrom } from 'rxjs';
 
-import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { ApiClient, ApiFailure, isDown, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
+import { KeptLesson, KeptRollCalls } from '@core/kept-roll-calls';
+import { RollCallSync } from '@core/roll-call-sync';
+import { Session } from '@core/session';
+import { formatShortDay } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 
 import { momentOf } from '../timetable/schedule';
@@ -32,6 +37,16 @@ import {
   LessonToCall,
   summarize,
 } from './roll-call-list';
+
+/** The lesson still opens: its author can look at the list and send it again */
+const CORRECTABLE = new Set([
+  'E_ATTENDANCE_INVALID',
+  'E_SENDING_KNOWN',
+  'VALIDATION_ERROR',
+]);
+
+const describeRefusal = (code: string) =>
+  describeFailure(new ApiFailure('refused', code));
 
 /**
  * Goes straight to the lesson that the person is giving. Between two lessons, or when they come
@@ -60,6 +75,35 @@ import {
           <button aeActions aeButton size="sm" (click)="load()">
             Réessayer
           </button>
+        </ae-banner>
+      }
+      @for (one of refused(); track one.lesson.id) {
+        <ae-banner
+          tone="danger"
+          heading="Appel refusé : {{ one.lesson.title }}, {{
+            formatDay(one.lesson.day)
+          }}"
+        >
+          {{ one.reason }}
+          @if (one.lesson.content && one.canCorrect) {
+            Vos notes sont gardées :
+            <a class="ae-link" [routerLink]="['/appel', one.lesson.id]"
+              >rouvrez l’appel</a
+            >.
+          } @else {
+            Prévenez la vie scolaire s’il y avait des absents.
+          }
+          <button aeActions aeButton size="sm" (click)="forget(one.lesson)">
+            J’ai compris
+          </button>
+        </ae-banner>
+      }
+      @if (waiting().length) {
+        <ae-banner tone="info" heading="Enregistré sur cet appareil">
+          @for (lesson of waiting(); track lesson.id) {
+            <p>{{ lesson.title }}, {{ formatDay(lesson.day) }}</p>
+          }
+          L’envoi se fera tout seul au retour du réseau.
         </ae-banner>
       }
       @if (around(); as day) {
@@ -153,20 +197,42 @@ import {
 export class RollCallsOfDay {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
-  private readonly whileShown =
-    takeUntilDestroyed<Response<'roll_calls.today'>>();
+  private readonly session = inject(Session);
+  private readonly store = inject(KeptRollCalls);
   protected readonly groupsOf = groupsOf;
+  protected readonly formatDay = formatShortDay;
   protected readonly describeLesson = describeLesson;
 
   /** "jour" to stay on this page during a lesson */
   readonly vue = input<string>();
 
+  private readonly kept = signal<KeptLesson[]>([]);
+  protected readonly waiting = computed(() =>
+    this.kept().filter(({ waiting }) => waiting.length > 0),
+  );
+  protected readonly refused = computed(() =>
+    this.kept().flatMap((lesson) =>
+      lesson.refusal
+        ? [
+            {
+              lesson,
+              reason: describeRefusal(lesson.refusal),
+              canCorrect: CORRECTABLE.has(lesson.refusal),
+            },
+          ]
+        : [],
+    ),
+  );
   private readonly today = signal<Response<'roll_calls.today'> | null>(null);
   protected readonly problem = signal('');
   protected readonly around = computed(() => {
     const today = this.today();
     const around = today && lessonsAround(today, momentOf(new Date()));
-    return around?.current && this.vue() !== 'jour' ? null : around;
+    if (!around || (around.current && this.vue() !== 'jour')) return null;
+    const isHere = ({ id }: LessonToCall) =>
+      this.waiting().some((lesson) => lesson.id === id);
+    const missing = around.missing.filter((lesson) => !isHere(lesson));
+    return { ...around, missing };
   });
   protected readonly parts = computed(() => {
     const around = this.around();
@@ -186,6 +252,9 @@ export class RollCallsOfDay {
 
   constructor() {
     this.load();
+    inject(RollCallSync)
+      .received.pipe(takeUntilDestroyed())
+      .subscribe(() => this.load());
     effect(() => {
       const today = this.today();
       if (!today || this.vue() === 'jour') return;
@@ -197,14 +266,32 @@ export class RollCallsOfDay {
 
   protected load() {
     this.problem.set('');
-    this.api
-      .call('roll_calls.today')
-      .pipe(this.whileShown)
-      .subscribe({
-        next: (today) => this.today.set(today),
-        error: (failure: ApiFailure) =>
-          this.problem.set(describeFailure(failure)),
-      });
+    void this.read();
+  }
+
+  /** What is kept here also tells which lists have not left yet */
+  private async read() {
+    const login = this.session.account()?.login ?? '';
+    this.kept.set(await this.store.lessonsOf(login));
+    try {
+      this.today.set(await firstValueFrom(this.api.call('roll_calls.today')));
+    } catch (error) {
+      const failure = error as ApiFailure;
+      const day = momentOf(new Date()).day;
+      const former = await this.store.dayOf(day);
+      if (isDown(failure) && former?.login === login)
+        this.today.set(former.today);
+      else this.problem.set(describeFailure(failure));
+    }
+  }
+
+  protected async forget({ login, id }: KeptLesson) {
+    await this.store.change(
+      login,
+      id,
+      (one) => one && (one.content ? { ...one, refusal: null } : null),
+    );
+    this.load();
   }
 
   protected summaryOf({ rollCall }: LessonToCall) {

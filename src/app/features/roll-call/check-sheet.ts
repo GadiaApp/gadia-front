@@ -11,10 +11,11 @@ import {
   AttendanceStatus,
 } from '@gadia/aether-ui/attendance';
 
+import { Pupil } from '@core/roll-call-content';
 import { listedName } from '@shared/person-name';
 
 import { writeMinute } from '../timetable/schedule';
-import { Draft, notedOf, Pupil, statusOf } from './roll-call-list';
+import { Draft, notedOf, statusOf } from './roll-call-list';
 
 /**
  * Asks once about the pupils who missed the lesson before: it is easy to leave them present
