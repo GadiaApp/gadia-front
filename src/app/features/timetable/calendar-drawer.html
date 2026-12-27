@@ -28,15 +28,19 @@
           help="Elle ne sera plus affichée après la fermeture de ce panneau."
           [value]="address()"
         />
-        <div>
-          <a aeButton icon="calendar-plus" [href]="calendarLink()">
-            Ouvrir dans mon agenda
-          </a>
+        <div class="ae-ui ae-muted flex flex-col gap-2">
+          <p>Copiez l’adresse, puis collez-la dans votre agenda :</p>
+          <ul class="flex list-disc flex-col gap-1 pl-5">
+            <li>
+              iPhone, iPad ou Mac : dans Calendrier, ajoutez un
+              «&nbsp;calendrier avec abonnement&nbsp;».
+            </li>
+            <li>
+              Google Agenda, sur un ordinateur : «&nbsp;Autres agendas&nbsp;»,
+              puis «&nbsp;À partir de l’URL&nbsp;».
+            </li>
+          </ul>
         </div>
-        <p class="ae-ui ae-muted">
-          Pour Google Agenda, copiez l’adresse, puis sur un ordinateur :
-          «&nbsp;Autres agendas&nbsp;», «&nbsp;À partir de l’URL&nbsp;».
-        </p>
       } @else if (current()) {
         <p class="ae-ui">{{ state() }}</p>
         <p class="ae-ui ae-muted">

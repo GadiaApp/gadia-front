@@ -63,13 +63,11 @@ export class CalendarDrawer {
   protected readonly problem = signal('');
   protected readonly sending = signal<'open' | 'remove' | null>(null);
 
-  /** Only while the panel stays open */
+  /**
+   * Only while the panel stays open. It is to be copied, without any "webcal:" link: a calendar may
+   * open one without encryption, and the secret would travel in clear.
+   */
   protected readonly address = signal('');
-
-  /** Phones and computers open their calendar with this one */
-  protected readonly calendarLink = computed(() =>
-    this.address().replace(/^https?:/, 'webcal:'),
-  );
   protected readonly state = computed(() => {
     const current = this.current();
     if (!current) return '';

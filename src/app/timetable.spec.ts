@@ -203,7 +203,7 @@ describe('Timetable', () => {
       await app.settle();
     };
 
-    it('shows a new address once, then removes it', async () => {
+    it('shows a new address once, always encrypted, then removes it', async () => {
       await openMine(LESSONS);
       await press('Dans mon agenda');
       await app.answer(CALENDARS, []);
@@ -217,9 +217,7 @@ describe('Timetable', () => {
         'ae-copy-field input',
       )!;
       expect(field.value).toBe(location.origin + path);
-      const link =
-        app.element.querySelector<HTMLAnchorElement>('a[href^="webcal:"]')!;
-      expect(link.href).toBe(`webcal://${location.host}${path}`);
+      expect(app.element.querySelector('a[href^="webcal:"]')).toBeNull();
 
       await press('Supprimer l’adresse');
       app.http
