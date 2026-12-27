@@ -60,7 +60,7 @@ interface File {
 })
 export class PersonPage {
   private readonly api = inject(ApiClient);
-  private readonly abilities = inject(Abilities);
+  protected readonly abilities = inject(Abilities);
 
   readonly id = input.required<string>();
 

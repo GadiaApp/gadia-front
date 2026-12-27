@@ -4,13 +4,26 @@ import {
   computed,
   inject,
 } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  IsActiveMatchOptions,
+  RouterLink,
+  RouterLinkActive,
+} from '@angular/router';
 import { AeNavGroup, AeNavItem } from '@gadia/aether-ui';
 
 import { Abilities } from '@core/abilities';
 
 import { PAGE_GROUPS, SCHOOL_PAGES } from './pages';
 import { SchoolBrand } from './school-brand';
+
+/** A page keeps its entry whatever the day or the filters in its address */
+const THIS_PART: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+};
+const THIS_PAGE: IsActiveMatchOptions = { ...THIS_PART, paths: 'exact' };
 
 const HOME = { address: '/', icon: 'house', label: 'Accueil' } as const;
 
@@ -35,7 +48,7 @@ const HOME = { address: '/', icon: 'house', label: 'Accueil' } as const;
               aeNavItem
               routerLinkActive
               [routerLink]="entry.address"
-              [routerLinkActiveOptions]="{ exact: entry.address === '/' }"
+              [routerLinkActiveOptions]="matchOf(entry.address)"
               [icon]="entry.icon"
               [label]="entry.label"
               [active]="here.isActive"
@@ -50,6 +63,10 @@ const HOME = { address: '/', icon: 'house', label: 'Accueil' } as const;
 })
 export class MainMenu {
   private readonly abilities = inject(Abilities);
+
+  /** The address of another page starts with the one of these */
+  protected readonly matchOf = (address: string) =>
+    ['/', '/emploi-du-temps'].includes(address) ? THIS_PAGE : THIS_PART;
 
   /** Without the groups that the person cannot open at all */
   protected readonly groups = computed(() => {

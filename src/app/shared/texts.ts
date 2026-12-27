@@ -21,3 +21,7 @@ export function formatHours(minutes: number | null) {
   if (!hours) return `${rest} min`;
   return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`;
 }
+
+/** "d’Enzo", "de Paul" */
+export const ofName = (name: string) =>
+  /^[aeiouhàâäéèêëîïôöûü]/i.test(name) ? `d’${name}` : `de ${name}`;

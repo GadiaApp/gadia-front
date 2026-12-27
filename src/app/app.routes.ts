@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { loadSheet } from '@gadia/aether-ui';
+import timetable from '@gadia/aether-ui/timetable.css' with { loader: 'file' };
 
 import { abilityGuard, loanGuard } from '@core/abilities';
 import { codeSheetsGuard } from '@core/code-sheets';
@@ -11,6 +13,19 @@ import {
   signedOutGuard,
 } from '@core/session-guard';
 import { passwordLinkGuard } from '@core/password-link';
+
+/** A page of the timetable comes with the sheet of these parts of Aether */
+async function withTimetable<T>(page: Promise<T>) {
+  const [loaded] = await Promise.all([page, loadSheet(timetable)]);
+  return loaded;
+}
+
+const SCHEDULE_PAGES = [
+  { path: 'classes', kind: 'group', action: 'timetable.view' },
+  { path: 'professeurs', kind: 'teacher', action: 'timetable.view' },
+  { path: 'salles', kind: 'room', action: 'timetable.view' },
+  { path: 'eleves', kind: 'pupil', action: 'pupil.timetable' },
+];
 
 export const routes: Routes = [
   {
@@ -73,6 +88,31 @@ export const routes: Routes = [
     loadComponent: async () =>
       (await import('@features/new-password/new-password')).NewPassword,
   },
+  {
+    path: 'emploi-du-temps',
+    title: 'Emploi du temps',
+    canActivate: [signedInGuard],
+    loadComponent: async () =>
+      (await withTimetable(import('@features/timetable/my-timetable')))
+        .MyTimetable,
+  },
+  {
+    path: 'emploi-du-temps/ensemble',
+    title: 'Vue d’ensemble',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.view' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/timetable/overview'))).Overview,
+  },
+  ...SCHEDULE_PAGES.map(({ path, kind, action }) => ({
+    path: `emploi-du-temps/${path}/:id`,
+    title: 'Emploi du temps',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action, kind },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/timetable/one-timetable')))
+        .OneTimetable,
+  })),
   {
     path: 'classes',
     title: 'Classes et groupes',
