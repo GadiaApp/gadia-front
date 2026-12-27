@@ -1,0 +1,313 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import {
+  AeActions,
+  AeBanner,
+  AeButton,
+  AeEmptyState,
+  AeFooter,
+  AeIconButton,
+  AeModal,
+  AeSkeletonRows,
+  AeToaster,
+  isWideScreen,
+} from '@gadia/aether-ui';
+import { AeLessonToFix } from '@gadia/aether-ui/timetable';
+import { Subscription } from 'rxjs';
+
+import { ApiClient, ApiFailure } from '@core/api-client';
+import { describeFailure } from '@core/error-messages';
+import { injectChange } from '@shared/change';
+import { PageLayout } from '@shared/page-layout';
+import { nameOf } from '@shared/person-name';
+import { counted, listed } from '@shared/texts';
+
+import {
+  addDays,
+  fullDay,
+  momentOf,
+  readDay,
+  weekdayOf,
+  writeMinute,
+  writeMoment,
+} from '../timetable/schedule';
+import { AbsenceDrawer } from './absence-drawer';
+import { ConfirmDrawer } from './confirm-drawer';
+import {
+  bylineOf,
+  Day,
+  DayLesson,
+  dayToSettle,
+  decisionOf,
+  describeSpan,
+  findSettled,
+  groupsOf,
+  Outing,
+  peopleOf,
+  roomsOf,
+  TeacherAbsence,
+  titleOf,
+  urgencyOf,
+} from './day-texts';
+import { MoveDrawer } from './move-drawer';
+import { OutingDrawer } from './outing-drawer';
+import { ReplaceDrawer } from './replace-drawer';
+
+const CLOCK_MS = 30_000;
+const SUNDAY = 7;
+
+type LessonPanel = 'replace' | 'other' | 'cancel' | 'restore';
+
+interface Panel {
+  kind: LessonPanel | 'absence' | 'back' | 'outing' | 'unout';
+  lessonId?: string;
+  absence?: TeacherAbsence;
+  outing?: Outing;
+}
+
+/**
+ * What has to be settled on a day: lessons without their teacher, absences and outings. It is read
+ * again when somebody comes back to the page, and not by itself: every reading is logged, and
+ * would keep the session of an unattended computer open.
+ */
+@Component({
+  selector: 'gadia-today',
+  imports: [
+    AbsenceDrawer,
+    AeActions,
+    AeBanner,
+    AeButton,
+    AeEmptyState,
+    AeFooter,
+    AeIconButton,
+    AeLessonToFix,
+    AeModal,
+    AeSkeletonRows,
+    ConfirmDrawer,
+    MoveDrawer,
+    OutingDrawer,
+    PageLayout,
+    ReplaceDrawer,
+  ],
+  templateUrl: './today.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Today {
+  private readonly api = inject(ApiClient);
+  private readonly router = inject(Router);
+  private readonly toaster = inject(AeToaster);
+  protected readonly change = injectChange();
+  protected readonly isWide = isWideScreen();
+  protected readonly nameOf = nameOf;
+  protected readonly groupsOf = groupsOf;
+  protected readonly peopleOf = peopleOf;
+  protected readonly bylineOf = bylineOf;
+  protected readonly decisionOf = decisionOf;
+  protected readonly describeSpan = describeSpan;
+  protected readonly urgencyOf = urgencyOf;
+  protected readonly writeMinute = writeMinute;
+
+  readonly jour = input<string>();
+
+  protected readonly now = signal(momentOf(new Date()));
+  protected readonly usualDay = computed(() => dayToSettle(this.now()));
+  protected readonly day = computed(
+    () => readDay(this.jour()) ?? this.usualDay(),
+  );
+
+  /** Null until the first answer about this day */
+  protected readonly shown = signal<Day | null>(null);
+  protected readonly problem = signal('');
+
+  /** What a colleague did in the meantime */
+  protected readonly news = signal('');
+  protected readonly panel = signal<Panel | null>(null);
+
+  protected readonly title = computed(() =>
+    this.day() === this.now().day
+      ? `Aujourd’hui, ${fullDay(this.day()).toLowerCase()}`
+      : fullDay(this.day()),
+  );
+  protected readonly clock = computed(() => {
+    const { day, minute } = this.now();
+    return this.day() === day
+      ? `Il est ${writeMinute(minute)}.`
+      : `Nous sommes ${fullDay(day).toLowerCase()}, il est ${writeMinute(minute)}.`;
+  });
+  protected readonly shownAt = computed(() => this.shown()?.shownAt ?? null);
+
+  /** "lundi à 7 h", in the evening and at the weekend */
+  protected readonly seenAt = computed(() => {
+    const shownAt = this.shownAt();
+    return shownAt ? writeMoment(shownAt, this.now()) : undefined;
+  });
+  protected readonly pendingTitle = computed(
+    () =>
+      `${counted(this.shown()?.pending.length ?? 0, 'cours', 'cours')} sans décision`,
+  );
+
+  /** Read again with the day, so that its version is always the last one */
+  protected readonly chosen = computed(() => {
+    const [id, day] = [this.panel()?.lessonId, this.shown()];
+    return (
+      day && [...day.pending, ...day.settled].find((lesson) => lesson.id === id)
+    );
+  });
+
+  private pending = Subscription.EMPTY;
+
+  constructor() {
+    effect((onCleanup) => {
+      this.day();
+      untracked(() => {
+        this.shown.set(null);
+        this.panel.set(null);
+        this.news.set('');
+        this.load();
+      });
+      onCleanup(() => this.pending.unsubscribe());
+    });
+    const timer = setInterval(
+      () => this.now.set(momentOf(new Date())),
+      CLOCK_MS,
+    );
+    const comeBack = () => {
+      if (document.visibilityState === 'hidden') return;
+      this.now.set(momentOf(new Date()));
+      this.load();
+    };
+    document.addEventListener('visibilitychange', comeBack);
+    window.addEventListener('online', comeBack);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', comeBack);
+      window.removeEventListener('online', comeBack);
+    });
+  }
+
+  /** After a change made here, there is nothing to tell */
+  protected load(isTold = true) {
+    const before = this.shown()?.pending ?? [];
+    this.pending.unsubscribe();
+    this.problem.set('');
+    this.pending = this.api
+      .call('days.show', { params: { day: this.day() } })
+      .subscribe({
+        next: (day) => {
+          this.shown.set(day);
+          if (isTold) this.tell(findSettled(before, day.settled));
+        },
+        error: (failure: ApiFailure) =>
+          this.problem.set(describeFailure(failure)),
+      });
+  }
+
+  protected goTo(day: string | null) {
+    void this.router.navigate([], {
+      queryParams: { jour: day === this.usualDay() ? null : day },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  protected move(count: -1 | 1) {
+    const next = addDays(this.day(), count);
+    this.goTo(weekdayOf(next) === SUNDAY ? addDays(next, count) : next);
+  }
+
+  protected open(kind: LessonPanel, { id }: DayLesson) {
+    this.change.problem.set('');
+    this.panel.set({ kind, lessonId: id });
+  }
+
+  protected finish(text: string) {
+    this.panel.set(null);
+    this.toaster.show(text, { tone: 'success' });
+    this.load(false);
+  }
+
+  protected cancel(lesson: DayLesson, isUrgent: boolean) {
+    this.send('day_changes.cancel', lesson, isUrgent, 'annulé');
+  }
+
+  protected restore(lesson: DayLesson, isUrgent: boolean) {
+    this.send('day_changes.restore', lesson, isUrgent, 'cours normal');
+  }
+
+  protected removeAbsence({ id, teacher }: TeacherAbsence) {
+    const params = { id };
+    this.change.send(this.api.call('absences.remove_teacher', { params }), () =>
+      this.finish(`Absence de ${nameOf(teacher)} retirée.`),
+    );
+  }
+
+  /** Lessons whose teacher or room was taken since stay cancelled, and have to be seen */
+  protected removeOuting({ id, group }: Outing, isUrgent: boolean) {
+    const sent = { params: { id }, body: { isUrgent } };
+    this.change.send(
+      this.api.call('absences.remove_group', sent),
+      ({ keptCancelled }) => {
+        this.finish(`Sortie retirée : ${group.name}.`);
+        const count = keptCancelled.length;
+        if (count)
+          this.news.set(
+            `${counted(count, 'cours reste annulé', 'cours restent annulés')} : le professeur, la salle ou les élèves sont pris à cette heure.`,
+          );
+      },
+    );
+  }
+
+  /** "Anglais, 2de B, 10 h" */
+  protected nameLesson = (lesson: DayLesson) =>
+    `${titleOf(lesson)}, ${writeMinute(lesson.startMinute)}`;
+
+  protected describePlace = (lesson: DayLesson) =>
+    [groupsOf(lesson), roomsOf(lesson), counted(lesson.pupilCount, 'élève')]
+      .filter(Boolean)
+      .join(', ');
+
+  protected describeAbsent({ teachers, absentTeacherIds }: DayLesson) {
+    const away = teachers.filter(({ id }) => absentTeacherIds.includes(id));
+    return `${listed(away.map(nameOf))} ${away.length > 1 ? 'sont absents' : 'est absent'}`;
+  }
+
+  /** A lesson that went to another day is looked for where it was */
+  protected settledTime({ date, startMinute, planned }: DayLesson) {
+    const isElsewhere = planned && date !== this.day();
+    return writeMinute(isElsewhere ? planned.startMinute : startMinute);
+  }
+
+  private send(
+    name: 'day_changes.cancel' | 'day_changes.restore',
+    lesson: DayLesson,
+    isUrgent: boolean,
+    result: string,
+  ) {
+    const { id, version } = lesson;
+    const sent = { params: { id }, body: { version, isUrgent } };
+    this.change.send(
+      this.api.call(name, sent),
+      () => this.finish(`${this.nameLesson(lesson)} : ${result}.`),
+      (failure) => {
+        this.load();
+        return describeFailure(failure);
+      },
+    );
+  }
+
+  private tell(lesson: DayLesson | undefined) {
+    if (!lesson?.changedBy) return;
+    this.news.set(
+      `${nameOf(lesson.changedBy)} a réglé un cours entre-temps : ${this.nameLesson(lesson)}. La page est à jour.`,
+    );
+  }
+}

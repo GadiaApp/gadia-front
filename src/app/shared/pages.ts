@@ -49,6 +49,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.hasChildren() && !abilities.hasLessons(),
   },
   {
+    address: '/emploi-du-temps/aujourd-hui',
+    group: 'Emploi du temps',
+    icon: 'sun-horizon',
+    label: 'Aujourd’hui',
+    detail: 'Notez une absence, puis remplacez, annulez ou déplacez les cours.',
+    button: 'Voir la journée',
+    isOpen: (abilities) => abilities.can('timetable.change'),
+  },
+  {
     address: '/emploi-du-temps/ensemble',
     group: 'Emploi du temps',
     icon: 'rows',
@@ -84,6 +93,16 @@ export const SCHOOL_PAGES: PageEntry[] = [
     detail: 'Donnez les heures de cours, et les semaines A et B.',
     button: 'Voir les horaires',
     isOpen: (abilities) => abilities.can('structure.manage'),
+  },
+  {
+    address: '/emploi-du-temps/contraintes',
+    group: 'Emploi du temps',
+    icon: 'sliders',
+    label: 'Contraintes',
+    detail:
+      'Dites qui n’est pas disponible, et ce que la grille doit respecter.',
+    button: 'Voir les contraintes',
+    isOpen: (abilities) => abilities.can('timetable.build'),
   },
   {
     address: '/classes',

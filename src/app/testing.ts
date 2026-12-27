@@ -38,6 +38,9 @@ export class TestApp {
     logo: null,
     canSendMail: false,
   };
+
+  /** What the home page tells of the next days. Null when the test answers by itself. */
+  changes: object[] | null = [];
   readonly http: HttpTestingController;
   readonly fixture: ComponentFixture<App>;
   readonly element: HTMLElement;
@@ -71,6 +74,12 @@ export class TestApp {
     do await new Promise((resolve) => setTimeout(resolve, 20));
     while (router.currentNavigation());
     await new Promise((resolve) => setTimeout(resolve, 20));
+    if (!this.changes) return;
+    const schedules = this.changes;
+    for (const request of this.http.match('/api/schedules/changes'))
+      if (!request.cancelled)
+        request.flush({ success: true, data: { schedules } });
+    this.fixture.detectChanges();
   }
 
   async answer(url: string, data: unknown) {

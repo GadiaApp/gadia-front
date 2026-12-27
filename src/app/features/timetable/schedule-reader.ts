@@ -1,9 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import { ApiClient } from '@core/api-client';
 
-import { OwnerKind, Schedule } from './schedule';
+import { Lesson, OwnerKind, Schedule } from './schedule';
 
 export interface Owner {
   kind: OwnerKind;
@@ -17,6 +17,19 @@ export interface Owner {
 @Injectable({ providedIn: 'root' })
 export class ScheduleReader {
   private readonly api = inject(ApiClient);
+
+  /** What changes in the next days, for the person who is signed in or one of their children */
+  readChanges({ kind, id }: Pick<Owner, 'kind' | 'id'>): Observable<Lesson[]> {
+    return this.api
+      .call('schedules.changes')
+      .pipe(
+        map(
+          ({ schedules }) =>
+            schedules.find((one) => one.kind === kind && one.id === id)
+              ?.lessons ?? [],
+        ),
+      );
+  }
 
   read(
     { kind, id }: Pick<Owner, 'kind' | 'id'>,

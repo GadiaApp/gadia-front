@@ -114,7 +114,7 @@ test('changes the logo and a right of the school', async ({
   await page.reload();
   await expect(right).toBeChecked();
   await right.press('Space');
-  await expect(right).toBeEnabled();
+  await expect(page.getByText('Réglage enregistré.')).toBeVisible();
   await page.reload();
   await expect(right).not.toBeChecked();
 });

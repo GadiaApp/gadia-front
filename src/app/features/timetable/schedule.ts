@@ -75,6 +75,16 @@ export function writeMinute(minute: number) {
   return rest ? `${hour}${SPACE}${String(rest).padStart(2, '0')}` : hour;
 }
 
+/** "à 7 h 38", "demain à 7 h", "lundi à 7 h", "mardi 9 mars à 7 h 38" */
+export function writeMoment(date: string, now: Moment) {
+  const { day, minute } = momentOf(new Date(date));
+  const hour = `à ${writeMinute(minute)}`;
+  if (day === now.day) return hour;
+  if (day === addDays(now.day, 1)) return `demain ${hour}`;
+  const isNear = day > now.day && day < addDays(now.day, 7);
+  return `${(isNear ? dayName(day) : fullDay(day)).toLowerCase()} ${hour}`;
+}
+
 /** "semaine A", or nothing when the school has no weeks A and B */
 export function weekLetter({ weeks }: Pick<Schedule, 'weeks'>, monday: string) {
   const week = weeks.find((one) => one.monday === monday);
@@ -93,6 +103,9 @@ export function describeWeek(
   return text[0].toUpperCase() + text.slice(1);
 }
 
+/** This person, this class or this room does not have the lesson that day */
+const isOut = ({ isCancelled, isAway }: Lesson) => isCancelled || isAway;
+
 const teacherNames = ({ teachers }: Lesson) =>
   listed(teachers.map((one) => `${one.firstName} ${one.lastName}`));
 
@@ -106,11 +119,30 @@ export interface Change {
 
 /**
  * What differs from the usual week. A cancelled lesson has nothing else to say. A moved one says
- * where it was, because the person looks for it there.
+ * where it was, because the person looks for it there. With their id, teachers also read who gives
+ * their lesson instead.
  */
-export function changeOf(lesson: Lesson, owner: OwnerKind): Change | undefined {
+export function changeOf(
+  lesson: Lesson,
+  owner: OwnerKind,
+  ownerId?: string,
+): Change | undefined {
   if (lesson.isCancelled)
     return { kind: 'cancelled', text: 'Annulé', alone: 'Annulé' };
+  if (lesson.isAway)
+    return {
+      kind: 'cancelled',
+      text: 'En sortie',
+      alone: 'Votre classe est en sortie',
+    };
+  const isGiven =
+    lesson.replacedTeachers.some(({ id }) => id === ownerId) &&
+    lesson.teachers.every(({ id }) => id !== ownerId);
+  if (isGiven) {
+    const names = teacherNames(lesson);
+    const text = names ? `Cours donné par ${names}` : 'Cours sans vous';
+    return { kind: 'substitute', text, alone: text };
+  }
   if (lesson.hasOtherTeachers) {
     const text =
       owner === 'teacher'
@@ -178,9 +210,7 @@ export function headingOf(lesson: Lesson, owner: OwnerKind) {
  * The lesson of now, and the next one of the day. Nothing is said about a cancelled one.
  */
 export function momentsOf(lessons: Lesson[], { day, minute }: Moment) {
-  const held = lessons.filter(
-    ({ date, isCancelled }) => date === day && !isCancelled,
-  );
+  const held = lessons.filter((one) => one.date === day && !isOut(one));
   const now = held.filter(
     ({ startMinute, endMinute }) => startMinute <= minute && minute < endMinute,
   );
@@ -375,7 +405,7 @@ export function listDay(
 
 /** "de 8 h 55 à 16 h", without the cancelled lessons */
 export function describeHours(lessons: Lesson[], day: string) {
-  const held = lessons.filter((one) => one.date === day && !one.isCancelled);
+  const held = lessons.filter((one) => one.date === day && !isOut(one));
   if (!held.length) return '';
   const start = Math.min(...held.map(({ startMinute }) => startMinute));
   const end = Math.max(...held.map(({ endMinute }) => endMinute));
@@ -384,17 +414,22 @@ export function describeHours(lessons: Lesson[], day: string) {
 
 /** The first lesson after a day, that takes place */
 export const lessonAfter = ({ lessons, next }: Schedule, day: string) =>
-  lessons.find(({ date, isCancelled }) => date > day && !isCancelled) ?? next;
+  lessons.find((one) => one.date > day && !isOut(one)) ?? next;
 
 /** What changes from now on, in its order */
-export function listChanges(lessons: Lesson[], owner: OwnerKind, now: Moment) {
+export function listChanges(
+  lessons: Lesson[],
+  owner: OwnerKind,
+  now: Moment,
+  ownerId?: string,
+) {
   return lessons
     .filter(
       ({ date, endMinute }) =>
         date > now.day || (date === now.day && endMinute > now.minute),
     )
     .flatMap((lesson) => {
-      const change = changeOf(lesson, owner);
+      const change = changeOf(lesson, owner, ownerId);
       if (!change) return [];
       return [
         {

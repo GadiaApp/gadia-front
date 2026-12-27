@@ -2,6 +2,8 @@ import { Response } from '@core/api-client';
 import { formatDay } from '@shared/dates';
 import { counted, formatHours, listed } from '@shared/texts';
 
+import { DAY_NAMES, writeMinute } from '../timetable/schedule';
+
 import { OFFICIAL_FILES, ShownImport } from './import-texts';
 
 export type Item = Response<'imports.items'>['items'][number];
@@ -25,6 +27,8 @@ export const SUBJECT_NAMES: Record<ItemSubject, [string, string]> = {
   course: ['enseignement', 'enseignements'],
   head_teacher: ['professeur principal', 'professeurs principaux'],
   room: ['salle', 'salles'],
+  timetable: ['brouillon d’emploi du temps', 'brouillons d’emploi du temps'],
+  lesson: ['séance', 'séances'],
 };
 const SUBJECTS = Object.keys(SUBJECT_NAMES) as ItemSubject[];
 
@@ -76,14 +80,35 @@ export function showValue(field: string, value: Value | undefined) {
   return String(value);
 }
 
+const WEEKS: Record<string, string> = {
+  a: ', semaine A',
+  b: ', semaine B',
+};
+
+/** "Lundi de 8 h à 9 h 55, semaine A" */
+function writeHours({
+  weekday,
+  startMinute,
+  endMinute,
+  weeks,
+}: Item['values']) {
+  if (!weekday) return [];
+  const hours = `de ${writeMinute(startMinute!)} à ${writeMinute(endMinute!)}`;
+  return [
+    `${capital(DAY_NAMES[weekday - 1])} ${hours}${WEEKS[weeks ?? ''] ?? ''}`,
+  ];
+}
+
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /** What a line adds or changes, one sentence each */
 export function describeItem({ subject, values }: Item): string[] {
   const { changes = [], groups = [], subjects = [], teachers = [] } = values;
+  const { rooms = [], hasOwnTeachers } = values;
   const names = (list: { name: string }[]) =>
     listed(list.map((one) => one.name));
   return [
+    ...writeHours(values),
     ...changes.map(
       ({ field, from, to }) =>
         `${capital(nameChanged(field))} : ${showValue(field, from)}, puis ${showValue(field, to)}`,
@@ -94,6 +119,11 @@ export function describeItem({ subject, values }: Item): string[] {
     ...(groups.length ? [`Groupes : ${names(groups)}`] : []),
     ...(subjects.length ? [`Matières : ${names(subjects)}`] : []),
     ...(teachers.length ? [`Professeurs : ${names(teachers)}`] : []),
+    ...(hasOwnTeachers && !teachers.length ? ['Sans professeur'] : []),
+    ...(rooms.length ? [`Salles : ${names(rooms)}`] : []),
+    ...(subject === 'timetable'
+      ? ['L’emploi du temps publié ne change pas.']
+      : []),
     ...(subject === 'link' && values.pupil ? [`Élève : ${values.pupil}`] : []),
     ...(subject === 'group' && values.level
       ? [`Niveau : ${values.level}`]
@@ -120,6 +150,10 @@ export const DOUBTS: Record<string, string> = {
     'Le numéro est connu de Gadia, mais pour une fiche qui porte un autre nom.',
   NATIONAL_NUMBER_DIFFERS:
     'Même nom et même date de naissance, mais l’INE est différent.',
+  TEACHER_UNKNOWN: 'Aucun professeur de Gadia ne porte exactement ce nom.',
+  TEACHER_AMBIGUOUS: 'Plusieurs professeurs portent ce nom.',
+  ROOM_UNKNOWN: 'Aucune salle de Gadia ne porte exactement ce nom.',
+  ROOM_AMBIGUOUS: 'Plusieurs salles portent ce nom.',
 };
 
 export interface Problem {
@@ -264,6 +298,46 @@ const PROBLEMS: Record<string, [string, string]> = {
     'Le type de salle « % » n’existe pas',
     'Corrigez son nom.',
   ],
+  ROOM_WRONG: [
+    'Le nom de la salle est trop long ou contient un caractère interdit',
+    FIX_FILE,
+  ],
+  WEEKDAY_UNREADABLE: [
+    'Le jour « % » est inconnu',
+    'Écrivez-le en entier, comme Lundi.',
+  ],
+  HOUR_UNREADABLE: [
+    'L’heure « % » est illisible',
+    'Écrivez-la sous la forme 8h05.',
+  ],
+  HOUR_OFF_GRID: [
+    'Aucun cours ne commence à « % »',
+    'Corrigez l’heure, ou changez les horaires de l’établissement.',
+  ],
+  LENGTH_OFF_GRID: [
+    'La durée « % » ne tombe pas sur la fin d’un cours',
+    'Corrigez la durée, ou changez les horaires de l’établissement.',
+  ],
+  WEEKS_UNREADABLE: [
+    'La semaine « % » est inconnue',
+    'Écrivez A, B ou Toutes.',
+  ],
+  WEEKS_NOT_USED: [
+    'Cette année n’a pas de semaines A et B',
+    'Ajoutez-les dans les horaires de l’établissement.',
+  ],
+  NO_HOURS: [
+    'Les heures de cours de cette année ne sont pas encore données',
+    'Ajoutez-les dans les horaires de l’établissement.',
+  ],
+  TIMETABLE_CLOSED: [
+    'Vous n’avez pas le droit de construire l’emploi du temps',
+    'Demandez à la direction de faire cet import.',
+  ],
+  TOO_MANY_LESSONS: [
+    'Un emploi du temps contient 5 000 séances au plus',
+    'Retirez des lignes du fichier.',
+  ],
   CAPACITY_UNREADABLE: [
     'Le nombre de places « % » est illisible',
     'Écrivez un nombre entier.',
@@ -291,6 +365,7 @@ const NOTES: Record<string, string> = {
   TEACHER_IN_DOUBT: 'Attend votre décision sur ce professeur.',
   TEACHER_SKIPPED: 'Le professeur est ignoré, cette ligne aussi.',
   TEACHER_IN_ERROR: 'La ligne du professeur est en erreur, celle-ci attend.',
+  ROOM_IN_DOUBT: 'Attend votre décision sur cette salle.',
   TEACHER_WITHOUT_COURSE:
     'Un professeur principal doit avoir un enseignement. Celui-ci n’en a pas encore.',
   STAFF_RECORD:

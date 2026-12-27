@@ -60,7 +60,9 @@ const lesson = (id: string, slot: number, more: object = {}) => ({
   subject: { id: 's1', name: 'Français', shortName: 'FR', colour: 2 },
   groups: [{ id: 'g1', kind: 'class', name: '2de B' }],
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
+  replacedTeachers: [],
   rooms: [{ id: 'r1', name: 'B204' }],
+  isAway: false,
   ...more,
 });
 
@@ -97,7 +99,7 @@ const CHOICES = {
 };
 
 const WEEK = 'from=2027-03-08&to=2027-03-14';
-const COMING = 'from=2027-03-09&to=2027-03-16';
+const COMING = '/api/schedules/changes';
 const PUPIL_URL = '/api/pupils/p1/schedule';
 const EMILE = {
   kind: 'pupil',
@@ -106,6 +108,12 @@ const EMILE = {
   lastName: 'Colin',
   className: '2de B',
 };
+
+const changesOf = (owner: object, lessons: object[]) => ({
+  from: '2027-03-09',
+  to: '2027-03-15',
+  schedules: [{ ...owner, lessons }],
+});
 
 describe('Timetable', () => {
   let app: TestApp;
@@ -131,9 +139,15 @@ describe('Timetable', () => {
     window.Date = RealDate;
   });
 
-  async function open(address: string, account: object) {
+  async function open(
+    address: string,
+    account: object,
+    changes: object[] | null = null,
+  ) {
     app = new TestApp();
+    app.changes = changes ?? [];
     await app.answer('/api/auth/session', account);
+    app.changes = changes;
     await TestBed.inject(Router).navigateByUrl(address);
     await app.settle();
   }
@@ -153,7 +167,7 @@ describe('Timetable', () => {
     app.http
       .expectOne(`${PUPIL_URL}?${WEEK}`)
       .flush({ success: true, data: schedule(lessons, more) });
-    await app.answer(`${PUPIL_URL}?${COMING}`, schedule(lessons, more));
+    await app.answer(COMING, changesOf(EMILE, lessons));
   }
 
   const text = () => app.text().replace(/\u00a0/g, ' ');
@@ -262,8 +276,19 @@ describe('Timetable', () => {
     second.click();
     await app.settle();
     expect(app.title()).toBe('Emploi du temps de Léa');
-    expect(app.http.match((one) => one.url.includes('/p2/')).length).toBe(2);
+    expect(app.http.match((one) => one.url.includes('/p2/')).length).toBe(1);
+    expect(app.http.match(COMING).length).toBe(1);
     expect(TestBed.inject(Router).url).toBe('/emploi-du-temps?pour=p2');
+  });
+
+  it('tells the changes of each child on the home page', async () => {
+    await open('/', { ...PUPIL, roles: ['guardian'] }, [
+      { ...EMILE, lessons: LESSONS },
+      { ...EMILE, id: 'p2', firstName: 'Léa', lessons: [] },
+    ]);
+    expect(text()).toContain('2 changements dans l’emploi du temps d’Émile');
+    expect(text()).toContain('Remplacé par Enzo Rey');
+    expect(text()).not.toContain('Léa');
   });
 
   it('says so to a guardian without any access', async () => {
@@ -281,7 +306,7 @@ describe('Timetable', () => {
     app.http
       .expectOne(`${url}?${WEEK}`)
       .flush({ success: true, data: schedule(LESSONS) });
-    await app.answer(`${url}?${COMING}`, schedule(LESSONS));
+    await app.answer(COMING, changesOf({ kind: 'teacher', id: 't1' }, LESSONS));
     const heading = app.element.querySelector('.ae-schedule__subject');
     expect(heading?.textContent).toBe('2de B');
     const menu = app.element.querySelector('nav')!.textContent!;

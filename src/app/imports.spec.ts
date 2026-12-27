@@ -34,6 +34,7 @@ const IMPORT = {
   createdAt: '2026-12-24T10:00:00.000Z',
   expiresAt: '2026-12-31T10:00:00.000Z',
   appliedAt: null,
+  timetableId: null,
 };
 const MISSING = [
   'sts',

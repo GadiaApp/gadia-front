@@ -1,0 +1,347 @@
+<gadia-page-layout compact>
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">{{ title() }}</h1>
+      <p class="ae-ui ae-muted min-h-[1lh]">{{ clock() }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        aeIconButton
+        outlined
+        icon="caret-left"
+        label="Jour précédent"
+        (click)="move(-1)"
+      ></button>
+      <button aeButton [disabled]="day() === usualDay()" (click)="goTo(null)">
+        {{ usualDay() === now().day ? "Aujourd’hui" : "Prochain jour" }}
+      </button>
+      <button
+        aeIconButton
+        outlined
+        icon="caret-right"
+        label="Jour suivant"
+        (click)="move(1)"
+      ></button>
+      @if (isWide()) {
+        <button aeButton icon="bus" (click)="panel.set({ kind: 'outing' })">
+          Une classe en sortie
+        </button>
+        <button
+          aeButton
+          variant="primary"
+          icon="plus"
+          (click)="panel.set({ kind: 'absence' })"
+        >
+          Déclarer une absence
+        </button>
+      }
+    </div>
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (news()) {
+    <ae-banner tone="info" dismissible (dismissed)="news.set('')">
+      {{ news() }}
+    </ae-banner>
+  }
+  @if (shown(); as known) {
+    @if (known.pending.length) {
+      <section class="ae-card flex flex-col gap-3" aria-labelledby="pending">
+        <h2 id="pending" class="ae-subheading">{{ pendingTitle() }}</h2>
+        <ul class="flex flex-col gap-2.5">
+          @for (lesson of known.pending; track lesson.id) {
+            <li>
+              <ae-lesson-to-fix
+                [time]="writeMinute(lesson.startMinute)"
+                [end]="writeMinute(lesson.endMinute)"
+                [subject]="lesson.subject.name"
+                [code]="lesson.subject.shortName"
+                [color]="lesson.subject.colour"
+                [classroom]="describePlace(lesson)"
+                [detail]="describeAbsent(lesson)"
+                [urgency]="urgencyOf(lesson, now())"
+              >
+                @if (!lesson.hasBegun) {
+                  <div
+                    aeActions
+                    role="group"
+                    class="flex flex-wrap gap-2"
+                    [attr.aria-label]="nameLesson(lesson)"
+                  >
+                    @if (isWide()) {
+                      <button
+                        aeButton
+                        size="sm"
+                        variant="primary"
+                        (click)="open('replace', lesson)"
+                      >
+                        Remplacer
+                      </button>
+                      <button
+                        aeButton
+                        size="sm"
+                        (click)="open('cancel', lesson)"
+                      >
+                        Annuler
+                      </button>
+                      <button
+                        aeButton
+                        size="sm"
+                        variant="quiet"
+                        (click)="open('other', lesson)"
+                      >
+                        Autres choix
+                      </button>
+                    } @else {
+                      <button aeButton (click)="open('cancel', lesson)">
+                        Annuler ce cours
+                      </button>
+                    }
+                  </div>
+                }
+              </ae-lesson-to-fix>
+            </li>
+          }
+        </ul>
+        @if (!isWide()) {
+          <p class="ae-small ae-muted">
+            Pour remplacer ou déplacer un cours, ouvrez Gadia sur un ordinateur.
+          </p>
+        }
+      </section>
+    } @else {
+      <div class="ae-card">
+        <ae-empty-state icon="check-circle" heading="Rien à régler ce jour-là">
+          Aucun cours n’attend de décision.
+        </ae-empty-state>
+      </div>
+    }
+    @if (known.settled.length) {
+      <section class="ae-card flex flex-col gap-3" aria-labelledby="settled">
+        <h2 id="settled" class="ae-subheading">Déjà réglé</h2>
+        <ul class="flex flex-col gap-2.5">
+          @for (lesson of known.settled; track lesson.id) {
+            <li>
+              <ae-lesson-to-fix
+                [time]="settledTime(lesson)"
+                [subject]="lesson.subject.name"
+                [code]="lesson.subject.shortName"
+                [color]="lesson.subject.colour"
+                [classroom]="groupsOf(lesson)"
+                [decision]="decisionOf(lesson, day())"
+                [detail]="bylineOf(lesson, now())"
+              >
+                @if (!lesson.hasBegun) {
+                  <button
+                    aeActions
+                    aeButton
+                    size="sm"
+                    [attr.aria-label]="
+                      'Revenir au cours normal : ' + nameLesson(lesson)
+                    "
+                    (click)="open('restore', lesson)"
+                  >
+                    Revenir au cours normal
+                  </button>
+                }
+              </ae-lesson-to-fix>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (known.absences.length || known.outings.length) {
+      <section class="ae-card flex flex-col gap-3" aria-labelledby="away">
+        <h2 id="away" class="ae-subheading">Absents ce jour-là</h2>
+        <ul class="flex flex-col">
+          @for (absence of known.absences; track absence.id) {
+            <li
+              class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-2.5 first:border-t-0"
+            >
+              <span class="ae-ui min-w-0 flex-1 basis-60">
+                <strong>{{ nameOf(absence.teacher) }}</strong>,
+                {{ describeSpan(absence, day()) }}
+              </span>
+              <button
+                aeButton
+                size="sm"
+                [attr.aria-label]="
+                  'Modifier l’absence de ' + nameOf(absence.teacher)
+                "
+                (click)="panel.set({ kind: 'absence', absence })"
+              >
+                Modifier
+              </button>
+              <button
+                aeButton
+                size="sm"
+                [attr.aria-label]="
+                  'Retirer l’absence de ' + nameOf(absence.teacher)
+                "
+                (click)="panel.set({ kind: 'back', absence })"
+              >
+                Retirer
+              </button>
+            </li>
+          }
+          @for (outing of known.outings; track outing.id) {
+            <li
+              class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-2.5 first:border-t-0"
+            >
+              <span class="ae-ui min-w-0 flex-1 basis-60">
+                <strong>{{ outing.group.name }}</strong>, en sortie
+                {{ describeSpan(outing, day()) }}
+              </span>
+              <button
+                aeButton
+                size="sm"
+                [attr.aria-label]="'Retirer la sortie : ' + outing.group.name"
+                (click)="panel.set({ kind: 'unout', outing })"
+              >
+                Retirer
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows />
+  }
+  @if (!isWide()) {
+    <div class="sticky bottom-3 flex">
+      <button
+        aeButton
+        variant="primary"
+        icon="plus"
+        class="flex-1"
+        (click)="panel.set({ kind: 'absence' })"
+      >
+        Déclarer une absence
+      </button>
+    </div>
+  }
+</gadia-page-layout>
+@if (panel(); as opened) {
+  @switch (opened.kind) {
+    @case ("absence") {
+      <gadia-absence-drawer
+        [day]="day()"
+        [absence]="opened.absence"
+        (done)="finish($event)"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("outing") {
+      <gadia-outing-drawer
+        [day]="day()"
+        [shownAt]="shownAt()"
+        [seenAt]="seenAt()"
+        (done)="finish($event)"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("back") {
+      <ae-modal
+        width="440px"
+        [heading]="'Retirer l’absence de ' + nameOf(opened.absence!.teacher)"
+        [open]="true"
+        (openChange)="$event || panel.set(null)"
+      >
+        <div class="flex flex-col gap-4">
+          @if (change.problem()) {
+            <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+          }
+          <p class="ae-ui">
+            Les cours sans décision reprennent normalement. Les cours déjà
+            remplacés, annulés ou déplacés ne changent pas.
+          </p>
+        </div>
+        <div aeFooter class="flex flex-wrap justify-end gap-2">
+          <button aeButton (click)="panel.set(null)">Garder l’absence</button>
+          <button
+            aeButton
+            variant="primary"
+            [loading]="change.sending()"
+            (click)="removeAbsence(opened.absence!)"
+          >
+            Retirer l’absence
+          </button>
+        </div>
+      </ae-modal>
+    }
+    @case ("unout") {
+      <gadia-confirm-drawer
+        [heading]="'Retirer la sortie : ' + opened.outing!.group.name"
+        text="Les cours annulés par cette sortie reprennent, sauf ceux qui ont déjà commencé."
+        keepLabel="Garder la sortie"
+        confirmLabel="Retirer la sortie"
+        [seenAt]="seenAt()"
+        [sending]="change.sending()"
+        [problem]="change.problem()"
+        (confirmed)="removeOuting(opened.outing!, $event)"
+        (closed)="panel.set(null)"
+      />
+    }
+  }
+}
+@if (chosen(); as lesson) {
+  @switch (panel()!.kind) {
+    @case ("replace") {
+      <gadia-replace-drawer
+        [lesson]="lesson"
+        [shownAt]="shownAt()"
+        [seenAt]="seenAt()"
+        (done)="finish(nameLesson(lesson) + ' : ' + $event + '.')"
+        (switched)="open($event, lesson)"
+        (retried)="load()"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("other") {
+      <gadia-move-drawer
+        [lesson]="lesson"
+        [shownAt]="shownAt()"
+        [seenAt]="seenAt()"
+        (done)="finish(nameLesson(lesson) + ' : ' + $event + '.')"
+        (retried)="load()"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("cancel") {
+      <gadia-confirm-drawer
+        heading="Annuler ce cours ?"
+        text="Le cours reste visible dans l’emploi du temps, avec le mot « Annulé ». Le motif de l’absence n’est jamais montré."
+        keepLabel="Garder le cours"
+        confirmLabel="Annuler ce cours"
+        [lesson]="lesson"
+        [people]="peopleOf([lesson])"
+        [shownAt]="shownAt()"
+        [seenAt]="seenAt()"
+        [sending]="change.sending()"
+        [problem]="change.problem()"
+        (confirmed)="cancel(lesson, $event)"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("restore") {
+      <gadia-confirm-drawer
+        heading="Revenir au cours normal ?"
+        text="Le cours reprend son heure, son professeur et sa salle de l’emploi du temps."
+        confirmLabel="Revenir au cours normal"
+        [lesson]="lesson"
+        [people]="peopleOf([lesson])"
+        [shownAt]="shownAt()"
+        [seenAt]="seenAt()"
+        [sending]="change.sending()"
+        [problem]="change.problem()"
+        (confirmed)="restore(lesson, $event)"
+        (closed)="panel.set(null)"
+      />
+    }
+  }
+}

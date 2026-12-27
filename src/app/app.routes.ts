@@ -112,6 +112,14 @@ export const routes: Routes = [
       (await withTimetable(import('@features/timetable/overview'))).Overview,
   },
   {
+    path: 'emploi-du-temps/aujourd-hui',
+    title: 'Aujourd’hui',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.change' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/today/today'))).Today,
+  },
+  {
     path: 'emploi-du-temps/construire',
     title: 'Construire',
     canActivate: [signedInGuard, abilityGuard],
@@ -134,6 +142,17 @@ export const routes: Routes = [
     data: { action: 'timetable.build' },
     loadComponent: async () =>
       (await withTimetable(import('@features/building/lessons'))).Lessons,
+  },
+  {
+    path: 'emploi-du-temps/contraintes',
+    title: 'Contraintes',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    data: { action: 'timetable.build' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/constraints/constraints')))
+        .Constraints,
   },
   {
     path: 'emploi-du-temps/horaires',

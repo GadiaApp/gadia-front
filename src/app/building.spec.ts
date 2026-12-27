@@ -6,7 +6,12 @@ import { PAUL, TestApp } from './testing';
 const MANAGER = {
   ...PAUL,
   roles: ['management'],
-  actions: ['structure.view', 'timetable.view', 'timetable.build'],
+  actions: [
+    'structure.view',
+    'timetable.view',
+    'timetable.build',
+    'import.run',
+  ],
 };
 const YEAR = {
   id: 'y1',
@@ -188,6 +193,8 @@ describe('Building a timetable', () => {
     ]);
     expect(app.element.textContent).toContain('Aucun brouillon');
     await press('Préparer une version');
+    const link = app.element.querySelector('a[href="/classes/importer"]');
+    expect(link?.textContent).toContain('Importer un fichier');
     await press('Créer ce brouillon');
     const { request } = app.http.expectOne('/api/years/y1/timetables');
     expect(request.body).toEqual({ name: 'Version 3', fromId: 'v2' });
@@ -400,7 +407,10 @@ describe('Building a timetable', () => {
       const sent = app.http.expectOne(
         ({ url, method }) => url === CHECK && method === 'POST',
       );
-      expect(sent.request.body).toEqual({ digest: 'abc' });
+      expect(sent.request.body).toEqual({
+        digest: 'abc',
+        isUrgent: false,
+      });
       sent.flush({ success: true, data: null });
       await app.settle();
       expect(text()).toContain('Version 2 est publiée');

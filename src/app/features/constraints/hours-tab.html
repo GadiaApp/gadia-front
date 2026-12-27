@@ -1,0 +1,198 @@
+<div class="flex flex-wrap items-center gap-2.5">
+  <ae-segmented-control
+    label="Pour"
+    [options]="kinds"
+    [value]="kind()"
+    (valueChange)="chooseKind($event)"
+  />
+  @if (target(); as shown) {
+    <select
+      #who
+      aeInput
+      class="w-full md:w-[16rem]"
+      aria-label="Pour qui"
+      (change)="choose(who.value)"
+    >
+      @for (part of parts(); track part.label) {
+        @if (part.label) {
+          <optgroup [label]="part.label">
+            @for (one of part.targets; track one.id) {
+              <option [value]="one.id" [selected]="one.id === shown.id">
+                {{ one.name }}
+              </option>
+            }
+          </optgroup>
+        } @else {
+          @for (one of part.targets; track one.id) {
+            <option [value]="one.id" [selected]="one.id === shown.id">
+              {{ one.name }}
+            </option>
+          }
+        }
+      }
+    </select>
+  }
+  @if (canChange() && target()) {
+    <button
+      aeButton
+      icon="copy"
+      class="md:ml-auto"
+      [disabled]="!rules().length"
+      (click)="isApplying.set(true)"
+    >
+      Appliquer à plusieurs
+    </button>
+  }
+</div>
+@if (target(); as shown) {
+  <gadia-broken-lessons
+    [codes]="codes"
+    [targetId]="shown.id"
+    [view]="buildQuery()"
+  />
+  <div class="flex flex-wrap items-start gap-5">
+    <section
+      class="ae-card min-w-0 flex-[1_1_36rem] gap-4"
+      aria-labelledby="unavailable"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="unavailable" class="ae-heading">
+          Quand {{ shown.name }} n’est pas disponible
+        </h2>
+        @if (canChange() && shown.canHave) {
+          <ae-segmented-control
+            label="Affichage"
+            [options]="views"
+            [value]="view()"
+            (valueChange)="view.set($event ?? 'grid')"
+          />
+        }
+      </div>
+      @if (!shown.canHave) {
+        <ae-banner tone="info">
+          Cette personne n’a plus de cours cette année : ses règles ne servent
+          plus. Vous pouvez les retirer dans « Exceptions ».
+        </ae-banner>
+      }
+      @if (!canChange() || !shown.canHave || view() === "list") {
+        <gadia-hours-list
+          [rules]="rules()"
+          [usesWeeks]="store.usesWeeks()"
+          [canChange]="canChange() && shown.canHave"
+          (rulesChange)="write($event)"
+        />
+      } @else if (grid().weekdays.length) {
+        @if (store.usesWeeks()) {
+          <ae-segmented-control
+            class="self-start"
+            label="Semaines"
+            [options]="weekChoices"
+            [value]="weeks()"
+            (valueChange)="weeks.set($event ?? 'all')"
+          />
+        }
+        <p class="ae-small ae-muted">
+          Choisissez un degré, puis touchez les heures. Le nom d’un jour remplit
+          toute la journée.
+        </p>
+        <div class="overflow-x-auto">
+          <ae-availability-grid
+            [label]="'Indisponibilités de ' + shown.name"
+            [days]="grid().days"
+            [hours]="grid().hours"
+            [week]="week()"
+            [(degree)]="degree"
+            [value]="cells()"
+            (valueChange)="paint($event)"
+          />
+        </div>
+        @if (hidden()) {
+          <ae-banner tone="info">
+            {{ hidden() }}
+            <button aeActions aeButton size="sm" (click)="view.set('list')">
+              Voir la liste
+            </button>
+          </ae-banner>
+        }
+      } @else {
+        <ae-banner tone="info">
+          Donnez d’abord les horaires des cours de cette année. En attendant, la
+          liste accepte toutes les heures.
+        </ae-banner>
+      }
+      @if (canChange()) {
+        <p role="status" class="ae-small ae-muted">
+          {{
+            store.isWaiting() || store.saving()
+              ? "Enregistrement…"
+              : "Tout est enregistré."
+          }}
+        </p>
+      }
+    </section>
+    <aside
+      class="ae-card min-w-0 flex-[1_1_18rem] gap-3"
+      aria-labelledby="exceptions"
+    >
+      <div class="flex flex-col gap-0.5">
+        <h2 id="exceptions" class="ae-subheading">
+          {{ exceptions().length ? exceptionCount() : "Aucune exception" }}
+        </h2>
+        <p class="ae-small ae-muted">
+          {{ exceptions().length ? followers().some : followers().none }}
+        </p>
+      </div>
+      @if (exceptions().length) {
+        <ul aeLines>
+          @for (one of exceptions(); track one.target.id) {
+            <li aeLine>
+              @if (removing() === one.target.id) {
+                <ae-inline-question
+                  class="w-full"
+                  [question]="
+                    'Retirer les règles propres à ' + one.target.name + ' ?'
+                  "
+                  [detail]="one.text"
+                  tone="danger"
+                  action="Retirer"
+                  [sending]="store.saving()"
+                  (kept)="removing.set('')"
+                  (confirmed)="remove(one.target, one.hasLimits)"
+                />
+              } @else {
+                <div aeLineText>
+                  <button
+                    type="button"
+                    class="ae-link text-left"
+                    [attr.aria-current]="one.target.id === shown.id || null"
+                    (click)="choose(one.target.id)"
+                  >
+                    {{ one.target.name }}
+                  </button>
+                  <span class="ae-small ae-muted">{{ one.text }}</span>
+                </div>
+                @if (canChange()) {
+                  <button
+                    aeIconButton
+                    icon="trash"
+                    [label]="'Retirer les règles propres à ' + one.target.name"
+                    (click)="removing.set(one.target.id)"
+                  ></button>
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+  </div>
+  @if (isApplying()) {
+    <gadia-apply-hours-drawer
+      [target]="shown"
+      [hours]="rules()"
+      (closed)="isApplying.set(false)"
+    />
+  }
+} @else {
+  <p class="ae-ui ae-muted">Personne ou rien à montrer pour cette année.</p>
+}

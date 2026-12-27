@@ -314,6 +314,14 @@
               </ul>
             </div>
           }
+          @if (seenAt()) {
+            <ae-notify-block
+              class="self-stretch"
+              people="les élèves, leurs responsables et les professeurs"
+              [seenAt]="seenAt()"
+              [(urgent)]="isUrgent"
+            />
+          }
           <button
             aeButton
             variant="primary"
