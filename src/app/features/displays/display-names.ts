@@ -67,13 +67,13 @@ export function describeDisplay(display: Display) {
   return [place, content, describePower(display)].filter(Boolean).join('. ');
 }
 
-/** "Éteint pendant les vacances", or nothing for a display that is on as usual */
+/** "Éteint : établissement fermé", or nothing for a display that is on as usual */
 export function describePower({ power }: Pick<Display, 'power'>) {
   if (power.reason === 'manual')
     return power.isOff
       ? 'Éteint à la main jusqu’à minuit'
       : 'Allumé à la main jusqu’à minuit';
-  if (power.reason === 'holidays') return 'Éteint : établissement fermé';
+  if (power.reason === 'closed') return 'Éteint : établissement fermé';
   return power.isOff ? 'Éteint à cette heure' : '';
 }
 

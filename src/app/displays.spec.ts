@@ -282,7 +282,7 @@ describe('Displays', () => {
       ...DISPLAY,
       id: 'd2',
       name: 'Annexe',
-      power: { isOff: true, reason: 'holidays' },
+      power: { isOff: true, reason: 'closed' },
     };
     await app.answer('/api/displays', [DISPLAY, closed]);
     expect(app.text()).toContain('Éteint : établissement fermé');
