@@ -120,6 +120,14 @@ export const routes: Routes = [
       (await withTimetable(import('@features/today/today'))).Today,
   },
   {
+    path: 'emploi-du-temps/aujourd-hui/reparer',
+    title: 'Proposer d’autres heures',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.change' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/today/repair-day'))).RepairDayPage,
+  },
+  {
     path: 'emploi-du-temps/construire',
     title: 'Construire',
     canActivate: [signedInGuard, abilityGuard],
@@ -134,6 +142,24 @@ export const routes: Routes = [
     data: { action: 'timetable.build' },
     loadComponent: async () =>
       (await withTimetable(import('@features/building/publish'))).Publish,
+  },
+  {
+    path: 'emploi-du-temps/construire/calcul',
+    title: 'Calculer une grille',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.build' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/building/calculation')))
+        .CalculationPage,
+  },
+  {
+    path: 'emploi-du-temps/construire/calcul/comparer',
+    title: 'Comparer les deux grilles',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.build' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/building/comparison')))
+        .ComparisonPage,
   },
   {
     path: 'emploi-du-temps/seances',

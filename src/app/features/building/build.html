@@ -23,6 +23,16 @@
           Versions
         </button>
       }
+      @if (draft() && hasSolver()) {
+        <a
+          aeButton
+          icon="squares-four"
+          routerLink="/emploi-du-temps/construire/calcul"
+          [queryParams]="{ version: draft()!.id }"
+          queryParamsHandling="merge"
+          >Compléter automatiquement</a
+        >
+      }
       @if (draft(); as version) {
         <a
           aeButton
@@ -175,6 +185,11 @@
                   }
                 </ul>
               }
+            }
+            @if (canRepair()) {
+              <button aeButton (click)="isRepairing.set(true)">
+                Proposer une réparation
+              </button>
             }
             <button aeButton (click)="areIssuesOpen.set(false)">
               Fermer la liste
@@ -454,6 +469,15 @@
     <ae-skeleton-rows />
   }
 </gadia-page-layout>
+@if (isRepairing() && store.book(); as book) {
+  <gadia-repair-drawer
+    [draftId]="draft()!.id"
+    [book]="book"
+    [sending]="store.saving()"
+    (chosen)="repair($event)"
+    (closed)="isRepairing.set(false)"
+  />
+}
 @if (isListOpen() && year(); as shown) {
   <gadia-versions-drawer
     [year]="shown"

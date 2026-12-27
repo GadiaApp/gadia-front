@@ -1,0 +1,222 @@
+<gadia-page-layout compact wide>
+  @if (draft(); as version) {
+    <ae-strip gadiaStrip tone="info" icon="eye-slash">
+      Brouillon « {{ version.name }} », invisible pour les élèves et les
+      professeurs
+    </ae-strip>
+  }
+  <div class="flex flex-col gap-0.5">
+    <ae-breadcrumbs [items]="path" />
+    <h1 class="ae-pagehead__title">Comparer les deux grilles</h1>
+    <p class="ae-ui ae-muted min-h-[1lh]">{{ detail() }}</p>
+  </div>
+  @if (list.problem() || store.problem() || problem(); as text) {
+    <ae-banner tone="danger">
+      {{ text }}
+      <button aeActions aeButton size="sm" (click)="retry()">Réessayer</button>
+    </ae-banner>
+  } @else if (isMissing()) {
+    <div class="ae-card">
+      <ae-empty-state icon="columns" heading="Rien à comparer">
+        {{ missingText() }}
+        <a
+          aeActions
+          aeButton
+          routerLink="/emploi-du-temps/construire/calcul"
+          queryParamsHandling="preserve"
+          >Voir le calcul</a
+        >
+      </ae-empty-state>
+    </div>
+  } @else if (shown()) {
+    @if (changes()) {
+      <ae-banner
+        tone="warning"
+        heading="L’emploi du temps a changé depuis le début du calcul"
+      >
+        {{ changes() }} La proposition ne le sait pas. Relisez-la, ou relancez
+        un calcul.
+        <a
+          aeActions
+          aeButton
+          size="sm"
+          routerLink="/emploi-du-temps/construire/calcul"
+          queryParamsHandling="preserve"
+          >Relancer un calcul</a
+        >
+      </ae-banner>
+    }
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+      <ae-data-table
+        label="Toute l’école, avant et après"
+        [columns]="schoolColumns"
+        [rows]="schoolRows()"
+      >
+        <ng-template aeCell="name" let-row
+          ><strong>{{ row.name }}</strong></ng-template
+        >
+      </ae-data-table>
+      <section
+        class="ae-card flex flex-col gap-3 p-5"
+        aria-labelledby="issues-title"
+      >
+        <h2 id="issues-title" class="ae-h3">{{ issuesText() }}</h2>
+        @if (issues().length) {
+          <p class="ae-ui ae-muted">
+            Le calcul ne connaît pas toutes les règles. Vous pourrez corriger
+            ces points à la main dans le nouveau brouillon.
+          </p>
+          <ul class="flex flex-col gap-2">
+            @for (issue of shownIssues(); track $index) {
+              <li class="flex flex-col">
+                <span class="ae-ui">{{ issue.reason }}</span>
+                <span class="ae-small ae-muted">{{ issue.detail }}</span>
+              </li>
+            }
+          </ul>
+          @if (issues().length > shownIssues().length) {
+            <button
+              aeButton
+              size="sm"
+              variant="quiet"
+              class="self-start"
+              (click)="areIssuesWhole.set(true)"
+            >
+              Voir les {{ issues().length - shownIssues().length }} autres
+            </button>
+          }
+        } @else {
+          <p class="ae-ui ae-muted">
+            Gadia a vérifié la proposition avec toutes ses règles.
+          </p>
+        }
+      </section>
+    </div>
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <ae-segmented-control
+          label="Comparer"
+          [options]="views"
+          [value]="by()"
+          (valueChange)="by.set($event ?? 'class')"
+        />
+        <p class="ae-ui ae-muted">
+          Choisissez un nom pour voir ses deux grilles.
+        </p>
+      </div>
+      <ae-data-table
+        label="Avant et après"
+        [columns]="ownerColumns()"
+        [rows]="shownOwners()"
+      >
+        <ng-template aeCell="name" let-row>
+          <button
+            aeButton
+            size="sm"
+            variant="quiet"
+            [attr.aria-pressed]="row.id === ownerId()"
+            (click)="ownerId.set(row.id)"
+          >
+            {{ row.name }}
+          </button>
+        </ng-template>
+      </ae-data-table>
+      @if (owners().length > shownOwners().length) {
+        <button
+          aeButton
+          size="sm"
+          variant="quiet"
+          class="self-start"
+          (click)="isWhole.set(true)"
+        >
+          Voir les {{ owners().length - shownOwners().length }} autres
+        </button>
+      }
+    </div>
+    @if (ownerId()) {
+      <section class="flex flex-col gap-3" aria-labelledby="weeks-title">
+        <h2 id="weeks-title" class="ae-h3">{{ ownerName() }}</h2>
+        <ae-grid-compare before="Grille actuelle" after="Proposition">
+          <ae-timetable
+            aeBefore
+            readOnly
+            [label]="'Grille actuelle, ' + ownerName()"
+            [hourHeight]="hourHeight"
+            [days]="grid().days"
+            [slots]="grid().periods"
+            [closures]="grid().closures"
+            [startHour]="grid().startHour"
+            [endHour]="grid().endHour"
+            [courses]="coursesBefore()"
+          />
+          <ae-timetable
+            aeAfter
+            readOnly
+            [label]="'Proposition, ' + ownerName()"
+            [hourHeight]="hourHeight"
+            [days]="grid().days"
+            [slots]="grid().periods"
+            [closures]="grid().closures"
+            [startHour]="grid().startHour"
+            [endHour]="grid().endHour"
+            [courses]="coursesAfter()"
+          />
+        </ae-grid-compare>
+      </section>
+    }
+    <form
+      class="ae-card flex flex-col gap-4 p-5"
+      (submit)="$event.preventDefault(); accept()"
+    >
+      <div>
+        <h2 class="ae-h3">Créer un brouillon avec cette grille</h2>
+        <p class="ae-ui ae-muted">
+          Votre brouillon actuel reste intact, et personne d’autre ne voit le
+          nouveau.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-end gap-3">
+        <ae-field label="Nom du brouillon" class="w-full md:w-[22rem]">
+          <input
+            #draftName
+            aeInput
+            required
+            maxlength="100"
+            [value]="name()"
+            (input)="name.set(draftName.value)"
+          />
+        </ae-field>
+        <button
+          aeButton
+          variant="primary"
+          type="submit"
+          [disabled]="!name().trim()"
+          [loading]="store.sending()"
+        >
+          {{ changes() ? "Créer quand même" : "Créer le brouillon" }}
+        </button>
+        <button
+          aeButton
+          variant="quiet"
+          type="button"
+          (click)="isRemoving.set(true)"
+        >
+          Abandonner
+        </button>
+      </div>
+    </form>
+    @if (isRemoving()) {
+      <ae-inline-question
+        question="Abandonner cette grille ?"
+        detail="Elle sera effacée. Votre brouillon ne change pas."
+        tone="danger"
+        action="Abandonner"
+        [sending]="store.sending()"
+        (kept)="isRemoving.set(false)"
+        (confirmed)="remove()"
+      />
+    }
+  } @else {
+    <ae-skeleton-rows />
+  }
+</gadia-page-layout>

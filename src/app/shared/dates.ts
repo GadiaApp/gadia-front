@@ -86,3 +86,12 @@ export const formatToday = () => {
   const text = withFirst(WEEKDAY_FORMAT.format(new Date()));
   return text[0].toUpperCase() + text.slice(1);
 };
+
+const CLOCK_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
+/** "10 h 05", at the time of the device */
+export const formatClock = (date: string | number) =>
+  CLOCK_FORMAT.format(new Date(date)).replace(':', ' h ');

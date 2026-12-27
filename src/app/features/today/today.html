@@ -23,6 +23,15 @@
         (click)="move(1)"
       ></button>
       @if (isWide()) {
+        @if (canRepair()) {
+          <a
+            aeButton
+            icon="swap"
+            routerLink="/emploi-du-temps/aujourd-hui/reparer"
+            [queryParams]="{ jour: day() }"
+            >Proposer d’autres heures</a
+          >
+        }
         <button aeButton icon="bus" (click)="panel.set({ kind: 'outing' })">
           Une classe en sortie
         </button>

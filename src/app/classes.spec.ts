@@ -137,6 +137,7 @@ const NOE = {
 };
 const SHEET = {
   isHiddenOnDisplays: false,
+  plannedSize: null,
   id: 'g2',
   kind: 'class',
   name: '2de B',
@@ -788,6 +789,30 @@ describe('Classes', () => {
       expect(await accept('/api/groups/g2')).toEqual({ name: '2de Bis' });
       await app.answer('/api/groups/g2', { ...SHEET, name: '2de Bis' });
       expect(app.title()).toBe('2de Bis');
+    });
+
+    it('asks how many pupils to plan only while nobody is enrolled', async () => {
+      await openSheet();
+      await app.click('Modifier');
+      await app.answer('/api/levels', LEVELS);
+      expect(app.element.textContent).not.toContain('Effectif prévu');
+    });
+
+    it('keeps the planned size of an empty class', async () => {
+      const empty = { ...SHEET, pupils: [] };
+      await openSheet(empty);
+      await app.click('Modifier');
+      await app.answer('/api/levels', LEVELS);
+      app.type('Effectif prévu, facultatif', '35,5');
+      await app.settle();
+      expect(app.element.textContent).toContain(
+        'Donnez un nombre entre 1 et 1000.',
+      );
+      app.type('Effectif prévu, facultatif', '32');
+      await app.settle();
+      await inWindow('Enregistrer');
+      expect(await accept('/api/groups/g2')).toEqual({ plannedSize: 32 });
+      await app.answer('/api/groups/g2', { ...empty, plannedSize: 32 });
     });
 
     it('chooses the head teacher among those who already teach', async () => {
