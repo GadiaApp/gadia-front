@@ -1,3 +1,5 @@
+import { Page } from '@playwright/test';
+
 import {
   activeLogin,
   checkScreen,
@@ -14,6 +16,12 @@ const DAYS: Record<string, string> = {
   firefox: '2027-06-01',
   webkit: '2027-06-08',
 };
+
+/** A message stays while the pointer is on it, and can cover a button of the page */
+async function letMessagesLeave(page: Page) {
+  await page.mouse.move(0, 0);
+  await expect(page.locator('.ae-toast')).toHaveCount(0, { timeout: 15_000 });
+}
 
 test('settles the lessons of a teacher who is away', async ({
   page,
@@ -79,12 +87,14 @@ test('settles the lessons of a teacher who is away', async ({
   await expect(page.getByRole('heading', { name: 'Déjà réglé' })).toBeVisible();
   await checkScreen(page);
 
+  await letMessagesLeave(page);
   await page
     .getByRole('button', { name: /^Revenir au cours normal/ })
     .first()
     .click();
   await drawer.getByRole('button', { name: 'Revenir au cours normal' }).click();
   await expect(page.getByRole('heading', { name: 'Déjà réglé' })).toBeHidden();
+  await letMessagesLeave(page);
   await page.getByRole('button', { name: /^Retirer l’absence/ }).click();
   await drawer.getByRole('button', { name: 'Retirer l’absence' }).click();
   await expect(page.getByText('Rien à régler ce jour-là')).toBeVisible();
