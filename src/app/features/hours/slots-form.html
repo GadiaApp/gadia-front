@@ -1,0 +1,150 @@
+@if (problem()) {
+  <ae-banner tone="danger">
+    {{ problem() }}
+    <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+  </ae-banner>
+} @else if (!origin()) {
+  <ae-skeleton-rows [rows]="8" />
+} @else if (isEmpty() && !hasSaturday()) {
+  <div class="ae-card">
+    <ae-empty-state icon="clock" heading="Aucun horaire pour cette année">
+      @if (canChange()) {
+        Partez d’une semaine habituelle, puis corrigez chaque jour.
+      }
+      @if (canChange()) {
+        <button aeActions aeButton variant="primary" (click)="fill()">
+          Partir d’une semaine habituelle
+        </button>
+      }
+    </ae-empty-state>
+  </div>
+} @else {
+  @if (lost(); as count) {
+    <ae-banner
+      tone="warning"
+      [heading]="
+        count > 1
+          ? count + ' séances ne tombent plus sur un horaire de cours'
+          : 'Une séance ne tombe plus sur un horaire de cours'
+      "
+    >
+      Vos brouillons s’en servent. Rien n’est encore enregistré.
+      <ng-container aeActions>
+        <button aeButton size="sm" variant="primary" (click)="reset()">
+          Annuler le changement
+        </button>
+        <button aeButton size="sm" (click)="save(true)">
+          Enregistrer et
+          {{
+            count > 1
+              ? "remettre les " + count + " séances"
+              : "remettre la séance"
+          }}
+          à placer
+        </button>
+      </ng-container>
+    </ae-banner>
+  }
+  <div class="flex flex-wrap items-start gap-5">
+    <section class="ae-card min-w-0 flex-[1_1_34rem] gap-3.5">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="flex flex-col gap-0.5">
+          <h2 class="ae-heading">La semaine</h2>
+          @if (canChange()) {
+            <p class="ae-ui ae-muted">Choisissez un jour pour le modifier.</p>
+          }
+        </div>
+        @if (canChange() && !hasSaturday()) {
+          <button aeButton size="sm" icon="plus" (click)="addSaturday()">
+            Ajouter le samedi
+          </button>
+        }
+      </div>
+      <ae-week-outline
+        label="Jour à modifier"
+        [days]="outline()"
+        [(chosen)]="chosen"
+      />
+    </section>
+    @if (canChange()) {
+      <section
+        class="ae-card min-w-0 flex-[1_1_27rem] gap-3"
+        aria-labelledby="day"
+      >
+        <h2 id="day" class="ae-heading">{{ dayName() }}</h2>
+        <ae-row-editor
+          rowName="Ligne"
+          [label]="'Horaires du ' + dayName().toLowerCase()"
+          [columns]="columns"
+          [rows]="rows()"
+          [blank]="blank()"
+          [problems]="problems()"
+          (rowsChange)="edit($event)"
+        />
+        @if (hasLesson()) {
+          <ae-checkbox
+            label="Fermer l’après-midi"
+            [value]="isClosed()"
+            (valueChange)="closeAfternoon($event)"
+          />
+          <button
+            aeButton
+            icon="copy"
+            class="self-start"
+            [disabled]="outline()[chosen()].problem"
+            (click)="copy()"
+          >
+            Copier {{ dayName().toLowerCase() }} sur les autres jours
+          </button>
+        }
+      </section>
+    }
+  </div>
+  <section class="ae-card gap-3" aria-labelledby="length">
+    <h2 id="length" class="ae-heading">Durée d’un cours</h2>
+    <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+      @if (canChange()) {
+        <ae-field label="Durée comptée, en minutes" class="w-56">
+          <input
+            #minutes
+            aeInput
+            type="number"
+            min="1"
+            max="600"
+            [value]="count()"
+            [attr.aria-invalid]="isCountWrong() || null"
+            (change)="countFor(minutes.value)"
+          />
+        </ae-field>
+      }
+      <p class="ae-ui ae-muted min-w-0 flex-[1_1_18rem]">
+        Les élèves ont {{ length() }} minutes de cours. Ce cours compte pour
+        {{ formatHours(+count()) }} dans le service du professeur.
+      </p>
+    </div>
+  </section>
+  @if (canChange()) {
+    <div class="flex flex-col items-start gap-3">
+      @if (change.problem()) {
+        <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+      }
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          aeButton
+          variant="primary"
+          [disabled]="!isChanged() || !!missing()"
+          [loading]="change.sending()"
+          (click)="save()"
+        >
+          Enregistrer les horaires
+        </button>
+        @if (isChanged()) {
+          <button aeButton variant="quiet" (click)="reset()">
+            Annuler les changements
+          </button>
+        }
+        <p role="status" class="ae-ui">{{ missing() }}</p>
+      </div>
+    </div>
+  }
+}
