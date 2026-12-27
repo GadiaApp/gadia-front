@@ -5,6 +5,7 @@ import {
   inject,
   input,
 } from '@angular/core';
+import { AePaper, AePaperFacts } from '@gadia/aether-ui';
 
 import { BRAND } from '@core/brand';
 import { Sheet } from '@core/code-sheets';
@@ -16,6 +17,7 @@ import { nameOf } from '@shared/person-name';
  */
 @Component({
   selector: 'gadia-code-sheet',
+  imports: [AePaperFacts],
   template: `
     @if (sheet(); as one) {
       <p class="text-content-muted">{{ school() }}</p>
@@ -26,7 +28,7 @@ import { nameOf } from '@shared/person-name';
         <p>{{ one.classes.join(', ') }}</p>
       }
       <p>Voici de quoi ouvrir votre compte {{ brand }}.</p>
-      <dl class="gadia-sheet__facts">
+      <dl aePaperFacts>
         <dt>Adresse</dt>
         <dd>{{ address }}</dd>
         <dt>Identifiant</dt>
@@ -51,7 +53,7 @@ import { nameOf } from '@shared/person-name';
       </p>
     }
   `,
-  host: { class: 'gadia-sheet' },
+  hostDirectives: [AePaper],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CodeSheet {

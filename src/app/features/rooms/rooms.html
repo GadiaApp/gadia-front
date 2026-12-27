@@ -63,7 +63,7 @@
           <select
             #siteField
             aeInput
-            class="gadia-filter"
+            filter
             aria-label="Site"
             (change)="siteId.set(siteField.value)"
           >
@@ -78,7 +78,7 @@
         <select
           #typeField
           aeInput
-          class="gadia-filter"
+          filter
           aria-label="Type de salle"
           (change)="typeId.set(typeField.value)"
         >
@@ -143,11 +143,11 @@
               </ng-template>
             </ae-data-table>
           } @else {
-            <ul class="ae-card ae-card--flush gap-0">
+            <ul aeLines>
               @for (room of site.rooms; track room.id) {
-                <li class="border-b border-border last:border-b-0">
+                <li>
                   <button
-                    class="gadia-room"
+                    aeLine
                     [disabled]="!canManage()"
                     (click)="change(room)"
                   >
@@ -188,7 +188,7 @@
         </div>
       }
       @if (canManage() && !isWide()) {
-        <div class="ae-actionbar gadia-two-actions">
+        <div class="ae-actionbar ae-actionbar--pair">
           <ng-container [ngTemplateOutlet]="actions" />
         </div>
       }

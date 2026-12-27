@@ -5,7 +5,13 @@ import {
   inject,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AeBadge, AeButton } from '@gadia/aether-ui';
+import {
+  AeBadge,
+  AeButton,
+  AeLine,
+  AeLines,
+  AeLineText,
+} from '@gadia/aether-ui';
 
 import { Abilities } from '@core/abilities';
 import { Session } from '@core/session';
@@ -22,6 +28,9 @@ import { RoleAlerts } from './role-alerts';
   imports: [
     AeBadge,
     AeButton,
+    AeLine,
+    AeLines,
+    AeLineText,
     PageLayout,
     RecoveryNotice,
     RoleAlerts,
@@ -40,18 +49,18 @@ import { RoleAlerts } from './role-alerts';
         }
         <section class="flex flex-col gap-3" aria-labelledby="shortcuts">
           <h2 id="shortcuts" class="ae-heading">Vos accès</h2>
-          <ul class="ae-card ae-card--flush gadia-rows">
+          <ul aeLines layout="roomy">
             @for (page of pages(); track page.address) {
-              <li>
-                <div class="gadia-rows__text">
+              <li aeLine>
+                <div aeLineText>
                   <p class="ae-body ae-strong">{{ page.label }}</p>
                   <p class="ae-ui ae-muted">{{ page.detail }}</p>
                 </div>
                 <a aeButton [routerLink]="page.address">{{ page.button }}</a>
               </li>
             }
-            <li>
-              <div class="gadia-rows__text">
+            <li aeLine>
+              <div aeLineText>
                 <p class="ae-body ae-strong">Mon compte</p>
                 <ul class="flex flex-wrap gap-2" aria-label="Mes rôles">
                   @for (role of account.roles; track role) {

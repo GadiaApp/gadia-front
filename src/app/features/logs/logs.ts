@@ -19,10 +19,15 @@ import {
   AeDataTable,
   AeEmptyState,
   AeInput,
+  AeLine,
+  AeLines,
+  AeLineText,
   AeModal,
   AeSkeletonRows,
   AeTabPanel,
   AeTabs,
+  injectFocus,
+  isWideScreen,
   Tab,
   TableColumn,
 } from '@gadia/aether-ui';
@@ -35,11 +40,9 @@ import { EVENT_NAMES } from '@features/account/activity';
 import { describeDevice } from '@features/account/device-name';
 import { ACTION_NAMES } from '@shared/actions';
 import { formatMoment } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 import { FoundName, NameSearch } from '@shared/name-search';
 import { PageLayout } from '@shared/page-layout';
 import { loggedName, nameOf } from '@shared/person-name';
-import { isWideScreen } from '@shared/wide-screen';
 
 import {
   Access,
@@ -117,6 +120,9 @@ const lineOfAccess = (access: Access): Line => ({
     AeDataTable,
     AeEmptyState,
     AeInput,
+    AeLine,
+    AeLines,
+    AeLineText,
     AeModal,
     AeSkeletonRows,
     AeTabPanel,

@@ -14,9 +14,15 @@ import {
   AeButton,
   AeCell,
   AeDataTable,
+  AeLine,
+  AeLines,
+  AeLineText,
+  AeLink,
   AeModal,
   AeSkeletonRows,
   AeToaster,
+  injectFocus,
+  isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
 import { forkJoin, of, Subscription } from 'rxjs';
@@ -26,11 +32,9 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Session } from '@core/session';
 import { formatPeriod, today } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 import { PageLayout } from '@shared/page-layout';
 import { ACCOUNT_STATES, listedName, nameOf } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
-import { isWideScreen } from '@shared/wide-screen';
 
 import { RoleEnd } from './role-end';
 import { RoleForm } from './role-form';
@@ -48,6 +52,10 @@ import { Level, StaffRole } from './staff-role';
     AeButton,
     AeCell,
     AeDataTable,
+    AeLine,
+    AeLines,
+    AeLineText,
+    AeLink,
     AeModal,
     AeSkeletonRows,
     PageLayout,

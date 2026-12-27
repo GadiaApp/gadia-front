@@ -87,18 +87,14 @@
     <section class="flex flex-col gap-2.5 pt-1.5">
       <h3 class="ae-subheading">Professeurs</h3>
       @if (isWithoutTeacher()) {
-        <div class="gadia-missing">
-          <ae-icon name="warning" />
-          <span class="flex flex-col">
-            <strong class="ae-ui">Sans professeur</strong>
-            <span class="ae-small"
-              >Vous pouvez enregistrer ainsi et choisir plus tard.</span
-            >
-          </span>
-        </div>
+        <ae-missing heading="Sans professeur"
+          ><span class="ae-small"
+            >Vous pouvez enregistrer ainsi et choisir plus tard.</span
+          ></ae-missing
+        >
       }
       @for (member of team(); track $index) {
-        <div class="gadia-member">
+        <div aePickBox>
           <div class="flex items-center gap-2.5">
             <ae-avatar decorative [name]="nameOf(member.person)" />
             <span class="flex min-w-0 flex-1 flex-col">
@@ -149,24 +145,12 @@
         </div>
       }
       @if (periods().length) {
-        <div class="gadia-periods">
-          <strong class="ae-small">Qui enseigne, et quand</strong>
-          @for (period of periods(); track $index) {
-            <div class="flex flex-col gap-1">
-              <span class="ae-small flex justify-between gap-3">
-                <span>{{ period.name }}</span>
-                <span class="ae-muted">{{ period.text }}</span>
-              </span>
-              <span class="gadia-period" aria-hidden="true">
-                <span
-                  [class.is-whole]="period.isWhole"
-                  [style.left.%]="period.start"
-                  [style.width.%]="period.width"
-                ></span>
-              </span>
-            </div>
-          }
-        </div>
+        <ae-period-bars
+          heading="Qui enseigne, et quand"
+          [from]="year().startsOn"
+          [to]="year().endsOn"
+          [periods]="periods()"
+        />
       }
       @if (newcomers(); as names) {
         <ae-banner
@@ -178,9 +162,8 @@
         </ae-banner>
       }
       @if (unusual().length) {
-        <div class="gadia-missing">
-          <ae-icon name="warning" />
-          <span class="flex flex-col gap-2">
+        <ae-missing
+          ><span class="flex flex-col gap-2">
             @for (text of unusual(); track text) {
               <strong class="ae-ui">{{ text }}</strong>
             }
@@ -188,12 +171,11 @@
               label="Je confirme : cette personne va enseigner ici"
               [value]="isConfirmed()"
               (valueChange)="isConfirmed.set(!!$event)"
-            />
-          </span>
-        </div>
+            /> </span
+        ></ae-missing>
       }
       @if (search(); as kind) {
-        <div class="gadia-member gadia-member--search">
+        <div aePickBox active>
           @if (suggested(); as people) {
             @if (people.length) {
               <strong class="ae-small">Professeurs de cette matière</strong>
@@ -206,7 +188,7 @@
                     <button
                       aeButton
                       type="button"
-                      class="gadia-choice"
+                      layout="line"
                       (click)="addMember(person)"
                     >
                       {{ listedName(person) }}

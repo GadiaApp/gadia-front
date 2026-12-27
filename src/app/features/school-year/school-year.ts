@@ -18,6 +18,7 @@ import {
   AeSkeletonRows,
   AeTimeline,
   AeToaster,
+  isWideScreen,
 } from '@gadia/aether-ui';
 import { forkJoin, Subscription } from 'rxjs';
 
@@ -33,7 +34,6 @@ import {
 import { formatDay } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 import { listed } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 import { YearSelect } from '@shared/year-select';
 import { YearStrip } from '@shared/year-strip';
 

@@ -18,10 +18,12 @@ import {
   AeCheckbox,
   AeField,
   AeFooter,
-  AeIcon,
   AeIconButton,
   AeInput,
+  AeMissing,
   AeModal,
+  AePeriodBars,
+  AePickBox,
   AeTag,
 } from '@gadia/aether-ui';
 import { forkJoin, map, Observable } from 'rxjs';
@@ -37,13 +39,7 @@ import { NameSearch } from '@shared/name-search';
 import { listedName, nameOf } from '@shared/person-name';
 import { listed } from '@shared/texts';
 
-import {
-  describeRole,
-  Member,
-  placeInYear,
-  readTeam,
-  writeTeam,
-} from './course-draft';
+import { describeRole, Member, readTeam, writeTeam } from './course-draft';
 
 type Group = Course['groups'][number];
 type Search = 'teacher' | 'substitute';
@@ -62,10 +58,12 @@ type Search = 'teacher' | 'substitute';
     AeCheckbox,
     AeField,
     AeFooter,
-    AeIcon,
     AeIconButton,
     AeInput,
+    AeMissing,
     AeModal,
+    AePeriodBars,
+    AePickBox,
     AeTag,
     NameSearch,
   ],
@@ -198,10 +196,10 @@ export class CoursePanel {
       ];
       const span = formatSpan(from, until);
       return {
-        ...placeInYear(member, year),
         name: nameOf(member.person),
-        isWhole: member.isWhole,
-        text: `D${span.slice(1)}`,
+        detail: `D${span.slice(1)}`,
+        from: member.isWhole ? null : from,
+        to: member.isWhole ? null : until,
       };
     });
   });

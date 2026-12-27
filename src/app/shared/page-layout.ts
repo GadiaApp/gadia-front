@@ -7,14 +7,20 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AeMenuDrawer, AeThemeButton } from '@gadia/aether-ui';
+import {
+  AeMenuColumn,
+  AeMenuDrawer,
+  AeSkipLink,
+  AeStickyBar,
+  AeThemeButton,
+  isWideScreen,
+} from '@gadia/aether-ui';
 
 import { Session } from '@core/session';
 
 import { MainMenu } from './main-menu';
 import { PersonMenu } from './person-menu';
 import { SchoolBrand } from './school-brand';
-import { isWideScreen } from './wide-screen';
 
 /**
  * Page of somebody who is signed in: the menu on the left, a bar above the content. The whole
@@ -24,7 +30,10 @@ import { isWideScreen } from './wide-screen';
 @Component({
   selector: 'gadia-page-layout',
   imports: [
+    AeMenuColumn,
     AeMenuDrawer,
+    AeSkipLink,
+    AeStickyBar,
     AeThemeButton,
     MainMenu,
     PersonMenu,
@@ -32,24 +41,17 @@ import { isWideScreen } from './wide-screen';
     SchoolBrand,
   ],
   template: `
-    <a
-      class="gadia-skip"
-      href="#content"
-      (click)="$event.preventDefault(); content.focus()"
-      >Aller au contenu</a
-    >
+    <a [aeSkipLink]="content">Aller au contenu</a>
     <div class="flex min-h-dvh">
-      <gadia-main-menu
-        class="gadia-column"
-        data-controls="full"
-        [attr.data-density]="barDensity()"
-      />
+      <div aeMenuColumn data-controls="full" [attr.data-density]="barDensity()">
+        <gadia-main-menu />
+      </div>
       <div
         class="flex min-w-0 flex-1 flex-col"
         [class.gadia-preparing]="preparing()"
       >
         <header
-          class="ae-topbar gadia-topbar"
+          aeStickyBar
           data-controls="full"
           [attr.data-density]="barDensity()"
         >

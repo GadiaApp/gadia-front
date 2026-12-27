@@ -15,6 +15,9 @@ import {
   AeButton,
   AeFileDrop,
   AeIcon,
+  AeLine,
+  AeLines,
+  AeLineText,
 } from '@gadia/aether-ui';
 import { catchError, concatMap, from, map, Observable, of, tap } from 'rxjs';
 
@@ -46,7 +49,16 @@ interface Line {
  */
 @Component({
   selector: 'gadia-import-files',
-  imports: [AeBadge, AeBanner, AeButton, AeFileDrop, AeIcon],
+  imports: [
+    AeBadge,
+    AeBanner,
+    AeButton,
+    AeFileDrop,
+    AeIcon,
+    AeLine,
+    AeLines,
+    AeLineText,
+  ],
   templateUrl: './import-files.html',
   host: { class: 'flex flex-col gap-5' },
   changeDetection: ChangeDetectionStrategy.OnPush,

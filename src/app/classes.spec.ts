@@ -186,7 +186,7 @@ describe('Classes', () => {
   const lines = () =>
     [
       ...app.element.querySelectorAll(
-        'main tbody tr, main ul.gadia-lines > li',
+        'main tbody tr, main ul[aria-label] > li',
       ),
     ].map((line) => line.textContent!.replace(/\s+/g, ' ').trim());
   const headings = () =>
@@ -261,15 +261,14 @@ describe('Classes', () => {
     it('names the current year under the school', async () => {
       app.school = { name: 'Lycée Ferry', logo: null, canSendMail: false };
       await signIn(CLAIRE);
-      const school = app.element.querySelector('.gadia-column ae-school');
+      const school = app.menu.querySelector('ae-school');
       expect(school?.textContent).toContain('2020–2990');
       expect(app.button('Classes et groupes')).toBeTruthy();
     });
 
     it('names the current year under the logo of the application too', async () => {
       await signIn(CLAIRE);
-      const menu = app.element.querySelector('.gadia-column');
-      expect(menu?.textContent).toContain('2020–2990');
+      expect(app.menu.textContent).toContain('2020–2990');
     });
 
     it('stays when the years cannot be read', async () => {

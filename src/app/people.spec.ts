@@ -342,7 +342,7 @@ describe('People', () => {
         sheet('3', '2de A'),
         sheet('2', '2de A'),
       ]);
-      const names = [...app.element.querySelectorAll('.gadia-sheet h2')].map(
+      const names = [...app.element.querySelectorAll('[data-print] h2')].map(
         ({ textContent }) => textContent?.trim(),
       );
       expect(names).toEqual(['Zoé Nom2', 'Zoé Nom3', 'Zoé Nom1']);

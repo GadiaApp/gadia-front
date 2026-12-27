@@ -16,6 +16,7 @@ import {
   AeField,
   AeIcon,
   AeInput,
+  AeNote,
 } from '@gadia/aether-ui';
 
 import { ApiClient, Response } from '@core/api-client';
@@ -48,11 +49,12 @@ export interface NewYear {
     AeField,
     AeIcon,
     AeInput,
+    AeNote,
     RouterLink,
   ],
   template: `
     <form
-      class="ae-card gadia-roomy-card flex-[999_1_560px]"
+      class="ae-card ae-card--roomy flex-[999_1_560px]"
       novalidate
       (submit)="$event.preventDefault(); submit()"
     >
@@ -120,10 +122,9 @@ export interface NewYear {
           }
         </div>
       </fieldset>
-      <p class="gadia-note ae-ui ae-strong">
-        <ae-icon name="users-three" />Les élèves et les professeurs ne sont pas
-        recopiés.
-      </p>
+      <ae-note class="ae-ui ae-strong" icon="users-three"
+        >Les élèves et les professeurs ne sont pas recopiés.
+      </ae-note>
       <div class="flex flex-wrap justify-end gap-2">
         <a aeButton routerLink="/annee">Annuler</a>
         <button

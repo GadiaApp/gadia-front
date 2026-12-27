@@ -13,6 +13,7 @@ import {
   AeEmptyState,
   AeFooter,
   AeModal,
+  AePaper,
   AeSegmentedControl,
   ChoiceOption,
 } from '@gadia/aether-ui';
@@ -40,6 +41,7 @@ const LOST =
     AeEmptyState,
     AeFooter,
     AeModal,
+    AePaper,
     AeSegmentedControl,
     CodeSheet,
     PageLayout,

@@ -17,12 +17,19 @@ import {
   AeCell,
   AeDataTable,
   AeEmptyState,
+  AeGaps,
   AeIcon,
   AeInput,
+  AeLine,
+  AeLines,
+  AeLineText,
+  AeLink,
   AeModal,
   AeSearchField,
   AeSkeletonRows,
   AeToaster,
+  AeWarning,
+  isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
 import { forkJoin, Subscription } from 'rxjs';
@@ -37,7 +44,6 @@ import { formatDay } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 import { listedName } from '@shared/person-name';
 import { counted, formatHours, listed, plain } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 import { YearSelect } from '@shared/year-select';
 import { YearStrip } from '@shared/year-strip';
 
@@ -73,15 +79,21 @@ type Filter = 'annee' | 'niveau' | 'type' | 'voir';
     AeCell,
     AeDataTable,
     AeEmptyState,
+    AeGaps,
     AeIcon,
     AeInput,
+    AeLine,
+    AeLines,
+    AeLineText,
+    AeLink,
     AeModal,
     AeSearchField,
     AeSkeletonRows,
+    AeWarning,
     CourseAction,
     CoursePanel,
-    GroupForm,
     FormerClass,
+    GroupForm,
     JoinGroup,
     PageLayout,
     RouterLink,

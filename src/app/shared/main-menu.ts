@@ -45,7 +45,7 @@ const HOME = { address: '/', icon: 'house', label: 'Accueil' } as const;
       }
     </nav>
   `,
-  host: { class: 'gadia-menu' },
+  host: { class: 'flex flex-col gap-(--gap-md)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainMenu {

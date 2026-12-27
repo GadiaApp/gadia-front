@@ -19,6 +19,7 @@ import {
   AePageSection,
   AeSkeletonRows,
   AeToaster,
+  injectFocus,
 } from '@gadia/aether-ui';
 import { finalize, Observable, tap } from 'rxjs';
 
@@ -28,7 +29,6 @@ import { KeptCodes } from '@core/kept-codes';
 import { Proof } from '@core/proof';
 import { Session } from '@core/session';
 import { BackupCodes } from '@shared/backup-codes';
-import { injectFocus } from '@shared/focus';
 
 const FEW_CODES = 3;
 const ALREADY_REMOVED = 'La double authentification était déjà retirée.';

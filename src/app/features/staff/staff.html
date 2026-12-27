@@ -51,7 +51,7 @@
         [rowName]="rowName"
       >
         <ng-template aeCell="name" let-held>
-          <a class="gadia-name" [routerLink]="['/personnes', held.person.id]">{{
+          <a aeLink asTitle [routerLink]="['/personnes', held.person.id]">{{
             listedName(held.person)
           }}</a>
         </ng-template>
@@ -79,18 +79,13 @@
         </ng-template>
       </ae-data-table>
     } @else {
-      <ul
-        class="ae-card ae-card--flush gadia-rows"
-        aria-label="Rôles du personnel"
-      >
+      <ul aeLines layout="roomy" aria-label="Rôles du personnel">
         @for (held of list; track held.id) {
-          <li>
-            <div class="gadia-rows__text">
-              <a
-                class="gadia-name"
-                [routerLink]="['/personnes', held.person.id]"
-                >{{ listedName(held.person) }}</a
-              >
+          <li aeLine>
+            <div aeLineText>
+              <a aeLink asTitle [routerLink]="['/personnes', held.person.id]">{{
+                listedName(held.person)
+              }}</a>
               <span class="ae-ui"
                 >{{ roleOf(held) }} – {{ levelsOf(held) }}</span
               >

@@ -15,12 +15,12 @@ import {
   AeField,
   AeInlineQuestion,
   AeInput,
+  isWideScreen,
 } from '@gadia/aether-ui';
 
 import { ApiClient } from '@core/api-client';
 import { injectChange } from '@shared/change';
 import { Period } from '@shared/dates';
-import { isWideScreen } from '@shared/wide-screen';
 
 import {
   describeDays,
@@ -164,7 +164,7 @@ import {
       </ul>
     }
   `,
-  host: { class: 'ae-card gadia-tight-card' },
+  host: { class: 'ae-card ae-card--tight' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TermPlanCard {
