@@ -13,6 +13,7 @@ import {
 import {
   AeBanner,
   AeButton,
+  AeCheckbox,
   AeField,
   AeFooter,
   AeInput,
@@ -60,6 +61,7 @@ export interface SavedGroup {
   imports: [
     AeBanner,
     AeButton,
+    AeCheckbox,
     AeField,
     AeFooter,
     AeInput,
@@ -151,6 +153,13 @@ export interface SavedGroup {
             [(chosen)]="heads"
           />
         }
+        @if (group()) {
+          <ae-checkbox
+            label="Ne pas montrer ce nom sur les écrans"
+            hint="Les écrans d’information écrivent alors « Groupe ». Utile si le nom en dit trop sur ses élèves, comme ULIS ou Soutien."
+            [(value)]="isHidden"
+          />
+        }
       </form>
       <ng-container aeFooter>
         @if (missing(); as reason) {
@@ -208,6 +217,9 @@ export class GroupForm {
   );
   protected readonly heads = linkedSignal<ChosenTeacher[]>(
     () => this.group()?.headTeachers ?? [],
+  );
+  protected readonly isHidden = linkedSignal(
+    () => this.group()?.isHiddenOnDisplays ?? false,
   );
   private readonly read = signal<Levels>([]);
   protected readonly known = computed(() => this.levels() ?? this.read());
@@ -278,6 +290,9 @@ export class GroupForm {
     const body = {
       ...(name !== group.name && { name }),
       ...(levelId !== (group.level?.id ?? '') && { levelId: levelId || null }),
+      ...(this.isHidden() !== group.isHiddenOnDisplays && {
+        isHiddenOnDisplays: this.isHidden(),
+      }),
     };
     const calls: Observable<null>[] = [];
     if (Object.keys(body).length)

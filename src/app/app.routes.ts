@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { loadSheet } from '@gadia/aether-ui';
+import displays from '@gadia/aether-ui/displays.css' with { loader: 'file' };
 import timetable from '@gadia/aether-ui/timetable.css' with { loader: 'file' };
 
 import { abilityGuard, loanGuard } from '@core/abilities';
@@ -17,6 +18,12 @@ import { passwordLinkGuard } from '@core/password-link';
 /** A page of the timetable comes with the sheet of these parts of Aether */
 async function withTimetable<T>(page: Promise<T>) {
   const [loaded] = await Promise.all([page, loadSheet(timetable)]);
+  return loaded;
+}
+
+/** A page that draws displays comes with the sheet of their parts */
+async function withDisplays<T>(page: Promise<T>) {
+  const [loaded] = await Promise.all([page, loadSheet(displays)]);
   return loaded;
 }
 
@@ -270,6 +277,39 @@ export const routes: Routes = [
     title: 'Prêts de droits',
     canActivate: [signedInGuard, loanGuard],
     loadComponent: async () => (await import('@features/loans/loans')).Loans,
+  },
+  {
+    path: 'ecrans',
+    title: 'Écrans d’information',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: ['display.manage', 'display.write', 'alert.start'] },
+    loadComponent: async () =>
+      (await withDisplays(import('@features/displays/displays'))).Displays,
+  },
+  {
+    path: 'ecrans/alerte',
+    title: 'Alerte',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'alert.start' },
+    loadComponent: async () =>
+      (await withDisplays(import('@features/displays/alerts'))).Alerts,
+  },
+  {
+    path: 'ecrans/alerte/reglages',
+    title: 'Réglages des alertes',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'alert.manage' },
+    loadComponent: async () =>
+      (await withDisplays(import('@features/displays/alert-settings')))
+        .AlertSettings,
+  },
+  {
+    path: 'ecrans/:id',
+    title: 'Composer un écran',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'display.manage' },
+    loadComponent: async () =>
+      (await withDisplays(import('@features/displays/compose'))).Compose,
   },
   {
     path: 'journal',

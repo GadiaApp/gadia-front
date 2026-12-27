@@ -64,6 +64,14 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
   teaching_given: 'Enseignement donné',
   teaching_changed: 'Enseignement modifié',
   teaching_ended: 'Enseignement terminé',
+  display_linked: 'Écran relié',
+  display_changed: 'Écran modifié',
+  display_removed: 'Écran retiré',
+  display_message_written: 'Message écrit pour les écrans',
+  display_message_stopped: 'Message arrêté sur les écrans',
+  alert_started: 'Alerte déclenchée',
+  alert_ended: 'Alerte terminée',
+  alert_model_changed: 'Alerte réglée',
 };
 
 @Component({

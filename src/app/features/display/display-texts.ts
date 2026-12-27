@@ -1,0 +1,224 @@
+import { formatHour } from '@gadia/aether-ui';
+import {
+  BoardRoom,
+  DisplayMoment,
+  FreeRoomGroup,
+} from '@gadia/aether-ui/displays';
+
+import { DisplayContent } from './display-client';
+
+type Panel = DisplayContent['pages'][number]['panels'][number];
+export type PanelOf<Kind extends Panel['kind']> = Extract<
+  Panel,
+  { kind: Kind }
+>;
+export type Lesson = PanelOf<'room_lessons'>['lessons'][number];
+
+const FRESH_MS = 10 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+const [EARLY, LATE] = [8.5 * 60, 16.5 * 60];
+
+/** "10 h 05", from the minutes since midnight */
+export const hourOf = (minute: number) => formatHour(minute / 60);
+
+/** The day and the minute of the school, wherever the device thinks it is */
+export function schoolTime(now: number, zone: string) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone: zone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+      .formatToParts(now)
+      .map(({ type, value }) => [type, value]),
+  );
+  return {
+    day: `${parts['year']}-${parts['month']}-${parts['day']}`,
+    minute: Number(parts['hour']) * 60 + Number(parts['minute']),
+  };
+}
+
+const capitalised = (text: string) => text[0].toUpperCase() + text.slice(1);
+
+const WEEKDAY = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+const SHORT = new Intl.DateTimeFormat('fr-FR', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+const withFirst = (text: string) => text.replace(/\b1 (?=\p{L})/u, '1er ');
+
+/** "mardi 9 mars" */
+export const longDay = (day: string) =>
+  withFirst(WEEKDAY.format(new Date(day)));
+const shortDay = (day: string) => withFirst(SHORT.format(new Date(day)));
+
+/** "Mardi 9 mars" */
+export const titleDay = (day: string) => capitalised(longDay(day));
+
+export const daysBetween = (from: string, to: string) =>
+  Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS);
+
+/** Classes and groups of a lesson. A group whose name says too much is only "Groupe". */
+export const classroomOf = (groups: (string | null)[]) =>
+  [...new Set(groups.map((name) => name ?? 'Groupe'))].join(', ') || 'Groupe';
+
+export const isFresh = (changedAt: string | null, now: number) =>
+  changedAt !== null && now - Date.parse(changedAt) < FRESH_MS;
+
+const KINDS: Record<
+  NonNullable<DisplayContent['moment']>['kind'],
+  DisplayMoment
+> = { break: 'break', meal: 'meal', over: 'over', holidays: 'holidays' };
+
+/** What the header says between the lessons */
+export function describeMoment(
+  moment: DisplayContent['moment'],
+  today: string,
+) {
+  if (!moment) return { moment: undefined, title: undefined, next: undefined };
+  const { kind, name, next } = moment;
+  const hour = next && hourOf(next.minute);
+  const isTomorrow = next && daysBetween(today, next.day) === 1;
+  const texts = {
+    break: hour,
+    meal: hour,
+    over: isTomorrow
+      ? `Demain, début à ${hour}`
+      : next && `Reprise ${longDay(next.day)} à ${hour}`,
+    holidays: next && `${longDay(next.day)} à ${hour}`,
+  };
+  return {
+    moment: KINDS[kind],
+    title: name ?? undefined,
+    next: texts[kind] ?? undefined,
+  };
+}
+
+/** The names of substitutes only come when the school shows the teachers */
+export const substituteOf = ({
+  isSubstituted,
+  teachers,
+}: Pick<Lesson, 'isSubstituted' | 'teachers'>) =>
+  isSubstituted && teachers.length ? teachers.join(', ') : undefined;
+
+/** One line for each room, one column for each hour. A lesson of two hours is in both. */
+export function boardOf({
+  hours,
+  rooms,
+  lessons,
+}: PanelOf<'room_lessons'>): BoardRoom[] {
+  return rooms.map(({ id, name }) => ({
+    room: name,
+    lessons: hours.map(({ startMinute, endMinute }) => {
+      const here = lessons.filter(
+        (one) =>
+          one.roomId === id &&
+          one.startMinute < endMinute &&
+          one.endMinute > startMinute,
+      );
+      const lesson = here.find((one) => !one.isCancelled) ?? here[0];
+      if (!lesson) return null;
+      return {
+        classroom: classroomOf(lesson.groups),
+        subject: lesson.subject,
+        code: lesson.subjectCode,
+        color: lesson.colour,
+        cancelled: lesson.isCancelled,
+        substitute: substituteOf(lesson),
+      };
+    }),
+  }));
+}
+
+/** Changes of the day, as they are written on their line */
+export function changeRowsOf(
+  { changes }: PanelOf<'day_changes'>,
+  now: number,
+  today: string,
+) {
+  return changes.map((one) => {
+    const { change, movedOn, startMinute, usualStartMinute } = one;
+    const isElsewhen = change === 'moved';
+    const day = movedOn && movedOn !== today ? `${shortDay(movedOn)}, ` : '';
+    return {
+      id: one.id,
+      time: hourOf(usualStartMinute ?? startMinute),
+      classroom: classroomOf(one.groups),
+      subject: one.subject,
+      change,
+      room: one.rooms.join(', ') || undefined,
+      text: isElsewhen
+        ? `Déplacé ${day ? `au ${day}` : 'à '}${hourOf(startMinute)}`
+        : undefined,
+      fresh: isFresh(one.changedAt, now),
+    };
+  });
+}
+
+export function freeRoomsOf(
+  { sites }: PanelOf<'free_rooms'>,
+  rooms: PanelOf<'free_rooms'>['rooms'],
+): FreeRoomGroup[] {
+  return sites
+    .map(({ id, name }) => ({
+      label: sites.length > 1 ? name : undefined,
+      rooms: rooms
+        .filter(({ siteId }) => siteId === id)
+        .map((room) => ({
+          room: room.name,
+          until:
+            room.untilMinute === null ? 'ce soir' : hourOf(room.untilMinute),
+        })),
+    }))
+    .filter((group) => group.rooms.length > 0);
+}
+
+export function datesOf({ dates }: PanelOf<'next_dates'>) {
+  return dates.map(({ id, name, type, day, resumesOn, days }) => ({
+    id,
+    date: shortDay(day),
+    name: type === 'term_end' ? `Fin : ${name}` : name,
+    detail: resumesOn ? `Reprise ${longDay(resumesOn)}` : undefined,
+    days,
+  }));
+}
+
+/** "Toute la journée", or the hours of a day */
+function describeHours(from: number, to: number) {
+  if (from <= EARLY && to >= LATE) return 'Toute la journée';
+  if (from <= EARLY) return `Jusqu’à ${hourOf(to)}`;
+  if (to >= LATE) return `À partir de ${hourOf(from)}`;
+  return `De ${hourOf(from)} à ${hourOf(to)}`;
+}
+
+/** When somebody is away. The reason is not known here. */
+export function absencesOf(
+  { span, absences }: PanelOf<'absent_teachers'>,
+  today: string,
+) {
+  return absences.map((one) => {
+    const { startsOn, endsOn, startMinute, endMinute } = one;
+    const from = startsOn < today ? 0 : startMinute;
+    const until = endsOn > today ? 24 * 60 : endMinute;
+    let text = describeHours(from, until);
+    if (span === 'week' && startsOn === endsOn)
+      text = `${titleDay(startsOn)}. ${describeHours(startMinute, endMinute)}`;
+    else if (span === 'week')
+      text = `Du ${longDay(startsOn)} au ${longDay(endsOn)}`;
+    return { id: one.id, name: `${one.firstName} ${one.lastName}`, text };
+  });
+}
+
+/** Message in the header, on one line */
+export const lineOf = ({ title, text }: { title: string; text: string }) =>
+  `${title} : ${text.replace(/\s+/g, ' ')}`;

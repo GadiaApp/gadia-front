@@ -27,4 +27,9 @@ export const ACTION_NAMES: Record<Action, string> = {
   'absence.reason': 'Lire le motif de l’absence d’un professeur',
   'pupil.timetable': 'Voir l’emploi du temps des élèves',
   'structure.manage': 'Gérer l’année, les matières et les salles',
+  'display.manage': 'Relier et composer les écrans d’information',
+  'display.write': 'Écrire les messages des écrans d’information',
+  'alert.start': 'Déclencher une alerte sur les écrans',
+  'alert.end': 'Mettre fin à une alerte',
+  'alert.manage': 'Régler les alertes',
 };

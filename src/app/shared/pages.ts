@@ -168,6 +168,17 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.canLend(),
   },
   {
+    address: '/ecrans',
+    group: 'Administration',
+    icon: 'monitor',
+    label: 'Écrans',
+    detail:
+      'Choisissez ce que montrent les écrans du hall et des étages, et écrivez leurs messages.',
+    button: 'Voir les écrans',
+    isOpen: (abilities) =>
+      abilities.canAny(['display.manage', 'display.write', 'alert.start']),
+  },
+  {
     address: '/journal',
     group: 'Administration',
     icon: 'list-magnifying-glass',
