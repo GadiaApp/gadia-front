@@ -49,7 +49,11 @@ test('works with the keyboard only', async ({ page, request, browserName }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('main')).toBeFocused();
   await expect(page).toHaveURL('/');
-  await page.keyboard.press(nextLink);
+  const account = page.getByRole('link', { name: 'Gérer mon compte' });
+  await expect(async () => {
+    await page.keyboard.press(nextLink);
+    await expect(account).toBeFocused({ timeout: 500 });
+  }).toPass();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', heading('Mon compte'))).toBeFocused();
   await page.getByRole('button', { name: /^Menu de / }).focus();

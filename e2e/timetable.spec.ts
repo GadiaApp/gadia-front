@@ -13,13 +13,14 @@ const DAY = '2027-01-12';
 test('shows the lessons of a pupil, then those of the next day', async ({
   page,
   request,
-}, info) => {
+  viewport,
+}) => {
   await page.goto(`/emploi-du-temps?jour=${DAY}`);
   await signIn(page, await activeLogin(request, 'lea.martin'));
   const lessons = page.locator('main ae-schedule-week, main ae-lesson-row');
   await expect(lessons.first()).toBeVisible();
   await checkScreen(page);
-  if (info.project.name === 'phone') {
+  if (viewport!.width < 768) {
     await expect(
       page.getByRole('heading', { name: 'Mardi 12 janvier', level: 1 }),
     ).toBeVisible();
