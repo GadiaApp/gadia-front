@@ -69,7 +69,7 @@ describe('Layout', () => {
       it(`keeps the menu still when the school arrives: ${name}, ${actions}`, async () => {
         app.school = { ...SCHOOL, name, logo: null };
         const height = () => {
-          app.menu.style.display = 'block';
+          app.menu.parentElement!.style.display = 'block';
           return app.menu.querySelector('gadia-school-brand')!.clientHeight;
         };
         const session = { ...PAUL, actions };
