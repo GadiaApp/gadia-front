@@ -1,0 +1,48 @@
+import { copyLessons, stateOfCourse, usualSplits } from './lesson-plan';
+import { DraftCourse, Lesson } from './draft-texts';
+
+const lesson = (more: Partial<Lesson>) =>
+  ({
+    slotCount: 1,
+    countedMinutes: 60,
+    weeks: 'all',
+    roomTypeId: null,
+    ...more,
+  }) as Lesson;
+const course = (weeklyMinutes: number | null, teachers = [{}]) =>
+  ({ weeklyMinutes, teachers }) as DraftCourse;
+
+describe('The lessons of a course', () => {
+  it('can be shared in the usual ways', () => {
+    const labels = (minutes: number | null) =>
+      usualSplits(minutes, 60).map(({ label }) => label);
+    expect(labels(240)).toEqual(['4 × 1 h', '2 × 1 h + 1 × 2 h', '2 × 2 h']);
+    expect(labels(180)).toEqual(['3 × 1 h', '1 × 1 h + 1 × 2 h']);
+    expect(labels(60)).toEqual(['1 × 1 h']);
+    expect(labels(90)).toEqual([]);
+    expect(labels(null)).toEqual([]);
+  });
+
+  it('tell what a course still needs', () => {
+    const half = [lesson({}), lesson({ weeks: 'either' })];
+    expect(stateOfCourse(course(90), half)).toBe('ready');
+    expect(stateOfCourse(course(120), half)).toBe('left');
+    expect(stateOfCourse(course(60), half)).toBe('over');
+    expect(stateOfCourse(course(null), half)).toBe('duration');
+    expect(stateOfCourse(course(90, []), half)).toBe('teacher');
+  });
+
+  it('are counted before they are copied', () => {
+    const copied = copyLessons([
+      lesson({}),
+      lesson({ slotCount: 2, countedMinutes: 120 }),
+      lesson({}),
+      lesson({ roomTypeId: 'lab' }),
+    ]);
+    expect(copied.map(({ count, slotCount }) => [count, slotCount])).toEqual([
+      [2, 1],
+      [1, 2],
+      [1, 1],
+    ]);
+  });
+});

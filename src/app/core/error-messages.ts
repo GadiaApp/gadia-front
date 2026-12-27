@@ -82,6 +82,23 @@ const TEXTS: Record<string, string> = {
     'Cet élève n’aurait plus ni classe ni groupe. Inscrivez-le d’abord ailleurs.',
   E_DEPARTURE_AHEAD:
     'Le départ de cet élève est prévu. Annulez-le avant de lui donner une classe.',
+  E_NOT_DRAFT:
+    'Cette version est déjà publiée ou archivée. Préparez une nouvelle version pour la changer.',
+  E_INVALID_PLACE:
+    'Cette séance ne peut pas aller là : les horaires ont changé, ou des séances liées doivent bouger avec elle.',
+  E_LESSON_LOCKED:
+    'Une de ces séances est verrouillée. Déverrouillez-la d’abord.',
+  E_NOT_PLACED: 'Placez cette séance avant de la verrouiller.',
+  E_TOO_MANY_LESSONS: 'Cet emploi du temps a déjà trop de séances.',
+  E_INVALID_RULE:
+    'Ce lien contredit un autre lien, ou relie deux fois la même séance.',
+  E_TIMETABLE_OVER:
+    'Le dernier jour de cette version est passé. Changez ses dates.',
+  E_LESSONS_AFTERWARDS:
+    'La version en place se termine après celle-ci : la fin de l’année n’aurait plus de cours. Reculez le dernier jour.',
+  E_WEEKS_MISSING:
+    'Des séances ont lieu une semaine sur deux, mais toutes les semaines n’ont pas encore leur lettre, A ou B.',
+  E_CONFLICTS_LEFT: 'Il reste des conflits à corriger ou à accepter.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };

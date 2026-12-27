@@ -104,6 +104,30 @@ export const routes: Routes = [
     loadComponent: async () =>
       (await withTimetable(import('@features/timetable/overview'))).Overview,
   },
+  {
+    path: 'emploi-du-temps/construire',
+    title: 'Construire',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.build' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/building/build'))).Build,
+  },
+  {
+    path: 'emploi-du-temps/construire/publier',
+    title: 'Publier l’emploi du temps',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.build' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/building/publish'))).Publish,
+  },
+  {
+    path: 'emploi-du-temps/seances',
+    title: 'Séances',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.build' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/building/lessons'))).Lessons,
+  },
   ...SCHEDULE_PAGES.map(({ path, kind, action }) => ({
     path: `emploi-du-temps/${path}/:id`,
     title: 'Emploi du temps',

@@ -75,7 +75,7 @@ test('adds a guardian, changes their record, then removes the access', async ({
   await expect(page.getByLabel('Téléphone')).toHaveValue('06 00 00 00 01');
   expect(questions).toBe(1);
   await page.getByRole('button', { name: 'Enregistrer' }).click();
-  await expect(page.getByText('Fiche enregistrée.')).toBeVisible();
+  await expect(page.getByText('Fiche enregistrée.').last()).toBeVisible();
   await checkScreen(page);
   await page.getByRole('link', { name: 'Léa Martin' }).click();
   await expect(guardian).toContainText('06 00 00 00 01');
