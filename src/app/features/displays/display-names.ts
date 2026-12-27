@@ -99,6 +99,15 @@ export function describeMessage(
   return `${PLACES[place]}. ${where}. ${when}`;
 }
 
+/** Displays that are off at this hour never show an urgent message sent now */
+export function describeOff(chosen: Pick<Target, 'isOff'>[]) {
+  const off = chosen.filter(({ isOff }) => isOff).length;
+  if (!off) return '';
+  return off > 1
+    ? `${off} écrans sont éteints à cette heure : ils ne le montreront pas.`
+    : 'Un écran est éteint à cette heure : il ne le montrera pas.';
+}
+
 /** "3 écrans le montreront tout de suite. L’écran hors ligne le recevra à son retour." */
 export function describeReach(chosen: Pick<Target, 'isOnline'>[]) {
   const online = chosen.filter(({ isOnline }) => isOnline).length;

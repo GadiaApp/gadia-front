@@ -153,15 +153,15 @@
               </fieldset>
               @if (own.kind === "intrusion") {
                 <ae-banner
-                  [tone]="isPublic() ? 'warning' : 'info'"
-                  [heading]="
-                    isPublic()
-                      ? 'Plusieurs écrans sont choisis.'
-                      : 'Choisissez seulement la salle des professeurs.'
-                  "
+                  tone="warning"
+                  heading="Choisissez seulement la salle des professeurs."
                 >
                   Une consigne dans un lieu public peut aussi renseigner
-                  l’intrus. Les écrans qui ne sont pas choisis ne changent pas.
+                  l’intrus.
+                  @if (chosenNames(); as names) {
+                    Cette alerte s’affichera ici : {{ names }}. Vérifiez que le
+                    public n’y va pas.
+                  }
                 </ae-banner>
               }
             }

@@ -51,6 +51,7 @@ import { describeDoor } from '@features/display/door-state';
 import { ShownPage } from '@features/display/shown-pages';
 import { injectChange } from '@shared/change';
 import { PageLayout } from '@shared/page-layout';
+import { listed } from '@shared/texts';
 
 import {
   ChosenKind,
@@ -466,8 +467,16 @@ export class Compose {
 
   protected remove() {
     const params = { id: this.id() };
-    this.change.send(this.api.call('displays.remove', { params }), () =>
-      this.leave('Écran retiré. Il affiche de nouveau un code.'),
+    this.change.send(
+      this.api.call('displays.remove', { params }),
+      ({ emptyAlerts }) => {
+        this.leave('Écran retiré. Il affiche de nouveau un code.');
+        if (emptyAlerts.length)
+          this.toaster.show(
+            `Plus aucun écran pour l’alerte ${listed(emptyAlerts)}. Choisissez-en un autre dans les réglages des alertes.`,
+            { tone: 'warning' },
+          );
+      },
     );
   }
 

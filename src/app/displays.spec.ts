@@ -20,6 +20,7 @@ const TARGET = {
   kind: 'hall',
   orientation: 'landscape',
   isOnline: true,
+  isOff: false,
   lastSeenAt: '2026-12-01T08:00:00.000Z',
 };
 const OFFLINE = { ...TARGET, id: 'd2', name: 'Annexe', isOnline: false };
@@ -232,6 +233,14 @@ describe('Displays', () => {
     app.type('Consigne', 'a'.repeat(50));
     await app.settle();
     expect(app.text()).toContain('Consigne trop longue.');
+  });
+
+  it('always names the displays of an intrusion, even a single one', async () => {
+    await open('/ecrans/alerte/reglages');
+    const models = [{ ...MODEL, kind: 'intrusion', displayIds: ['d1'] }];
+    const displays = [TARGET, OFFLINE];
+    await app.answer('/api/alert-models', { running: null, displays, models });
+    expect(app.text()).toContain('Cette alerte s’affichera ici : Hall.');
   });
 
   it('writes in the log what an alert was before', () => {

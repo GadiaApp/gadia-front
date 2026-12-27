@@ -9,6 +9,7 @@ import { BrowserPage } from '@core/browser-page';
 
 import { DisplayApp } from './display-app';
 import { DisplayContent } from './display-client';
+import { DisplayErrors } from './display-errors';
 import { CONTENT, lesson, message, NOW } from './testing';
 
 const MINUTE = 60_000;
@@ -201,6 +202,34 @@ describe('Page of a display', () => {
     await pass(5000);
     await answer({ release: '2', moment: pause });
     expect(page.reload).toHaveBeenCalled();
+  });
+
+  it('loads the page again after an error, once no alert is shown', async () => {
+    spyOn(console, 'error');
+    await answer({});
+    TestBed.inject(DisplayErrors).handleError(new Error('Broken'));
+    await pass(30_000);
+    await answer({});
+    expect(page.reload).not.toHaveBeenCalled();
+    await pass(30_000);
+    await answer({ alert: ALERT }, 5);
+    expect(page.reload).not.toHaveBeenCalled();
+    await pass(5000);
+    await cut();
+    expect(page.reload).not.toHaveBeenCalled();
+    await pass(10_000);
+    await answer({});
+    expect(page.reload).toHaveBeenCalled();
+  });
+
+  it('forgets what the header said once it is too old', async () => {
+    const next = { day: '2027-03-10', minute: 480 };
+    await answer({ moment: { kind: 'over', name: null, next } });
+    expect(text()).toContain('Demain');
+    expect(text()).toContain('Semaine A');
+    await cutFor(16);
+    expect(text()).not.toContain('Demain');
+    expect(text()).not.toContain('Semaine A');
   });
 
   it('takes the page of a proxy for a cut, not for a content', async () => {

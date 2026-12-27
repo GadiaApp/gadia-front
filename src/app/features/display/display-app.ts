@@ -83,7 +83,7 @@ import { listShownPages, ShownPage } from './shown-pages';
       }
       @case ('pages') {
         <gadia-display-page
-          [surroundings]="content()!"
+          [surroundings]="surroundings()!"
           [page]="sequence.current()"
           [now]="loop.now()!"
           [number]="sequence.page()"
@@ -132,6 +132,13 @@ export class DisplayApp {
     if (content.isOff) return 'black';
     if (!content.door) return 'pages';
     return this.loop.isOld() ? 'waiting' : 'door';
+  });
+
+  /** Without the network, "tomorrow" and the week are soon wrong */
+  protected readonly surroundings = computed(() => {
+    const content = this.content();
+    if (!content || !this.loop.isOld()) return content;
+    return { ...content, moment: null, weekKind: null };
   });
 
   protected readonly time = computed(() =>

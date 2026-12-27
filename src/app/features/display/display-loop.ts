@@ -8,6 +8,7 @@ import {
 
 import { BrowserPage } from '@core/browser-page';
 
+import { DisplayErrors } from './display-errors';
 import {
   DisplayClient,
   DisplayCode,
@@ -38,6 +39,7 @@ const LOST_AFTER = 120 * MINUTE;
 export class DisplayLoop {
   private readonly client = inject(DisplayClient);
   private readonly page = inject(BrowserPage);
+  private readonly errors = inject(DisplayErrors);
 
   readonly content = signal<DisplayContent | null>(null);
   readonly code = signal<DisplayCode | null>(null);
@@ -106,7 +108,7 @@ export class DisplayLoop {
     this.state.set('linked');
     this.code.set(null);
     if (reading.kind === 'content') this.content.set(reading.content);
-    this.followRelease();
+    this.renew();
     return reading.nextIn;
   }
 
@@ -131,12 +133,16 @@ export class DisplayLoop {
   }
 
   /**
-   * A new version of Gadia is loaded between two lessons, or after two hours when the display
-   * never knows of a break. Never during an alert.
+   * Called after an answer: the server is there. A new version of Gadia is loaded between two
+   * lessons, or after two hours when the display never knows of a break. After an error, the
+   * page does not wait for them. Never during an alert: it has to stay on the screen.
    */
-  private followRelease() {
+  private renew() {
     const content = this.content();
     if (!content) return;
+    const isBusy = content.alert !== null || content.messages.urgent !== null;
+    if (isBusy) return;
+    if (this.errors.needsReload()) return this.page.reload();
     const at = performance.now();
     this.release ??= { name: content.release, since: at };
     if (this.release.name === content.release) {
@@ -145,7 +151,6 @@ export class DisplayLoop {
     }
     const isCalm = content.moment !== null || content.isOff;
     const isLate = at - this.release.since > LONGEST_VERSION;
-    const isBusy = content.alert !== null || content.messages.urgent !== null;
-    if (!isBusy && (isCalm || isLate)) this.page.reload();
+    if (isCalm || isLate) this.page.reload();
   }
 }

@@ -36,6 +36,7 @@ import { describeFailure } from '@core/error-messages';
 import { UnsavedWork } from '@core/unsaved-work';
 import { injectChange } from '@shared/change';
 import { PageLayout } from '@shared/page-layout';
+import { listed } from '@shared/texts';
 
 import { AlertModel } from './alert-texts';
 
@@ -113,10 +114,14 @@ export class AlertSettings {
     () => (this.draft()?.heading.trim().length ?? 0) > ALERT_READABLE_LENGTH,
   );
 
-  /** One display alone can be in the staff room. More of them are surely in public places. */
-  protected readonly isPublic = computed(() => {
-    const draft = this.draft();
-    return draft?.kind === 'intrusion' && draft.displayIds.length > 1;
+  /** Gadia does not know which display is in the staff room: the names let the person check */
+  protected readonly chosenNames = computed(() => {
+    const ids = this.draft()?.displayIds ?? [];
+    return listed(
+      this.options()
+        .filter(({ value }) => ids.includes(value))
+        .map(({ label }) => label),
+    );
   });
   protected readonly missing = computed(() => {
     const draft = this.draft();

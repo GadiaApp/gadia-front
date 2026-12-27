@@ -29,7 +29,13 @@ import { HEADER_LENGTH } from '@features/display/shown-pages';
 import { injectChange } from '@shared/change';
 import { formatToday, today } from '@shared/dates';
 
-import { describeReach, Message, readTime, Target } from './display-names';
+import {
+  describeOff,
+  describeReach,
+  Message,
+  readTime,
+  Target,
+} from './display-names';
 import { samplePage, surroundingsOf } from './samples';
 
 type Place = Message['place'];
@@ -139,7 +145,7 @@ const MOST = 280;
         @if (place() === 'urgent') {
           <ae-banner tone="warning" heading="Ce n’est pas une alarme.">
             Un écran éteint ou sans réseau ne le montrera pas. En cas de danger,
-            suivez les consignes de sécurité de l’établissement.
+            suivez les consignes de sécurité de l’établissement. {{ off() }}
           </ae-banner>
         } @else {
           <div class="flex flex-wrap gap-3">
@@ -289,6 +295,7 @@ export class MessageForm {
       ({ id }) => this.isForAll() || this.displayIds().includes(id),
     ),
   );
+  protected readonly off = computed(() => describeOff(this.chosen()));
   protected readonly reach = computed(() => describeReach(this.chosen()));
   protected readonly isLong = computed(
     () =>
