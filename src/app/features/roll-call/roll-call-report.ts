@@ -63,6 +63,10 @@ const KINDS: Record<Noted['state'], AttendanceKind> = {
       <ae-banner tone="info" heading="Appel enregistré sur cet appareil">
         Il partira tout seul au retour du réseau. Rouvrez Gadia si vous le
         fermez entre-temps.
+        @if (isCorrection()) {
+          Votre correction doit partir aujourd’hui : demain, seule la vie
+          scolaire pourra changer cet appel.
+        }
         <button aeActions aeButton size="sm" (click)="asked.emit()">
           Envoyer maintenant
         </button>
@@ -115,6 +119,9 @@ export class RollCallReport {
 
   readonly content = input.required<RollCall>();
   readonly isWaiting = input(false);
+
+  /** The server already has the roll call: only its correction waits */
+  readonly isCorrection = input(false);
   readonly corrected = output<void>();
 
   /** Try to send the list again */

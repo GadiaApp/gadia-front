@@ -38,6 +38,13 @@ import {
   summarize,
 } from './roll-call-list';
 
+/** The lesson still opens: its author can look at the list and send it again */
+const CORRECTABLE = new Set([
+  'E_ATTENDANCE_INVALID',
+  'E_SENDING_KNOWN',
+  'VALIDATION_ERROR',
+]);
+
 const describeRefusal = (code: string) =>
   describeFailure(new ApiFailure('refused', code));
 
@@ -78,7 +85,7 @@ const describeRefusal = (code: string) =>
           }}"
         >
           {{ one.reason }}
-          @if (one.lesson.content) {
+          @if (one.lesson.content && one.canCorrect) {
             Vos notes sont gardées :
             <a class="ae-link" [routerLink]="['/appel', one.lesson.id]"
               >rouvrez l’appel</a
@@ -206,7 +213,13 @@ export class RollCallsOfDay {
   protected readonly refused = computed(() =>
     this.kept().flatMap((lesson) =>
       lesson.refusal
-        ? [{ lesson, reason: describeRefusal(lesson.refusal) }]
+        ? [
+            {
+              lesson,
+              reason: describeRefusal(lesson.refusal),
+              canCorrect: CORRECTABLE.has(lesson.refusal),
+            },
+          ]
         : [],
     ),
   );

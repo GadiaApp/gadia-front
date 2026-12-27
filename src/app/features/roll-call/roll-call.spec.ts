@@ -118,6 +118,10 @@ describe('Roll call page', () => {
         fixture.nativeElement as HTMLElement
       ).querySelectorAll<HTMLLabelElement>('ae-roll-call-row label'),
     ].find((label) => label.textContent?.includes(name))!;
+  const buttonNamed = (name: string) =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find(
+      (one) => one.textContent?.includes(name),
+    )!;
   const isChosen = (name: string) =>
     choice(name)?.querySelector('input')?.checked ??
     (choice(name)?.control as HTMLInputElement | null)?.checked ??
@@ -169,6 +173,67 @@ describe('Roll call page', () => {
     expect(isChosen('Absent')).toBeTrue();
   });
 
+  it('tells who sends a list that cannot be kept', async () => {
+    await open();
+    spyOn(IDBObjectStore.prototype, 'put').and.throwError('Full');
+    buttonNamed('Terminer').click();
+    const { request } = await nextReading();
+    expect(request.method).toBe('PUT');
+    expect(request.body.login).toBe(LOGIN);
+  });
+
+  it('gives way to a note that comes during a correction', async () => {
+    const present = {
+      pupilId: 'lea',
+      state: 'present' as const,
+      lateMinutes: null,
+      exit: null,
+      seen: 0,
+    };
+    await kept.change(LOGIN, 'lesson', () => ({
+      login: LOGIN,
+      id: 'lesson',
+      day: TODAY,
+      title: '2de B, Maths',
+      author: { id: LOGIN, firstName: 'Ada', lastName: 'Martin' },
+      content: contentOf(),
+      draft: [],
+      isCorrecting: false,
+      waiting: [
+        {
+          body: {
+            id: 'first',
+            deviceTime: new Date().toISOString(),
+            pupils: [present],
+          },
+          isTried: true,
+        },
+      ],
+      refusal: null,
+    }));
+    fixture = TestBed.createComponent(RollCallPage);
+    fixture.componentRef.setInput('id', 'lesson');
+    const sending = await nextReading();
+    expect(sending.request.method).toBe('PUT');
+    await until(() => !!buttonNamed('Corriger'));
+    buttonNamed('Corriger').click();
+    await until(() => !!choice('Absent'));
+    choice('Absent').click();
+    await draftIsKept(1);
+    sending.flush({ success: true, data: { kept: ['lea'], ignored: [] } });
+    const { rollCall: _none, ...noted } = contentOf(LATE);
+    const rollCall = {
+      isFinished: true,
+      finishedAt: new Date().toISOString(),
+      finishedBy: null,
+      updatedAt: new Date().toISOString(),
+    };
+    await answer({ ...noted, rollCall } as RollCall);
+    await until(() => isChosen('Retard'));
+    await draftIsKept(0);
+    expect(buttonNamed('Enregistrer').disabled).toBeTrue();
+  });
+
   it('closes the list of yesterday', async () => {
     await open();
     choice('Absent').click();
@@ -186,11 +251,8 @@ describe('Roll call page', () => {
 
   it('sends nothing for a list of yesterday', async () => {
     await open();
-    const button = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll('button'),
-    ].find((one) => one.textContent?.includes('Terminer'))!;
     jasmine.clock().install().mockDate(TOMORROW);
-    button.click();
+    buttonNamed('Terminer').click();
     jasmine.clock().uninstall();
     const { request } = await nextReading();
     expect(request.method).toBe('GET');

@@ -45,6 +45,7 @@
       <gadia-roll-call-report
         [content]="content"
         [isWaiting]="isWaiting()"
+        [isCorrection]="isCorrectionWaiting()"
         (asked)="sendNow()"
         (corrected)="isCorrecting.set(true)"
       />

@@ -65,6 +65,8 @@ import {
   groupsOf,
   hintOf,
   lateNow,
+  neverSeen,
+  notesIn,
   noteDown,
   openAt,
   notedOf,
@@ -184,6 +186,8 @@ export class RollCallPage {
   /** The list waits on this device */
   protected readonly isWaiting = signal(false);
 
+  protected readonly isCorrectionWaiting = signal(false);
+
   /** The server did not answer: the list is the one kept today on this device */
   protected readonly isFromDevice = signal(false);
 
@@ -216,9 +220,14 @@ export class RollCallPage {
       const content = untracked(this.shown);
       if (content) void this.keepDraft(content, draft, isCorrecting);
     });
-    this.sync.received.pipe(takeUntilDestroyed()).subscribe(({ lesson }) => {
-      if (lesson.id === this.id() && !this.isBusy()) this.load();
-    });
+    this.sync.received
+      .pipe(takeUntilDestroyed())
+      .subscribe(({ lesson, outcome }) => {
+        if (lesson.id !== this.id()) return;
+        if (!this.isBusy()) this.load();
+        else if (outcome?.kept.length && !this.change.sending())
+          void this.giveWay(outcome.kept);
+      });
     const comeBack = () => {
       if (document.visibilityState !== 'visible') return;
       if (this.isOfAnotherDay()) this.readAgain();
@@ -246,6 +255,33 @@ export class RollCallPage {
       !!this.toCheck() ||
       this.change.sending()
     );
+  }
+
+  /**
+   * Somebody else had noted these pupils: what is being corrected here was based on a note that
+   * the server never wrote. It is forgotten at once, then the real one is read.
+   */
+  private async giveWay(kept: string[]) {
+    const content = this.shown();
+    if (!content) return;
+    const { id } = content.lesson;
+    this.shown.set(neverSeen(content, kept));
+    this.draft.update(
+      (draft) => new Map([...draft].filter(([one]) => !kept.includes(one))),
+    );
+    if (kept.includes(this.opened()?.id ?? '')) this.opened.set(null);
+    const lesson = await this.kept.lesson(this.login(), id);
+    if (lesson?.waiting.length) return;
+    const call = this.api.call('roll_calls.show', { params: { id } });
+    const fresh = await firstValueFrom(call).catch(() => null);
+    if (!fresh) return;
+    await this.sync.keep(fresh);
+    const before = this.shown();
+    if (before?.lesson.id !== id || this.change.sending()) return;
+    const draft = notesIn(before, this.draft());
+    this.shown.set(fresh);
+    this.draft.set(this.takeBack(fresh, { draft }));
+    this.isWaiting.set(false);
   }
 
   protected load() {
@@ -311,12 +347,16 @@ export class RollCallPage {
     }
     this.readOn = now.day;
     this.isWaiting.set(isWaiting);
+    this.isCorrectionWaiting.set(!!lesson?.content?.rollCall?.isFinished);
     this.isFromDevice.set(isFromDevice);
     this.shown.set(isWaiting || isFromDevice ? openAt(content, now) : content);
   }
 
   /** Only what still stands on the note that the person had seen */
-  private takeBack(content: RollCall, { draft }: KeptLesson): Draft {
+  private takeBack(
+    content: RollCall,
+    { draft }: Pick<KeptLesson, 'draft'>,
+  ): Draft {
     const notes = new Map(draft.map((note) => [note.pupilId, note]));
     const mine = content.pupils.filter(({ id }) => notes.has(id));
     const isStanding = (pupil: Pupil) =>
@@ -333,20 +373,14 @@ export class RollCallPage {
   }
 
   private async keepDraft(
-    { lesson: { id }, pupils }: RollCall,
+    content: RollCall,
     chosen: Draft,
     isCorrecting: boolean,
   ) {
-    const draft = pupils
-      .filter((pupil) => chosen.has(pupil.id))
-      .map((pupil) => ({
-        pupilId: pupil.id,
-        noted: chosen.get(pupil.id)!,
-        seen: versionOf(pupil),
-      }));
+    const draft = notesIn(content, chosen);
     await this.kept.change(
       this.login(),
-      id,
+      content.lesson.id,
       (lesson) => lesson && { ...lesson, draft, isCorrecting },
     );
   }
@@ -469,7 +503,10 @@ export class RollCallPage {
     }
     this.canKeep.set(false);
     const outcome = await firstValueFrom(
-      this.api.call('roll_calls.finish', { params: { id: this.id() }, body }),
+      this.api.call('roll_calls.finish', {
+        params: { id: content.lesson.id },
+        body: { ...body, login: this.login() },
+      }),
     );
     const text = describeOutcome(outcome, content.pupils);
     if (text) this.toaster.show(text, { tone: 'warning' });

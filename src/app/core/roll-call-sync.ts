@@ -72,6 +72,9 @@ export class RollCallSync {
   private running: Promise<void> | null = null;
   private isAskedAgain = false;
 
+  /** Sendings that have their answer, for a device that can no longer forget them */
+  private readonly answered = new Set<string>();
+
   /** Last day when the older lists were removed */
   private cleanedOn = '';
 
@@ -128,10 +131,11 @@ export class RollCallSync {
 
   /** An application can stay open for days */
   private async comeBack() {
+    if (this.session.account() && this.cleanedOn !== today())
+      await this.clean();
     await this.retry();
-    if (this.session.isOffline() || !this.session.account()) return;
-    if (this.cleanedOn !== today()) await this.clean();
-    await this.prepare();
+    if (this.session.account() && !this.session.isOffline())
+      await this.prepare();
   }
 
   private async clean() {
@@ -164,7 +168,7 @@ export class RollCallSync {
       await this.kept.change(login, id, (one) => (lesson = markTried(one)));
       const taken = lesson as KeptLesson | null;
       const next = taken?.waiting[0];
-      if (!taken || !next) return true;
+      if (!taken || !next || this.answered.has(next.body.id)) return true;
       try {
         const outcome = await firstValueFrom(
           this.api.call('roll_calls.finish', {
@@ -172,6 +176,7 @@ export class RollCallSync {
             body: { ...next.body, login },
           }),
         );
+        this.answered.add(next.body.id);
         await this.kept.change(login, id, (one) =>
           remove(one, next.body.id, outcome),
         );
@@ -181,8 +186,10 @@ export class RollCallSync {
         const { code } = failure;
         if (code === 'E_OTHER_PERSON') void this.session.reconnect();
         if (!FINAL.has(code)) return !stopsAll(failure);
-        await this.kept.change(login, id, (one) => refuse(one, code));
-        this.tell({ lesson: taken, outcome: null, refusal: code });
+        this.answered.add(next.body.id);
+        const refusal = reasonOf(code, taken);
+        await this.kept.change(login, id, (one) => refuse(one, refusal));
+        this.tell({ lesson: taken, outcome: null, refusal });
       }
     }
     return false;
@@ -221,7 +228,9 @@ export class RollCallSync {
   private async count() {
     const login = this.session.account()?.login;
     const lessons = login ? await this.kept.lessonsOf(login) : [];
-    this.waiting.set(lessons.filter(({ waiting }) => waiting.length).length);
+    const isWaiting = ({ waiting: [first] }: KeptLesson) =>
+      !!first && !this.answered.has(first.body.id);
+    this.waiting.set(lessons.filter(isWaiting).length);
   }
 
   /** Reads the lessons of the day before they are needed, at most once an hour */
@@ -276,6 +285,12 @@ export class RollCallSync {
   }
 }
 
+/** After seven days, the server no longer finds the lesson for its teacher */
+const reasonOf = (code: string, { day }: KeptLesson) =>
+  code === 'E_LESSON_NOT_FOUND' && day < today()
+    ? 'E_ROLL_CALL_TOO_LATE'
+    : code;
+
 const titleOf = ({ lesson: { groups, subject } }: RollCall) =>
   [...groups.map(({ name }) => name), subject.name].join(', ');
 
@@ -307,6 +322,7 @@ const remove = (
           receiveHere(before, body, lesson.author, [...kept, ...ignored]),
         lesson.content,
       ),
+    draft: lesson.draft.filter(({ pupilId }) => !kept.includes(pupilId)),
     waiting: lesson.waiting
       .filter(({ body }) => body.id !== sent)
       .map((one) => ({ ...one, body: forgetSeen(one.body, kept) })),

@@ -64,8 +64,11 @@ export interface KeptLesson {
   refusal: string | null;
 }
 
-/** How long the list of somebody else stays: as long as the server would take it */
-const KEPT_FOR_DAYS = 7;
+/**
+ * How long the list of somebody else stays. The server takes it for seven days: later, its
+ * author still learns that it did not arrive.
+ */
+const KEPT_FOR_DAYS = 30;
 const DAY_MS = 86_400_000;
 const NAME = 'gadia-roll-calls';
 const OWNER_KEY = 'gadia-roll-calls-of';

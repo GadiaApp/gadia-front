@@ -9,7 +9,9 @@ import {
   Pupil,
   PupilEntry,
   RollCall,
+  versionOf,
 } from '@core/roll-call-content';
+import { KeptNote } from '@core/kept-roll-calls';
 import { formatShortDay } from '@shared/dates';
 import { nameOf } from '@shared/person-name';
 import { counted, listed, ofName } from '@shared/texts';
@@ -45,6 +47,26 @@ export const statusOf = ({ state }: Noted): AttendanceStatus => STATUSES[state];
 
 export const notedOf = (pupil: Pupil, draft: Draft): Noted =>
   draft.get(pupil.id) ?? knownOf(pupil);
+
+/** What was chosen here, with the version of the note that it is based on */
+export const notesIn = ({ pupils }: RollCall, draft: Draft): KeptNote[] =>
+  pupils
+    .filter(({ id }) => draft.has(id))
+    .map((pupil) => ({
+      pupilId: pupil.id,
+      noted: draft.get(pupil.id)!,
+      seen: versionOf(pupil),
+    }));
+
+/** The server never replaces a note from a version that cannot exist */
+export const neverSeen = (content: RollCall, ids: string[]): RollCall => ({
+  ...content,
+  pupils: content.pupils.map((pupil) =>
+    pupil.attendance && ids.includes(pupil.id)
+      ? { ...pupil, attendance: { ...pupil.attendance, version: 0 } }
+      : pupil,
+  ),
+});
 
 /** Coming back to what the server knows leaves nothing to save */
 export function noteDown(draft: Draft, pupil: Pupil, noted: Noted): Draft {

@@ -143,10 +143,10 @@ describe('Roll calls on the device', () => {
       const waiting = [sendingOf('one')];
       await put(lessonOf('mine', { day: dayAt(-30), waiting }));
       await put(
-        lessonOf('waits', { login: 'bo.petit', day: dayAt(-7), waiting }),
+        lessonOf('waits', { login: 'bo.petit', day: dayAt(-30), waiting }),
       );
       await put(
-        lessonOf('lost', { login: 'bo.petit', day: dayAt(-8), waiting }),
+        lessonOf('lost', { login: 'bo.petit', day: dayAt(-31), waiting }),
       );
       await kept.clean(ACCOUNT.login, TODAY);
       expect((await kept.lessonsOf(ACCOUNT.login)).length).toBe(1);
@@ -310,6 +310,26 @@ describe('Roll calls on the device', () => {
   });
 
   describe('sending', () => {
+    it('asks only once when the device can no longer write', async () => {
+      await put(lessonOf('lesson', { waiting: [sendingOf('first')] }));
+      spyOn(IDBObjectStore.prototype, 'put').and.throwError('Full');
+      const { sync, received } = await signIn();
+      await accept(urlOf('lesson'), { kept: [], ignored: [] });
+      await until(() => received.length === 1);
+      await sync.flush();
+      http.expectNone(urlOf('lesson'));
+      expect(sync.waiting()).toBe(0);
+    });
+
+    it('says that a list comes too late', async () => {
+      const waiting = [sendingOf('first')];
+      await put(lessonOf('lesson', { day: dayAt(-9), waiting }));
+      const { sync, received } = await signIn();
+      await refuse(urlOf('lesson'), 404, 'E_LESSON_NOT_FOUND');
+      await sync.flush();
+      expect(received[0].refusal).toBe('E_ROLL_CALL_TOO_LATE');
+    });
+
     it('tells who made the list', async () => {
       await put(lessonOf('lesson', { waiting: [sendingOf('first')] }));
       const { sync } = await signIn();
