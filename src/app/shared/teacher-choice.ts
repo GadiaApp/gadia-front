@@ -6,13 +6,18 @@ import {
   model,
   signal,
 } from '@angular/core';
-import { AeAvatar, AeButton, AeIconButton } from '@gadia/aether-ui';
+import {
+  AeButton,
+  AePick,
+  AePickBox,
+  AePicks,
+  injectFocus,
+} from '@gadia/aether-ui';
 import { map } from 'rxjs';
 
 import { ApiClient } from '@core/api-client';
 
 import { describeFound, FoundTeacher } from './course-texts';
-import { injectFocus } from './focus';
 import { NameSearch } from './name-search';
 import { nameOf } from './person-name';
 
@@ -25,33 +30,23 @@ export type ChosenTeacher = Pick<FoundTeacher, 'id' | 'firstName' | 'lastName'>;
  */
 @Component({
   selector: 'gadia-teacher-choice',
-  imports: [AeAvatar, AeButton, AeIconButton, NameSearch],
+  imports: [AeButton, AePick, AePickBox, AePicks, NameSearch],
   template: `
     <h3 class="ae-subheading">{{ heading() }}</h3>
     @if (help()) {
       <p class="ae-small ae-muted">{{ help() }}</p>
     }
     @if (chosen().length) {
-      <ul class="gadia-picks" [attr.aria-label]="heading()">
+      <ul aePicks [attr.aria-label]="heading()">
         @for (person of chosen(); track person.id) {
-          <li>
-            <ae-avatar decorative [name]="nameOf(person)" />
-            <strong class="ae-ui min-w-0 flex-1">{{ nameOf(person) }}</strong>
-            <button
-              aeIconButton
-              type="button"
-              icon="x"
-              [label]="'Retirer ' + nameOf(person)"
-              (click)="remove(person.id)"
-            ></button>
-          </li>
+          <li aePick [name]="nameOf(person)" (removed)="remove(person.id)"></li>
         }
       </ul>
     } @else {
       <p class="ae-ui ae-muted">{{ empty() }}</p>
     }
     @if (isSearching()) {
-      <div class="gadia-member gadia-member--search">
+      <div aePickBox active>
         <gadia-name-search
           [label]="action()"
           [ask]="find"
@@ -116,7 +111,7 @@ export class TeacherChoice {
 
   protected open() {
     this.isSearching.set(true);
-    this.focus('.gadia-member--search');
+    this.focus('[aePickBox]');
   }
 
   protected close() {

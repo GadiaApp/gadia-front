@@ -17,9 +17,12 @@ import {
   AeEmptyState,
   AeIcon,
   AeInput,
+  AeLine,
+  AeLines,
   AeSearchField,
   AeSkeletonRows,
   AeToaster,
+  isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
 import { forkJoin, Subscription } from 'rxjs';
@@ -29,7 +32,6 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { PageLayout } from '@shared/page-layout';
 import { counted, plain } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 
 import { nameTypes, Room, RoomPlan } from './room-list';
 import { RoomPanel } from './room-panel';
@@ -58,6 +60,8 @@ const COLUMNS: TableColumn[] = [
     AeEmptyState,
     AeIcon,
     AeInput,
+    AeLine,
+    AeLines,
     AeSearchField,
     AeSkeletonRows,
     NgTemplateOutlet,

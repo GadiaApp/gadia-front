@@ -18,6 +18,7 @@ import {
   AePageSection,
   AeSkeletonRows,
   AeToaster,
+  injectFocus,
 } from '@gadia/aether-ui';
 import { Observable } from 'rxjs';
 
@@ -25,7 +26,6 @@ import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Session } from '@core/session';
 import { formatMoment } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 
 import { describeDevice } from './device-name';
 

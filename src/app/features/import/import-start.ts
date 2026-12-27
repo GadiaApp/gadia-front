@@ -15,6 +15,7 @@ import {
   AeBadge,
   AeBanner,
   AeButton,
+  AeChoiceCard,
   AeIcon,
   AeSkeletonRows,
 } from '@gadia/aether-ui';
@@ -47,6 +48,7 @@ type ListedImport = Response<'imports.index'>[number];
     AeBadge,
     AeBanner,
     AeButton,
+    AeChoiceCard,
     AeIcon,
     AeSkeletonRows,
     ImportFrame,

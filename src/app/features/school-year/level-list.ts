@@ -15,14 +15,14 @@ import {
   AeInlineQuestion,
   AeInput,
   AeSortableList,
+  injectFocus,
+  isWideScreen,
   SortableItem,
 } from '@gadia/aether-ui';
 
 import { ApiClient } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
-import { injectFocus } from '@shared/focus';
-import { isWideScreen } from '@shared/wide-screen';
 
 import { Level } from './calendar';
 
@@ -134,7 +134,7 @@ const NEW = 'new';
     }
     @if (renamingId() === added) {
       <form
-        class="ae-card gadia-tight-card"
+        class="ae-card ae-card--tight"
         novalidate
         (submit)="$event.preventDefault(); save(null)"
       >

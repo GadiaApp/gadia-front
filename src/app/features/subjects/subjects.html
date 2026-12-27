@@ -53,8 +53,7 @@
       </div>
     } @else {
       @if (gaps().length) {
-        <section class="gadia-gaps" aria-label="Ce qui manque">
-          <strong class="ae-ui">À compléter</strong>
+        <ae-gaps heading="À compléter" label="Ce qui manque">
           @for (row of gaps(); track row.id) {
             <button
               aeButton
@@ -65,7 +64,7 @@
               {{ row.name }} : aucun professeur
             </button>
           }
-        </section>
+        </ae-gaps>
       }
       <search class="flex flex-wrap gap-2.5">
         <ae-search-field
@@ -82,7 +81,7 @@
         <select
           #stateField
           aeInput
-          class="gadia-filter"
+          filter
           aria-label="État"
           (change)="state.set(stateField.value)"
         >
@@ -110,12 +109,8 @@
       } @else if (isWide()) {
         <ae-data-table label="Matières" [columns]="columns()" [rows]="shown()">
           <ng-template aeCell="name" let-row>
-            <span
-              [class]="
-                'flex items-center gap-2.5 subject-' + row.subject.colour
-              "
-            >
-              <span class="gadia-subject-chip" aria-hidden="true"></span>
+            <span class="flex items-center gap-2.5">
+              <ae-subject-mark shape="block" [color]="row.subject.colour" />
               <strong>{{ row.name }}</strong>
             </span>
           </ng-template>
@@ -124,7 +119,7 @@
           }}</ng-template>
           <ng-template aeCell="teachers" let-row>
             @if (row.isAlone) {
-              <span class="gadia-warning"><ae-icon name="warning" />Aucun</span>
+              <ae-warning>Aucun</ae-warning>
             } @else {
               {{ shorten(row.teachers) }}
             }
@@ -149,14 +144,11 @@
           </ng-template>
         </ae-data-table>
       } @else {
-        <ul class="ae-card ae-card--flush gap-0" aria-label="Matières">
+        <ul aeLines aria-label="Matières">
           @for (row of shown(); track row.id) {
-            <li class="border-b border-border last:border-b-0">
-              <button
-                [class]="'gadia-room subject-' + row.subject.colour"
-                (click)="editing.set({ subject: row.subject })"
-              >
-                <span class="gadia-subject-chip" aria-hidden="true"></span>
+            <li>
+              <button aeLine (click)="editing.set({ subject: row.subject })">
+                <ae-subject-mark shape="block" [color]="row.subject.colour" />
                 <span class="flex min-w-0 flex-1 flex-col">
                   <span class="ae-body ae-strong">{{ row.name }}</span>
                   <span class="ae-small ae-muted">{{
@@ -166,9 +158,8 @@
                       : "")
                   }}</span>
                   @if (row.isAlone) {
-                    <span class="gadia-warning ae-small"
-                      ><ae-icon name="warning" size="sm" />Aucun
-                      professeur</span
+                    <ae-warning class="ae-small" iconSize="sm"
+                      >Aucun professeur</ae-warning
                     >
                   } @else if (row.teachers.length) {
                     <span class="ae-small ae-muted">{{

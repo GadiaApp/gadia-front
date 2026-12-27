@@ -13,6 +13,7 @@ import {
   AeCheckbox,
   AeField,
   AeInput,
+  injectFocus,
 } from '@gadia/aether-ui';
 
 import { Action } from '@core/abilities';
@@ -22,7 +23,6 @@ import { Proof } from '@core/proof';
 import { Session } from '@core/session';
 import { ACTION_NAMES } from '@shared/actions';
 import { today, yearAfter } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 import { FoundName, NameSearch } from '@shared/name-search';
 import { listedName } from '@shared/person-name';
 

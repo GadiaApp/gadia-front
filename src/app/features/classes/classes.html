@@ -44,8 +44,7 @@
   }
   @if (overview(); as list) {
     @if (gaps().pupils.length || gaps().courses.length) {
-      <section class="gadia-gaps" aria-label="Ce qui manque">
-        <span class="ae-ui ae-strong">À compléter</span>
+      <ae-gaps heading="À compléter" label="Ce qui manque">
         @if (gaps().pupils.length; as total) {
           <button
             aeButton
@@ -80,7 +79,7 @@
             Revenir aux classes
           </button>
         }
-      </section>
+      </ae-gaps>
     }
     @if (shownGap() === "pupils") {
       <section class="flex flex-col gap-2">
@@ -129,13 +128,10 @@
             >
           </ae-data-table>
         } @else {
-          <ul
-            class="ae-card ae-card--flush gadia-lines"
-            aria-label="Élèves sans classe"
-          >
+          <ul aeLines aria-label="Élèves sans classe">
             @for (pupil of waiting.shown(); track pupil.id) {
-              <li class="gadia-line">
-                <span class="gadia-line__text">
+              <li aeLine>
+                <span aeLineText>
                   <strong>{{ listedName(pupil) }}</strong>
                   @if (pupil.birthDate; as day) {
                     <span class="ae-small ae-muted"
@@ -178,7 +174,7 @@
             <ng-template aeCell="groups" let-course>
               <span class="flex flex-wrap gap-x-3">
                 @for (group of course.groups; track group.id) {
-                  <a class="gadia-name" [routerLink]="['/classes', group.id]">{{
+                  <a aeLink asTitle [routerLink]="['/classes', group.id]">{{
                     group.name
                   }}</a>
                 }
@@ -195,21 +191,16 @@
             /></ng-template>
           </ae-data-table>
         } @else {
-          <ul
-            class="ae-card ae-card--flush gadia-lines"
-            aria-label="Enseignements sans professeur"
-          >
+          <ul aeLines aria-label="Enseignements sans professeur">
             @for (course of gaps().courses; track course.id) {
-              <li class="gadia-line">
-                <span class="gadia-line__text">
+              <li aeLine>
+                <span aeLineText>
                   <strong>{{ course.subject.name }}</strong>
                   <span class="ae-small ae-muted flex flex-wrap gap-x-3">
                     @for (group of course.groups; track group.id) {
-                      <a
-                        class="gadia-name"
-                        [routerLink]="['/classes', group.id]"
-                        >{{ group.name }}</a
-                      >
+                      <a aeLink asTitle [routerLink]="['/classes', group.id]">{{
+                        group.name
+                      }}</a>
                     }
                     {{ formatHours(course.weeklyMinutes) }}
                   </span>
@@ -240,7 +231,7 @@
         <select
           #levelField
           aeInput
-          class="gadia-filter gadia-filter--whole"
+          filter="whole"
           aria-label="Niveau"
           (change)="filter('niveau', levelField.value)"
         >
@@ -254,7 +245,7 @@
         <select
           #kindField
           aeInput
-          class="gadia-filter gadia-filter--whole"
+          filter="whole"
           aria-label="Type"
           (change)="filter('type', kindField.value)"
         >
@@ -282,7 +273,7 @@
               [rows]="section.groups"
             >
               <ng-template aeCell="name" let-group>
-                <a class="gadia-name" [routerLink]="['/classes', group.id]">{{
+                <a aeLink asTitle [routerLink]="['/classes', group.id]">{{
                   group.name
                 }}</a>
               </ng-template>
@@ -293,22 +284,17 @@
               <ng-template aeCell="missing" let-group>
                 @if (year()?.state !== "over") {
                   @for (text of describeMissing(group); track text) {
-                    <span class="gadia-warning"
-                      ><ae-icon name="warning" />{{ text }}</span
-                    >
+                    <ae-warning>{{ text }}</ae-warning>
                   }
                 }
               </ng-template>
             </ae-data-table>
           } @else {
-            <ul
-              class="ae-card ae-card--flush gadia-lines"
-              [attr.aria-label]="section.name"
-            >
+            <ul aeLines [attr.aria-label]="section.name">
               @for (group of section.groups; track group.id) {
                 <li>
-                  <a class="gadia-line" [routerLink]="['/classes', group.id]">
-                    <span class="gadia-line__text">
+                  <a aeLine [routerLink]="['/classes', group.id]">
+                    <span aeLineText>
                       <strong>{{ group.name }}</strong>
                       <span class="ae-small ae-muted">
                         {{ counted(group.pupils, "élève") }}
@@ -318,11 +304,9 @@
                       </span>
                       @if (year()?.state !== "over") {
                         @for (text of describeMissing(group); track text) {
-                          <span class="gadia-warning ae-small"
-                            ><ae-icon name="warning" size="sm" />{{
-                              text
-                            }}</span
-                          >
+                          <ae-warning class="ae-small" iconSize="sm">{{
+                            text
+                          }}</ae-warning>
                         }
                       }
                     </span>

@@ -133,6 +133,12 @@ export class TestApp {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
+  /** The school and the main menu, in the column of a computer */
+  get menu() {
+    const pages = '[aria-label="Navigation principale"]';
+    return this.element.querySelector(pages)!.parentElement!;
+  }
+
   button(name: string) {
     const found = [
       ...this.element.querySelectorAll<HTMLElement>('button, a'),

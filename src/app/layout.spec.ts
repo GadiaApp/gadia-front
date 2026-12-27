@@ -60,7 +60,7 @@ describe('Layout', () => {
   it('shows the initials of a school without a logo', async () => {
     app.school = { ...SCHOOL, logo: null };
     await app.answer(SESSION, PAUL);
-    const mark = app.element.querySelector('.gadia-column .ae-school__mark');
+    const mark = app.menu.querySelector('.ae-school__mark');
     expect(mark?.textContent?.trim()).toBe('JF');
   });
 
@@ -69,10 +69,8 @@ describe('Layout', () => {
       it(`keeps the menu still when the school arrives: ${name}, ${actions}`, async () => {
         app.school = { ...SCHOOL, name, logo: null };
         const height = () => {
-          const column =
-            app.element.querySelector<HTMLElement>('.gadia-column')!;
-          column.style.display = 'block';
-          return column.querySelector('gadia-school-brand')!.clientHeight;
+          app.menu.parentElement!.style.display = 'block';
+          return app.menu.querySelector('gadia-school-brand')!.clientHeight;
         };
         const session = { ...PAUL, actions };
         app.http.expectOne(SESSION).flush({ success: true, data: session });
@@ -80,9 +78,7 @@ describe('Layout', () => {
         const empty = height();
         expect(empty).toBeGreaterThan(0);
         await app.settle();
-        expect(app.element.querySelector('.gadia-column')?.textContent).toMatch(
-          name ?? 'Accueil',
-        );
+        expect(app.menu.textContent).toMatch(name ?? 'Accueil');
         expect(height()).toBe(empty);
       });
 
@@ -103,8 +99,7 @@ describe('Layout', () => {
   });
 
   it('keeps the room of the year until it arrives', async () => {
-    const line = () =>
-      app.element.querySelector('.gadia-menu .ae-school__sub')?.textContent;
+    const line = () => app.menu.querySelector('.ae-school__sub')?.textContent;
     await app.answer(SESSION, {
       ...PAUL,
       roles: ['management'],
@@ -125,8 +120,7 @@ describe('Layout', () => {
 
   it('marks the present page in the menu', async () => {
     await app.answer(SESSION, PAUL);
-    const current = () =>
-      app.element.querySelector('.gadia-column [aria-current=page]');
+    const current = () => app.menu.querySelector('[aria-current=page]');
     expect(current()?.textContent).toContain('Accueil');
     await goTo('/compte');
     expect(current()).toBeNull();
@@ -160,11 +154,10 @@ describe('Layout', () => {
     await app.answer(SESSION, PAUL);
     for (const url of ['/', '/compte']) {
       await goTo(url);
-      for (const bar of ['.gadia-column', '.gadia-topbar']) {
-        const density = app.element
-          .querySelector(bar)!
-          .getAttribute('data-density');
-        expect(density).toBe(isWide ? 'compact' : null);
+      for (const bar of [app.menu, app.element.querySelector('header')!]) {
+        expect(bar.getAttribute('data-density')).toBe(
+          isWide ? 'compact' : null,
+        );
       }
     }
   });
@@ -175,7 +168,7 @@ describe('Layout', () => {
       roles: ['admin'],
       actions: ['family_account.manage', 'log.read', 'school.update'],
     });
-    const groups = app.element.querySelectorAll('.gadia-column ae-nav-group');
+    const groups = app.menu.querySelectorAll('ae-nav-group');
     const texts = [...groups].map((group) =>
       [
         ...group.querySelectorAll('.ae-navgroup__label, .ae-navitem__label'),

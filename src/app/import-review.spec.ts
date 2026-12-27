@@ -286,7 +286,7 @@ describe('Import review', () => {
       label: `Nathan ${index}`,
     }));
     await list('action=absent&page=1', ...absents);
-    const rows = () => app.element.querySelectorAll('.gadia-rows > li').length;
+    const rows = () => app.text().match(/Que faire pour Nathan/g)!.length;
     expect(rows()).toBe(5);
     await app.click('Voir les 12 élèves');
     expect(rows()).toBe(12);
@@ -305,9 +305,7 @@ describe('Import review', () => {
       values: { value: '2ndeH' },
     });
     expect(app.text()).toContain('La classe « 2ndeH » n’existe pas');
-    const details = app.element.querySelector('details')!;
-    details.open = true;
-    await app.settle();
+    await app.click('1 élève à modifier');
     await list('action=change&subject=pupil&page=1', {
       ...ITEM,
       key: 'c',

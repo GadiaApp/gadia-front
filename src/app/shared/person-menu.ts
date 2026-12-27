@@ -6,12 +6,11 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  AeAvatar,
-  AeIcon,
   AeMenu,
   AeMenuItem,
   AeMenuLabel,
   AePanelTrigger,
+  AePersonButton,
   AeToaster,
 } from '@gadia/aether-ui';
 
@@ -25,21 +24,15 @@ import { Session } from '@core/session';
 @Component({
   selector: 'gadia-person-menu',
   imports: [
-    AeAvatar,
-    AeIcon,
     AeMenu,
     AeMenuItem,
     AeMenuLabel,
     AePanelTrigger,
+    AePersonButton,
     RouterLink,
   ],
   template: `
-    <button class="gadia-person" type="button" [aePanelTrigger]="menu">
-      <ae-avatar decorative [name]="name()" />
-      <span class="sr-only">Menu de&ngsp;</span>
-      <span class="sr-only lg:not-sr-only">{{ name() }}</span>
-      <ae-icon class="max-lg:hidden" name="caret-down" size="sm" />
-    </button>
+    <button aePersonButton [name]="name()" [aePanelTrigger]="menu"></button>
     <ae-menu #menu label="Mon menu">
       <div aeMenuLabel>{{ name() }}</div>
       <a aeMenuItem icon="gear" routerLink="/compte">Mon compte</a>

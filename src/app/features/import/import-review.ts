@@ -11,11 +11,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
+  AeAccordion,
   AeActions,
   AeBanner,
   AeButton,
+  AeCounts,
   AeIcon,
   AeInput,
+  Count,
 } from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
@@ -42,9 +45,11 @@ const OUTDATED = ['E_PREVIEW_CHANGED', 'E_DOUBTS_LEFT'];
 @Component({
   selector: 'gadia-import-review',
   imports: [
+    AeAccordion,
     AeActions,
     AeBanner,
     AeButton,
+    AeCounts,
     AeIcon,
     AeInput,
     ReviewAbsents,
@@ -96,22 +101,22 @@ export class ImportReview implements OnInit {
   protected readonly summary = computed(() => {
     const { add, change, absent, choice, error } = this.counts();
     return [
-      { section: 'ajouts', count: add, name: add > 1 ? 'ajouts' : 'ajout' },
+      { href: '#ajouts', count: add, label: add > 1 ? 'ajouts' : 'ajout' },
       {
-        section: 'ajouts',
+        href: '#ajouts',
         count: change,
-        name: change > 1 ? 'changements' : 'changement',
+        label: change > 1 ? 'changements' : 'changement',
       },
       {
-        section: 'absents',
+        href: '#absents',
         count: absent,
-        name: absent > 1 ? 'absents du fichier' : 'absent du fichier',
+        label: absent > 1 ? 'absents du fichier' : 'absent du fichier',
       },
-      { section: 'verifier', count: choice, name: 'à vérifier' },
+      { href: '#verifier', count: choice, label: 'à vérifier' },
       {
-        section: 'erreurs',
+        href: '#erreurs',
         count: error,
-        name: error > 1 ? 'erreurs' : 'erreur',
+        label: error > 1 ? 'erreurs' : 'erreur',
       },
     ];
   });
@@ -181,9 +186,9 @@ export class ImportReview implements OnInit {
     this.answers.open(this.shown().id);
   }
 
-  protected goTo(event: Event, section: string) {
+  protected goTo({ count, event }: { count: Count; event: Event }) {
     event.preventDefault();
-    const found = document.getElementById(section);
+    const found = document.getElementById(count.href!.slice(1));
     found?.scrollIntoView();
     found?.focus({ preventScroll: true });
   }

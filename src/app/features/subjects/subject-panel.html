@@ -77,13 +77,12 @@
         <ae-subject-color-picker [(value)]="colour" />
         <p class="ae-small ae-muted">{{ sharing() }}</p>
       </div>
-      <div [class]="'gadia-subject-preview subject-' + colour()">
-        <strong class="ae-ui">{{ name().trim() || "Nouvelle matière" }}</strong>
-        <span class="ae-small ae-muted"
-          >{{ shortName().trim() || "Nom court" }}. Le nom est toujours écrit à
-          côté de la couleur.</span
-        >
-      </div>
+      <ae-subject-preview
+        [color]="colour()"
+        [heading]="name().trim() || 'Nouvelle matière'"
+        >{{ shortName().trim() || "Nom court" }}. Le nom est toujours écrit à
+        côté de la couleur.</ae-subject-preview
+      >
     }
     @if (canTeach()) {
       <gadia-teacher-choice
@@ -114,30 +113,16 @@
           </button>
         </ae-banner>
       } @else if (question() === "close") {
-        <div
-          class="gadia-close-question"
-          role="group"
-          [attr.aria-label]="'Mettre « ' + one.name + ' » hors service ?'"
-        >
-          <p class="ae-ui ae-strong">
-            Mettre « {{ one.name }} » hors service ?
-          </p>
-          <p class="ae-ui">{{ consequence() }}</p>
-          <div class="flex flex-wrap gap-2">
-            <button aeButton size="sm" (click)="question.set(null)">
-              Garder en service
-            </button>
-            <button
-              aeButton
-              size="sm"
-              variant="primary"
-              [loading]="change.sending()"
-              (click)="setActive(one, false)"
-            >
-              Mettre hors service
-            </button>
-          </div>
-        </div>
+        <ae-inline-question
+          tone="warning"
+          question="Mettre « {{ one.name }} » hors service ?"
+          [detail]="consequence()"
+          action="Mettre hors service"
+          keep="Garder en service"
+          [sending]="change.sending()"
+          (kept)="question.set(null)"
+          (confirmed)="setActive(one, false)"
+        />
       } @else if (question() === "delete") {
         <ae-inline-question
           question="Supprimer « {{ one.name }} » ?"

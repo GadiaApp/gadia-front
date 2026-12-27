@@ -4,7 +4,7 @@ import {
   computed,
   input,
 } from '@angular/core';
-import { AeIcon } from '@gadia/aether-ui';
+import { AeIcon, AeWarning } from '@gadia/aether-ui';
 
 import { Course, describeTeachers, hasNoTeacher } from './course-texts';
 import { Period } from './dates';
@@ -14,13 +14,11 @@ import { Period } from './dates';
  */
 @Component({
   selector: 'gadia-course-teachers',
-  imports: [AeIcon],
+  imports: [AeIcon, AeWarning],
   template: `
     @if (year()) {
       @if (isMissing()) {
-        <span class="gadia-warning"
-          ><ae-icon name="warning" />Sans professeur</span
-        >
+        <ae-warning>Sans professeur</ae-warning>
       }
       @if (team()?.whole; as names) {
         <span class="block">{{ names }}</span>

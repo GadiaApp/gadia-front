@@ -62,18 +62,3 @@ export function describeRole(member: Member, team: Member[], year: SchoolYear) {
       ? 'Titulaire, toute l’année à venir'
       : 'Titulaire, toute l’année';
 }
-
-const time = (day: string) => new Date(`${day}T12:00`).getTime();
-
-/** Where the period of somebody stands in the year, in percent */
-export function placeInYear(
-  { startsOn, endsOn }: Pick<Member, 'startsOn' | 'endsOn'>,
-  year: SchoolYear,
-) {
-  const [first, last] = [time(year.startsOn), time(year.endsOn)];
-  const place = (day: string) =>
-    Math.min(100, Math.max(0, ((time(day) - first) / (last - first)) * 100));
-  const start = place(startsOn || year.startsOn);
-  const width = place(endsOn || year.endsOn) - start;
-  return { start, width: Math.max(1.5, width) };
-}

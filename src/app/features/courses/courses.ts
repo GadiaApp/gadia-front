@@ -18,11 +18,17 @@ import {
   AeCell,
   AeDataTable,
   AeEmptyState,
-  AeIcon,
   AeInput,
+  AeLine,
+  AeLines,
+  AeLineText,
+  AeLink,
   AeSearchField,
   AeSkeletonRows,
+  AeSubjectMark,
   AeToaster,
+  AeWarning,
+  isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
 import { forkJoin, Subscription } from 'rxjs';
@@ -38,7 +44,6 @@ import { ListExport } from '@shared/list-export';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, formatHours, listed, plain } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 import { YearSelect } from '@shared/year-select';
 import { YearStrip } from '@shared/year-strip';
 
@@ -87,10 +92,15 @@ interface TaughtSubject {
     AeCell,
     AeDataTable,
     AeEmptyState,
-    AeIcon,
     AeInput,
+    AeLine,
+    AeLines,
+    AeLineText,
+    AeLink,
     AeSearchField,
     AeSkeletonRows,
+    AeSubjectMark,
+    AeWarning,
     CourseAction,
     CoursePanel,
     CourseTeachers,

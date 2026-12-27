@@ -13,13 +13,13 @@ import {
   AeEmptyState,
   AeSteps,
   AeToaster,
+  isWideScreen,
 } from '@gadia/aether-ui';
 
 import { BrowserPage } from '@core/browser-page';
 import { School } from '@core/school';
 import { SchoolYear, yearName } from '@core/school-years';
 import { PageLayout } from '@shared/page-layout';
-import { isWideScreen } from '@shared/wide-screen';
 
 import { Source, Step } from './import-texts';
 

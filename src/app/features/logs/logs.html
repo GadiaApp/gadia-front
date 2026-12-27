@@ -22,7 +22,7 @@
             #first
             aeInput
             type="date"
-            class="gadia-filter"
+            filter
             [value]="from() ?? ''"
             (change)="filter({ du: first.value })"
           />
@@ -33,7 +33,7 @@
             #last
             aeInput
             type="date"
-            class="gadia-filter"
+            filter
             [value]="until() ?? ''"
             (change)="filter({ au: last.value })"
           />
@@ -43,7 +43,7 @@
         <select
           #kindField
           aeInput
-          class="gadia-filter"
+          filter
           aria-label="Événement"
           (change)="filter({ evenement: kindField.value })"
         >
@@ -58,7 +58,7 @@
         <select
           #actionField
           aeInput
-          class="gadia-filter"
+          filter
           aria-label="Droit utilisé"
           (change)="filter({ droit: actionField.value })"
         >
@@ -103,14 +103,10 @@
           </ng-template>
         </ae-data-table>
       } @else {
-        <ul
-          class="ae-card ae-card--flush gadia-rows"
-          aria-label="Lignes du journal"
-          data-lines
-        >
+        <ul aeLines layout="roomy" aria-label="Lignes du journal" data-lines>
           @for (line of part.lines; track line.id) {
-            <li>
-              <div class="gadia-rows__text">
+            <li aeLine>
+              <div aeLineText>
                 <p>{{ line.sentence }}</p>
                 <p class="ae-ui ae-muted">
                   {{ line.moment }}

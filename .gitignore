@@ -43,3 +43,6 @@ Thumbs.db
 
 # End-to-end tests
 /.e2e
+
+# Worktrees
+/.worktrees
