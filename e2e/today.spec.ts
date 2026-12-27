@@ -58,7 +58,11 @@ test('settles the lessons of a teacher who is away', async ({
         .first(),
     ).toBeVisible();
     await checkScreen(page);
-    await drawer.getByRole('radio').first().check({ force: true });
+    const rows = drawer
+      .locator('label')
+      .filter({ has: page.getByRole('radio') });
+    await rows.first().click();
+    await expect(drawer.getByRole('radio').first()).toBeChecked();
     await drawer.getByRole('button', { name: /^Faire remplacer par/ }).click();
     await expect(drawer).toBeHidden();
     await expect(page.getByText(/: remplacé par/).first()).toBeVisible();
