@@ -251,6 +251,17 @@ export async function setUpSecondStep(page: Page, check = false) {
 /** In pixels: a longer picture is refused by the browsers */
 const LARGEST_PICTURE = 32_767;
 
+/** A page can have another content for a phone: it is ready once it is drawn again */
+async function resize(page: Page, size: { width: number; height: number }) {
+  await page.setViewportSize(size);
+  await page.evaluate(
+    () =>
+      new Promise((drawn) =>
+        setTimeout(() => requestAnimationFrame(drawn), 50),
+      ),
+  );
+}
+
 /**
  * Checks what a machine can check: accessibility in both themes, nothing wider than the
  * smallest phone, except in a table that scrolls by itself, and controls of 44 pixels for a
@@ -286,13 +297,7 @@ export async function checkScreen(page: Page) {
       contentType: 'image/png',
     });
   }
-  await page.setViewportSize({ width: 320, height: 700 });
-  await page.evaluate(
-    () =>
-      new Promise((drawn) =>
-        setTimeout(() => requestAnimationFrame(drawn), 50),
-      ),
-  );
+  await resize(page, { width: 320, height: 700 });
   const wrong = await page.evaluate(() => {
     const nameOf = (one: Element) =>
       `${one.tagName} ${one.textContent?.trim()}`;
@@ -320,7 +325,7 @@ export async function checkScreen(page: Page) {
     };
   });
   expect(wrong).toEqual({ wide: [], small: [] });
-  await page.setViewportSize(size);
+  await resize(page, size);
 }
 
 /**
