@@ -24,4 +24,11 @@ export const ACTION_NAMES: Record<Action, string> = {
   'timetable.build': 'Construire et publier l’emploi du temps',
   'pupil.timetable': 'Voir l’emploi du temps des élèves',
   'structure.manage': 'Gérer l’année, les matières et les salles',
+  'timetable.change': 'Noter les absences et changer les cours d’un jour',
+  'absence.reason': 'Lire le motif d’une absence',
+  'display.manage': 'Relier et composer les écrans d’information',
+  'display.write': 'Écrire les messages des écrans d’information',
+  'alert.start': 'Déclencher une alerte sur les écrans',
+  'alert.end': 'Mettre fin à une alerte',
+  'alert.manage': 'Régler les alertes',
 };

@@ -23,6 +23,7 @@ const room = (id: string, name: string, more: object = {}) => ({
   siteId: 's1',
   capacity: 35,
   isActive: true,
+  isOpenToPupils: false,
   typeIds: ['t1'],
   ...more,
 });
@@ -107,6 +108,7 @@ describe('Rooms', () => {
     app.http.expectNone('/api/rooms/r1');
     app.type('Nom', 'B202');
     app.type('Capacité', '30 places');
+    app.field('Ouverte aux élèves').click();
     await app.settle();
     await app.click('Enregistrer');
     expect(sent('/api/rooms/r1', 'PATCH')).toEqual({
@@ -114,6 +116,7 @@ describe('Rooms', () => {
       siteId: 's1',
       typeIds: ['t1'],
       capacity: 30,
+      isOpenToPupils: true,
     });
   });
 

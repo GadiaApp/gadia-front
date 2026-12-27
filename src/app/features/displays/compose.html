@@ -1,0 +1,402 @@
+<gadia-page-layout wide>
+  <div class="flex flex-col gap-0.5">
+    <a class="ae-small" routerLink="/ecrans">Écrans d’information</a>
+    <h1 class="ae-pagehead__title">{{ display()?.name ?? "Écran" }}</h1>
+    <p class="ae-ui ae-muted">Ce que montre cet écran</p>
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  } @else if (isMissing()) {
+    <div class="ae-card">
+      <ae-empty-state icon="monitor" heading="Cet écran n’est plus relié">
+        Quelqu’un l’a retiré.
+        <a aeActions aeButton routerLink="/ecrans">Voir les écrans</a>
+      </ae-empty-state>
+    </div>
+  }
+  @if (change.problem()) {
+    <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+  }
+  @if (values(); as own) {
+    @if (display()!.kind === "hall") {
+      <section class="flex flex-col gap-3" aria-labelledby="pages">
+        <h2 id="pages" class="ae-heading">Pages de cet écran</h2>
+        <p class="ae-ui ae-muted" role="status">{{ turn() }}</p>
+        <ae-page-strip
+          [pages]="strip()"
+          (pagesChange)="reorder($event)"
+          [(selected)]="selected"
+          (added)="addPage()"
+        />
+      </section>
+    }
+    <div
+      class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+    >
+      <div class="flex min-w-0 flex-col gap-5">
+        @if (page(); as current) {
+          <ae-card heading="Panneaux">
+            <div class="flex flex-col gap-4">
+              <ae-layout-picker
+                [value]="current.layout"
+                (valueChange)="changePage({ layout: $event })"
+              />
+              @for (panel of slots(); track $index) {
+                <div class="flex flex-col gap-3">
+                  <ae-panel-slot
+                    [label]="'Panneau ' + ($index + 1)"
+                    [value]="nameOfPanel(panel.kind)"
+                  >
+                    <button
+                      aeButton
+                      size="sm"
+                      [attr.aria-label]="'Changer le panneau ' + ($index + 1)"
+                      (click)="choosing.set($index)"
+                    >
+                      Changer
+                    </button>
+                  </ae-panel-slot>
+                  <gadia-panel-settings
+                    [panel]="panel"
+                    [rooms]="rooms()"
+                    [sites]="sites()"
+                    (changed)="setPanel($index, $event)"
+                  />
+                  @if (turnsOf($index) > 1) {
+                    <ae-banner
+                      tone="info"
+                      heading="Ces salles ne tiennent pas ensemble."
+                    >
+                      L’écran les montrera en {{ turnsOf($index) }} fois, 10
+                      secondes chacune.
+                      @if (pages().length < 8) {
+                        <button
+                          aeActions
+                          aeButton
+                          size="sm"
+                          (click)="split($index)"
+                        >
+                          Faire deux pages
+                        </button>
+                      }
+                    </ae-banner>
+                  }
+                </div>
+              }
+            </div>
+          </ae-card>
+          @if (pages().length > 1) {
+            <ae-card heading="Affichage de cette page">
+              <div class="flex flex-wrap gap-3">
+                <ae-field class="flex-[1_1_8rem]" label="Durée">
+                  <select
+                    #length
+                    aeInput
+                    (change)="changePage({ seconds: +length.value })"
+                  >
+                    @for (one of seconds; track one) {
+                      <option
+                        [value]="one"
+                        [selected]="one === current.seconds"
+                      >
+                        {{ secondsOf(one) }}
+                      </option>
+                    }
+                  </select>
+                </ae-field>
+                <ae-field class="flex-[1_1_12rem]" label="Quand la montrer">
+                  <select #moment aeInput (change)="chooseMoment(moment.value)">
+                    @for (one of moments; track one.value) {
+                      <option
+                        [value]="one.value"
+                        [selected]="one.value === current.moment"
+                      >
+                        {{ one.label }}
+                      </option>
+                    }
+                  </select>
+                </ae-field>
+                @if (current.moment === "range") {
+                  <ae-field class="flex-[1_1_8rem]" label="De">
+                    <input
+                      #from
+                      aeInput
+                      type="time"
+                      [value]="writeTime(current.fromMinute)"
+                      (input)="changePage({ fromMinute: readTime(from.value) })"
+                    />
+                  </ae-field>
+                  <ae-field class="flex-[1_1_8rem]" label="À">
+                    <input
+                      #until
+                      aeInput
+                      type="time"
+                      [value]="writeTime(current.untilMinute)"
+                      (input)="
+                        changePage({ untilMinute: readTime(until.value) })
+                      "
+                    />
+                  </ae-field>
+                }
+              </div>
+              <p class="ae-small ae-muted mt-3">
+                Une page qui n’a rien à montrer est sautée.
+              </p>
+            </ae-card>
+          }
+        }
+        <ae-card heading="Écran">
+          <div class="flex flex-col gap-4">
+            <ae-field label="Nom">
+              <input
+                #name
+                aeInput
+                maxlength="100"
+                autocomplete="off"
+                [value]="own.name"
+                (input)="set({ name: name.value })"
+              />
+            </ae-field>
+            <ae-field label="Lieu, facultatif">
+              <input
+                #place
+                aeInput
+                maxlength="100"
+                autocomplete="off"
+                [value]="own.place ?? ''"
+                (input)="set({ place: place.value || null })"
+              />
+            </ae-field>
+            @if (display()!.kind === "door") {
+              <ae-field label="Salle">
+                <select #room aeInput (change)="set({ roomId: room.value })">
+                  @for (one of rooms(); track one.id) {
+                    <option [value]="one.id" [selected]="one.id === own.roomId">
+                      {{ one.name }}
+                    </option>
+                  }
+                </select>
+              </ae-field>
+              <ae-checkbox
+                label="Montrer le nom des remplaçants"
+                hint="Tout visiteur le verra."
+                [value]="own.showsTeachers"
+                (valueChange)="set({ showsTeachers: $event })"
+              />
+            }
+            <div class="flex flex-wrap gap-3">
+              <ae-field class="flex-[1_1_9rem]" label="Sens">
+                <select
+                  #sense
+                  aeInput
+                  (change)="
+                    set({
+                      orientation:
+                        sense.value === 'portrait' ? 'portrait' : 'landscape',
+                    })
+                  "
+                >
+                  <option
+                    value="landscape"
+                    [selected]="own.orientation === 'landscape'"
+                  >
+                    Paysage
+                  </option>
+                  <option
+                    value="portrait"
+                    [selected]="own.orientation === 'portrait'"
+                  >
+                    Portrait
+                  </option>
+                </select>
+              </ae-field>
+              <ae-field class="flex-[1_1_9rem]" label="Couleurs">
+                <select
+                  #theme
+                  aeInput
+                  (change)="
+                    set({ theme: theme.value === 'dark' ? 'dark' : 'light' })
+                  "
+                >
+                  <option value="light" [selected]="own.theme === 'light'">
+                    Claires
+                  </option>
+                  <option value="dark" [selected]="own.theme === 'dark'">
+                    Sombres
+                  </option>
+                </select>
+              </ae-field>
+            </div>
+            <div class="flex flex-wrap gap-3">
+              <ae-field
+                class="flex-[1_1_9rem]"
+                label="Allumé à"
+                help="Vide : toujours allumé"
+              >
+                <input
+                  #on
+                  aeInput
+                  type="time"
+                  [value]="writeTime(own.onFromMinute)"
+                  (input)="set({ onFromMinute: readTime(on.value) })"
+                />
+              </ae-field>
+              <ae-field class="flex-[1_1_9rem]" label="Éteint à">
+                <input
+                  #off
+                  aeInput
+                  type="time"
+                  [value]="writeTime(own.onUntilMinute)"
+                  (input)="set({ onUntilMinute: readTime(off.value) })"
+                />
+              </ae-field>
+            </div>
+            <ae-checkbox
+              label="Animations"
+              hint="Éteignez-les si l’image saccade."
+              [value]="!own.isStill"
+              (valueChange)="set({ isStill: !$event })"
+            />
+            @if (isRemoving()) {
+              <ae-inline-question
+                question="Retirer cet écran ?"
+                detail="Il affichera de nouveau un code. Il faudra le relier et le composer pour s’en resservir."
+                action="Retirer l’écran"
+                [sending]="change.sending()"
+                (kept)="isRemoving.set(false)"
+                (confirmed)="remove()"
+              />
+            } @else {
+              <div>
+                <button
+                  aeButton
+                  size="sm"
+                  variant="danger-quiet"
+                  (click)="isRemoving.set(true)"
+                >
+                  Retirer cet écran
+                </button>
+              </div>
+            }
+          </div>
+        </ae-card>
+      </div>
+      <section
+        class="flex min-w-0 flex-col gap-3 lg:sticky lg:top-20"
+        aria-labelledby="preview"
+      >
+        <h2 id="preview" class="ae-heading">Aperçu</h2>
+        @if (preview(); as real) {
+          <ae-display-preview [label]="own.name" [attr.data-theme]="own.theme">
+            @if (door(); as one) {
+              <ae-door-screen
+                still
+                [orientation]="own.orientation"
+                [room]="one.room"
+                [time]="one.time"
+                [date]="one.date"
+                [state]="one.state"
+                [next]="one.next"
+                [rest]="one.rest"
+              />
+            } @else if (shown()) {
+              <gadia-display-page
+                [surroundings]="real"
+                [page]="shown()"
+                [now]="now()"
+              />
+            }
+          </ae-display-preview>
+          <p class="ae-small ae-muted">
+            Avec les vraies informations de maintenant.
+          </p>
+        } @else {
+          <ae-skeleton-rows [rows]="4" />
+        }
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            aeButton
+            variant="primary"
+            [disabled]="!!missing() || !isChanged()"
+            [loading]="change.sending()"
+            (click)="save()"
+          >
+            Enregistrer
+          </button>
+          <a aeButton routerLink="/ecrans">Revenir</a>
+          @if (missing(); as reason) {
+            <p class="ae-small ae-muted" role="status">{{ reason }}</p>
+          }
+        </div>
+      </section>
+    </div>
+    @if (preview(); as real) {
+      @for (one of pages(); track one.id) {
+        <ng-template #thumb>
+          <gadia-display-page
+            [surroundings]="real"
+            [page]="drawn()[$index]"
+            [now]="now()"
+          />
+        </ng-template>
+      }
+    }
+    @for (kind of kinds; track kind) {
+      <ng-template #sample>
+        <gadia-display-page
+          [surroundings]="sampleAround()"
+          [page]="samplePage(kind)"
+          [now]="now()"
+        />
+      </ng-template>
+    }
+    @if (choosing() !== null) {
+      <ae-modal
+        heading="Choisir un panneau"
+        width="52rem"
+        [description]="'Panneau ' + (choosing()! + 1)"
+        [open]="true"
+        (openChange)="$event || choosing.set(null)"
+      >
+        <ae-panel-picker
+          [groups]="groups()"
+          [value]="slots()[choosing()!].kind"
+          (valueChange)="choose($event)"
+        />
+        <button aeFooter aeButton (click)="choosing.set(null)">Fermer</button>
+      </ae-modal>
+    }
+    @if (confirming() !== null) {
+      <ae-modal
+        heading="Afficher les professeurs absents ?"
+        [open]="true"
+        (openChange)="$event || confirming.set(null)"
+      >
+        <p>
+          Toute personne qui passe devant l’écran, visiteurs compris, verra :
+        </p>
+        <ul class="my-2 list-disc pl-6">
+          <li>le nom des professeurs absents ;</li>
+          <li>leurs heures d’absence.</li>
+        </ul>
+        <p>
+          Le motif n’est jamais affiché. Vous pouvez retirer ce panneau à tout
+          moment.
+        </p>
+        <ng-container aeFooter>
+          <button aeButton (click)="confirming.set(null)">
+            Ne pas les afficher
+          </button>
+          <button aeButton variant="primary" (click)="confirmAbsences()">
+            Afficher sur cet écran
+          </button>
+        </ng-container>
+      </ae-modal>
+    }
+  } @else if (!problem() && !isMissing()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>

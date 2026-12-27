@@ -103,6 +103,24 @@ const TEXTS: Record<string, string> = {
   E_WEEKS_MISSING:
     'Des séances ont lieu une semaine sur deux, mais toutes les semaines n’ont pas encore leur lettre, A ou B.',
   E_CONFLICTS_LEFT: 'Il reste des conflits à corriger ou à accepter.',
+  E_DISPLAY_CODE:
+    'Ce code n’est pas le bon, ou il a changé. Recopiez celui que l’écran montre maintenant.',
+  E_DISPLAY_NOT_FOUND: 'Un de ces écrans a été retiré. Rechargez la page.',
+  E_DISPLAY_CONTENT:
+    'Cet écran ne peut pas montrer cela. Vérifiez les panneaux et leurs réglages.',
+  E_DISPLAY_ABSENCES:
+    'Seule la direction peut afficher les professeurs absents.',
+  E_DISPLAY_MESSAGE_NOT_FOUND: 'Ce message n’existe plus.',
+  E_DISPLAY_MESSAGE_OVER: 'Ce message est déjà terminé.',
+  E_DISPLAY_MESSAGE_DATES:
+    'La fin du message doit être après son début, et ne pas être passée.',
+  E_DISPLAY_IMAGE_SIZE: 'Cette image est trop lourde : 5 Mo au plus.',
+  E_ALERT_RUNNING:
+    'Une alerte est en cours. Il faut y mettre fin avant de continuer.',
+  E_ALERT_NOT_FOUND: 'Cette alerte est déjà terminée, ou n’existe plus.',
+  E_ALERT_WITHOUT_DISPLAY:
+    'Aucun écran n’est choisi pour cette alerte. La direction doit d’abord la régler.',
+  E_ALERT_SETTING_FIXED: 'Ce réglage ne peut pas changer.',
   E_WRONG_ORIGIN:
     'Gadia est ouvert à une adresse inhabituelle. Utilisez l’adresse donnée par votre établissement.',
 };

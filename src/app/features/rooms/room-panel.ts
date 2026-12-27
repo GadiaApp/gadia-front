@@ -12,6 +12,7 @@ import {
   AeActions,
   AeBanner,
   AeButton,
+  AeCheckbox,
   AeCheckboxGroup,
   AeField,
   AeFooter,
@@ -42,6 +43,7 @@ import {
     AeActions,
     AeBanner,
     AeButton,
+    AeCheckbox,
     AeCheckboxGroup,
     AeField,
     AeFooter,
@@ -114,6 +116,13 @@ import {
             (input)="capacity.set(capacityField.value)"
           />
         </ae-field>
+        @if (room()) {
+          <ae-checkbox
+            label="Ouverte aux élèves"
+            hint="Les écrans d’information l’annoncent quand elle est libre. Ne cochez pas une salle fermée à clé ou dangereuse."
+            [(value)]="isOpenToPupils"
+          />
+        }
       </form>
       @if (room(); as one) {
         <div class="mt-4 border-t border-border pt-4">
@@ -206,6 +215,9 @@ export class RoomPanel {
   protected readonly capacity = linkedSignal(() =>
     String(this.room()?.capacity ?? ''),
   );
+  protected readonly isOpenToPupils = linkedSignal(
+    () => this.room()?.isOpenToPupils ?? false,
+  );
   protected readonly question = signal<'close' | 'delete' | null>(null);
 
   protected readonly twin = computed(() => {
@@ -240,7 +252,7 @@ export class RoomPanel {
     this.change.send(
       this.api.call('rooms.update', {
         params: { id: room.id },
-        body: { ...values, name },
+        body: { ...values, name, isOpenToPupils: this.isOpenToPupils() },
       }),
       () => this.saved.emit(`${name} est enregistrée.`),
     );

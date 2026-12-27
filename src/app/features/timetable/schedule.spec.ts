@@ -47,6 +47,8 @@ const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({
   groups: [{ id: 'g1', kind: 'class', name: '2de B' }],
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
   rooms: [{ id: 'r1', name: 'B204' }],
+  replacedTeachers: [],
+  isAway: false,
   ...more,
 });
 

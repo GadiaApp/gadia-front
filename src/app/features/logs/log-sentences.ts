@@ -54,6 +54,47 @@ function describeTeaching(detail: string | null) {
   return ` : ${names}, ${period}`;
 }
 
+const ALERT_PARTS: Record<string, string> = {
+  name: 'nom',
+  heading: 'consigne',
+  text: 'phrase',
+  icon: 'icône',
+  color: 'couleur',
+  minutes: 'durée',
+  displays: 'écrans',
+};
+
+function readAlert(text: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(text) as Record<string, unknown> | null;
+  } catch {
+    return null;
+  }
+}
+
+const writeValue = (value: unknown) =>
+  `« ${Array.isArray(value) ? value.join(', ') : (value ?? '')} »`;
+
+/**
+ * Former and new values of an alert, only for what is different. The API writes both, in JSON,
+ * around an arrow.
+ */
+export function describeAlertChange(detail: string | null) {
+  const [former, next] = (detail ?? '').split(' → ').map(readAlert);
+  const name = String(next?.['name'] ?? former?.['name'] ?? '');
+  if (!former) return `Alerte « ${name} » ajoutée`;
+  if (!next) return `Alerte « ${name} » supprimée`;
+  const changes = Object.entries(ALERT_PARTS)
+    .filter(
+      ([key]) => JSON.stringify(former[key]) !== JSON.stringify(next[key]),
+    )
+    .map(
+      ([key, label]) =>
+        `${label} ${writeValue(former[key])} devenu ${writeValue(next[key])}`,
+    );
+  return [`Alerte « ${name} » modifiée`, ...changes].join(', ');
+}
+
 /**
  * What happened, about a person whose name is given. A kind added to the API does not compile
  * until it has a sentence here.
@@ -102,6 +143,20 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
     `Enseignement ${of(name)} modifié${describeTeaching(detail)}`,
   teaching_ended: (name, detail) =>
     `Enseignement ${of(name)} terminé${describeTeaching(detail)}`,
+  substitute_named: (name) => `Remplacement confié à ${name}`,
+  display_linked: (_name, detail) => `Écran « ${detail} » relié`,
+  display_changed: (_name, detail) =>
+    detail === 'image'
+      ? 'Image ajoutée pour les écrans'
+      : `Écran « ${detail} » modifié`,
+  display_removed: (_name, detail) => `Écran « ${detail} » retiré`,
+  display_message_written: (_name, detail) =>
+    `Message « ${detail} » écrit pour les écrans`,
+  display_message_stopped: (_name, detail) =>
+    `Message « ${detail} » arrêté sur les écrans`,
+  alert_started: (_name, detail) => `Alerte « ${detail} » déclenchée`,
+  alert_ended: (_name, detail) => `Alerte « ${detail} » terminée`,
+  alert_model_changed: (_name, detail) => describeAlertChange(detail),
 };
 
 /** Recorded by Gadia itself, not by somebody who works on the server */
@@ -141,6 +196,13 @@ const PARTS: Record<Action, string> = {
   'timetable.view': 'l’emploi du temps',
   'timetable.build': 'les contraintes de l’emploi du temps',
   'pupil.timetable': 'l’emploi du temps',
+  'timetable.change': 'les changements d’un jour',
+  'absence.reason': 'le motif d’une absence',
+  'display.manage': 'les écrans d’information',
+  'display.write': 'les messages des écrans',
+  'alert.start': 'le déclenchement d’une alerte',
+  'alert.end': 'la fin d’une alerte',
+  'alert.manage': 'les réglages des alertes',
 };
 
 const LISTS: Partial<Record<Action, string>> = {

@@ -185,6 +185,22 @@ const ROUTES = {
   'my_account.close_session': ['DELETE', '/api/account/sessions/:id'],
   'my_account.close_other_sessions': ['DELETE', '/api/account/sessions'],
   'my_account.list_events': ['GET', '/api/account/events'],
+  'displays.index': ['GET', '/api/displays'],
+  'displays.link': ['POST', '/api/displays'],
+  'displays.update': ['PUT', '/api/displays/:id'],
+  'displays.remove': ['DELETE', '/api/displays/:id'],
+  'displays.preview': ['POST', '/api/displays/:id/preview'],
+  'displays.add_image': ['POST', '/api/display-images'],
+  'display_messages.index': ['GET', '/api/display-messages'],
+  'display_messages.create': ['POST', '/api/display-messages'],
+  'display_messages.stop': ['POST', '/api/display-messages/:id/stop'],
+  'alerts.index': ['GET', '/api/alerts'],
+  'alerts.start': ['POST', '/api/alerts'],
+  'alerts.end': ['POST', '/api/alerts/:id/end'],
+  'alerts.settings': ['GET', '/api/alert-models'],
+  'alerts.create_model': ['POST', '/api/alert-models'],
+  'alerts.update_model': ['PUT', '/api/alert-models/:id'],
+  'alerts.remove_model': ['DELETE', '/api/alert-models/:id'],
 } as const satisfies {
   [Name in keyof Api]?: readonly [Api[Name]['method'], Api[Name]['url']];
 };
