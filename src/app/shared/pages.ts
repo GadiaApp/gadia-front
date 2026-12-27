@@ -95,6 +95,16 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('structure.manage'),
   },
   {
+    address: '/emploi-du-temps/contraintes',
+    group: 'Emploi du temps',
+    icon: 'sliders',
+    label: 'Contraintes',
+    detail:
+      'Dites qui n’est pas disponible, et ce que la grille doit respecter.',
+    button: 'Voir les contraintes',
+    isOpen: (abilities) => abilities.can('timetable.build'),
+  },
+  {
     address: '/classes',
     group: 'Établissement',
     icon: 'chalkboard-teacher',

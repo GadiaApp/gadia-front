@@ -1,0 +1,70 @@
+<ul aeLines aria-label="Indisponibilités">
+  @for (line of lines(); track line.text + line.weeks + line.rule.isRequired) {
+    <li aeLine>
+      <div aeLineText>
+        <strong class="ae-ui">{{ line.text }}</strong>
+        @if (line.weeks) {
+          <span class="ae-small ae-muted">{{ line.weeks }}</span>
+        }
+      </div>
+      @if (line.rule.isRequired) {
+        <ae-badge tone="accent" icon="lock-simple">Obligatoire</ae-badge>
+      } @else {
+        <ae-badge tone="warning" icon="hand-palm">Souhaité</ae-badge>
+      }
+      @if (canChange()) {
+        <button
+          aeIconButton
+          icon="trash"
+          [label]="'Retirer : ' + line.text"
+          (click)="remove(line.rule)"
+        ></button>
+      }
+    </li>
+  } @empty {
+    <li aeLine class="ae-ui ae-muted">Aucune indisponibilité.</li>
+  }
+</ul>
+@if (canChange()) {
+  <form
+    novalidate
+    aria-label="Ajouter une indisponibilité"
+    class="flex flex-wrap items-end gap-3 rounded-control bg-surface-sunken p-3.5"
+    (submit)="
+      $event.preventDefault();
+      add(day.value, from.value, to.value, degree.value)
+    "
+  >
+    <ae-field class="min-w-32 flex-1" label="Jour">
+      <select #day aeInput>
+        @for (name of dayNames; track name) {
+          <option [value]="$index + 1">{{ name }}</option>
+        }
+      </select>
+    </ae-field>
+    <ae-field class="min-w-28 flex-1" label="De">
+      <input #from aeInput type="time" />
+    </ae-field>
+    <ae-field class="min-w-28 flex-1" label="À">
+      <input #to aeInput type="time" />
+    </ae-field>
+    <ae-field class="min-w-36 flex-1" label="Degré">
+      <select #degree aeInput>
+        @for (one of degrees; track one.value) {
+          <option [value]="one.value">{{ one.label }}</option>
+        }
+      </select>
+    </ae-field>
+    @if (usesWeeks()) {
+      <ae-field class="min-w-44 flex-1" label="Semaines">
+        <select #weeks aeInput (change)="chosenWeeks.set(weeks.value)">
+          @for (one of weekChoices; track one.value) {
+            <option [value]="one.value">{{ one.label }}</option>
+          }
+        </select>
+      </ae-field>
+    }
+    <button aeButton type="submit" icon="plus">Ajouter</button>
+  </form>
+  <p role="status" class="ae-ui text-danger">{{ problem() }}</p>
+}

@@ -144,6 +144,17 @@ export const routes: Routes = [
       (await withTimetable(import('@features/building/lessons'))).Lessons,
   },
   {
+    path: 'emploi-du-temps/contraintes',
+    title: 'Contraintes',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
+    data: { action: 'timetable.build' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/constraints/constraints')))
+        .Constraints,
+  },
+  {
     path: 'emploi-du-temps/horaires',
     title: 'Horaires et semaines',
     canActivate: [signedInGuard, abilityGuard],
