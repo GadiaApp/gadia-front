@@ -20,8 +20,12 @@ import { PageLayout } from '@shared/page-layout';
 import { SCHOOL_PAGES } from '@shared/pages';
 import { ROLE_NAMES } from '@shared/roles';
 
+import { ComingChanges } from './coming-changes';
 import { RecoveryNotice } from './recovery-notice';
 import { RoleAlerts } from './role-alerts';
+
+/** Those who have a timetable of their own, or children who have one */
+const WITH_LESSONS = new Set(['pupil', 'guardian', 'teacher']);
 
 @Component({
   selector: 'gadia-home',
@@ -31,6 +35,7 @@ import { RoleAlerts } from './role-alerts';
     AeLine,
     AeLines,
     AeLineText,
+    ComingChanges,
     PageLayout,
     RecoveryNotice,
     RoleAlerts,
@@ -46,6 +51,9 @@ import { RoleAlerts } from './role-alerts';
         <gadia-recovery-notice />
         @if (abilities.can('log.read')) {
           <gadia-role-alerts />
+        }
+        @if (hasLessons()) {
+          <gadia-coming-changes />
         }
         <section class="flex flex-col gap-3" aria-labelledby="shortcuts">
           <h2 id="shortcuts" class="ae-heading">Vos accès</h2>
@@ -84,6 +92,9 @@ export class Home {
   protected readonly abilities = inject(Abilities);
   protected readonly pages = computed(() =>
     SCHOOL_PAGES.filter(({ isOpen }) => isOpen(this.abilities)),
+  );
+  protected readonly hasLessons = computed(() =>
+    this.session.account()?.roles.some((role) => WITH_LESSONS.has(role)),
   );
   protected readonly names = ROLE_NAMES;
   protected readonly today = formatToday();

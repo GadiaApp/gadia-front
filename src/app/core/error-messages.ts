@@ -90,6 +90,18 @@ const TEXTS: Record<string, string> = {
     'Une de ces séances est verrouillée. Déverrouillez-la d’abord.',
   E_NOT_PLACED: 'Placez cette séance avant de la verrouiller.',
   E_TOO_MANY_LESSONS: 'Cet emploi du temps a déjà trop de séances.',
+  E_LESSON_NOT_FOUND:
+    'Ce cours n’existe plus, ou vous ne le suivez pas. Rechargez la page.',
+  E_LESSON_BEGUN: 'Ce cours a déjà commencé : il ne peut plus changer.',
+  E_LESSON_CANCELLED:
+    'Ce cours est annulé. Revenez d’abord au cours normal pour le changer.',
+  E_LESSON_CLASH:
+    'Ce n’est plus possible : un professeur, une classe ou une salle vient d’être pris à cette heure.',
+  E_NOTHING_TO_RESTORE: 'Ce cours est déjà normal.',
+  E_ABSENCE_NOT_FOUND: 'Cette absence n’existe plus. Rechargez la page.',
+  E_ABSENCE_OVERLAP: 'Une absence est déjà notée pendant ces dates.',
+  E_ABSENCE_PERIOD:
+    'Ces dates ne conviennent pas : la fin vient après le début, dans l’année scolaire.',
   E_INVALID_SLOTS:
     'Deux horaires du même jour se chevauchent. Corrigez leurs heures.',
   E_HOURS_USED_BY_LESSONS:

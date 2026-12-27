@@ -116,6 +116,15 @@ describe('Sentences of the logs', () => {
       },
     ],
     [
+      'Remplacement confié à Enzo Rey : Anglais | 2de B, le 9 mars 2027, par Jade Brun',
+      {
+        kind: 'substitute_named',
+        detail: 'Anglais | 2de B | 2027-03-09',
+        person: ENZO,
+        actor: JADE,
+      },
+    ],
+    [
       'Enseignement d’Enzo Rey modifié : EPS | 2de A, à partir du 1er mars 2027, par Jade Brun',
       {
         kind: 'teaching_changed',

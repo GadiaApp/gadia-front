@@ -22,10 +22,11 @@ export const ACTION_NAMES: Record<Action, string> = {
   'timetable.view':
     'Voir l’emploi du temps des classes, des professeurs et des salles',
   'timetable.build': 'Construire et publier l’emploi du temps',
+  'timetable.change':
+    'Noter les absences des professeurs et les sorties, et changer les cours du jour',
+  'absence.reason': 'Lire le motif de l’absence d’un professeur',
   'pupil.timetable': 'Voir l’emploi du temps des élèves',
   'structure.manage': 'Gérer l’année, les matières et les salles',
-  'timetable.change': 'Noter les absences et changer les cours d’un jour',
-  'absence.reason': 'Lire le motif d’une absence',
   'display.manage': 'Relier et composer les écrans d’information',
   'display.write': 'Écrire les messages des écrans d’information',
   'alert.start': 'Déclencher une alerte sur les écrans',

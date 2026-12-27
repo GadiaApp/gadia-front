@@ -112,6 +112,14 @@ export const routes: Routes = [
       (await withTimetable(import('@features/timetable/overview'))).Overview,
   },
   {
+    path: 'emploi-du-temps/aujourd-hui',
+    title: 'Aujourd’hui',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.change' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/today/today'))).Today,
+  },
+  {
     path: 'emploi-du-temps/construire',
     title: 'Construire',
     canActivate: [signedInGuard, abilityGuard],

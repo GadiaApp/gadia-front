@@ -54,6 +54,15 @@ function describeTeaching(detail: string | null) {
   return ` : ${names}, ${period}`;
 }
 
+/** ": Anglais | 2de B, le 9 mars 2027", from "Anglais | 2de B | 2027-03-09" */
+function describeSubstitute(detail: string | null) {
+  if (!detail) return '';
+  const [, names, day] = new RegExp(`^(.*) \\| (${DAY})$`).exec(detail) ?? [];
+  return names && isRealDay(day)
+    ? ` : ${names}, le ${formatDay(day)}`
+    : ` : ${detail}`;
+}
+
 const ALERT_PARTS: Record<string, string> = {
   name: 'nom',
   heading: 'consigne',
@@ -137,13 +146,14 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
     detail === 'logo'
       ? 'Logo de l’établissement changé'
       : 'Nom de l’établissement changé',
+  substitute_named: (name, detail) =>
+    `Remplacement confié à ${name}${describeSubstitute(detail)}`,
   teaching_given: (name, detail) =>
     `Enseignement donné à ${name}${describeTeaching(detail)}`,
   teaching_changed: (name, detail) =>
     `Enseignement ${of(name)} modifié${describeTeaching(detail)}`,
   teaching_ended: (name, detail) =>
     `Enseignement ${of(name)} terminé${describeTeaching(detail)}`,
-  substitute_named: (name) => `Remplacement confié à ${name}`,
   display_linked: (_name, detail) => `Écran « ${detail} » relié`,
   display_changed: (_name, detail) =>
     detail === 'image'
@@ -196,7 +206,7 @@ const PARTS: Record<Action, string> = {
   'timetable.view': 'l’emploi du temps',
   'timetable.build': 'les contraintes de l’emploi du temps',
   'pupil.timetable': 'l’emploi du temps',
-  'timetable.change': 'les changements d’un jour',
+  'timetable.change': 'les cours du jour',
   'absence.reason': 'le motif d’une absence',
   'display.manage': 'les écrans d’information',
   'display.write': 'les messages des écrans',
@@ -218,6 +228,9 @@ function describeTarget(access: Access) {
   const { targetGroup, targetCourse, targetTimetable } = access;
   const part = PARTS[action];
   if (targetKind === 'alerts') return 'les alertes de l’accueil';
+  if (action === 'absence.reason') return part;
+  if (targetKind === 'absence') return 'une absence ou une sortie';
+  if (targetKind === 'lesson') return 'un cours du jour';
   if (targetKind === 'import') return 'un import de fichiers';
   if (targetKind === 'list') return LISTS[action] ?? 'une liste';
   if (targetKind === 'timetable')

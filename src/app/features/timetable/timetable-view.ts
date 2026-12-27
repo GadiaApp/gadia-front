@@ -69,9 +69,6 @@ const CLOCK_MS = 30_000;
 /** A change must not wait for the person to load the page again */
 const FRESH_MS = 5 * 60_000;
 
-/** How far the changes to come are listed, in days */
-const CHANGES = 7;
-
 /** Room for the lessons on an A4 sheet on its side, in pixels, and the tallest hour */
 const SHEET = { height: 610, hour: 74 };
 
@@ -126,7 +123,7 @@ export class TimetableView {
 
   /** Null until the first answer about this owner and this week */
   protected readonly schedule = signal<Schedule | null>(null);
-  protected readonly coming = signal<Schedule | null>(null);
+  protected readonly coming = signal<Lesson[] | null>(null);
   protected readonly problem = signal('');
 
   /** When what is shown was read, once the connection is lost */
@@ -194,7 +191,12 @@ export class TimetableView {
   });
 
   protected readonly changes = computed(() =>
-    listChanges(this.coming()?.lessons ?? [], this.owner().kind, this.now()),
+    listChanges(
+      this.coming() ?? [],
+      this.owner().kind,
+      this.now(),
+      this.owner().id,
+    ),
   );
 
   protected readonly pickerDays = computed(() =>
@@ -334,15 +336,12 @@ export class TimetableView {
   }
 
   private load(owner: Owner, monday: string) {
-    const { day } = this.now();
     this.pending.unsubscribe();
     this.readAt = Date.now();
     this.problem.set('');
     this.pending = forkJoin({
       schedule: this.reader.read(owner, monday, addDays(monday, 6)),
-      coming: this.own()
-        ? this.reader.read(owner, day, addDays(day, CHANGES))
-        : of(null),
+      coming: this.own() ? this.reader.readChanges(owner) : of(null),
     }).subscribe({
       next: ({ schedule, coming }) => {
         this.schedule.set(schedule);
