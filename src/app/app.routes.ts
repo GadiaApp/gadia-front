@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
 import { loadSheet } from '@gadia/aether-ui';
+import attendance from '@gadia/aether-ui/attendance.css' with {
+  loader: 'file',
+};
 import displays from '@gadia/aether-ui/displays.css' with { loader: 'file' };
 import timetable from '@gadia/aether-ui/timetable.css' with { loader: 'file' };
 
@@ -18,6 +21,12 @@ import { passwordLinkGuard } from '@core/password-link';
 /** A page of the timetable comes with the sheet of these parts of Aether */
 async function withTimetable<T>(page: Promise<T>) {
   const [loaded] = await Promise.all([page, loadSheet(timetable)]);
+  return loaded;
+}
+
+/** A roll call comes with the sheet of its parts */
+async function withAttendance<T>(page: Promise<T>) {
+  const [loaded] = await Promise.all([page, loadSheet(attendance)]);
   return loaded;
 }
 
@@ -102,6 +111,24 @@ export const routes: Routes = [
     loadComponent: async () =>
       (await withTimetable(import('@features/timetable/my-timetable')))
         .MyTimetable,
+  },
+  {
+    path: 'appel',
+    title: 'Appel',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'attendance.call' },
+    loadComponent: async () =>
+      (await import('@features/roll-call/roll-calls-of-day')).RollCallsOfDay,
+  },
+  {
+    path: 'appel/:id',
+    title: 'Appel',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'attendance.call' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/roll-call/roll-call')))
+        .RollCallPage,
   },
   {
     path: 'emploi-du-temps/ensemble',

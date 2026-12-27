@@ -47,9 +47,8 @@ export function newCode(login: string): string {
   return code;
 }
 
-const AGE = `
+const CONNECT = `
   import pg from 'pg';
-  const [login, days] = process.argv.slice(1);
   const { DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_DATABASE } = process.env;
   const client = new pg.Client({
     host: DB_HOST,
@@ -59,6 +58,20 @@ const AGE = `
     database: DB_DATABASE,
   });
   await client.connect();
+`;
+
+/** Runs a program next to the API, with access to its database */
+function changeDatabase(program: string, ...given: string[]) {
+  const source = CONNECT + program;
+  const options = ['--input-type=module', '--env-file=.env', '-e', source];
+  return execFileSync('node', [...options, ...given], {
+    cwd: join(ROOT, 'api'),
+    encoding: 'utf8',
+  });
+}
+
+const AGE = `
+  const [login, days] = process.argv.slice(1);
   const { rowCount } = await client.query(
     "update accounts set recovery_email_verified_at = now() - $2 * interval '1 day' where login = $1",
     [login, Number(days)],
@@ -71,10 +84,58 @@ const AGE = `
  * Makes the recovery address of an account older, instead of waiting.
  */
 export function ageRecoveryAddress(login: string, days: number) {
-  const program = ['--input-type=module', '--env-file=.env', '-e', AGE];
-  execFileSync('node', [...program, login, String(days)], {
-    cwd: join(ROOT, 'api'),
-  });
+  changeDatabase(AGE, login, String(days));
+}
+
+const BRING_LESSONS = `
+  const [rank, day, minute] = process.argv.slice(1);
+  const now = Number(minute);
+  const { rows } = await client.query(
+    \`select t.teacher_id, a.login, (array_agg(o.id order by o.held_on desc))[1:2] as lessons
+     from teachings t
+     join accounts a on a.person_id = t.teacher_id
+     join occurrences o on o.course_id = t.course_id
+     join course_groups cg on cg.course_id = t.course_id
+     join groups g on g.id = cg.group_id and g.kind = 'class'
+     where not o.is_cancelled and not o.has_own_teachers
+     and not exists (select 1 from course_groups x where x.course_id = cg.course_id and x.group_id <> cg.group_id)
+     and not exists (select 1 from teachings x where x.course_id = t.course_id and x.teacher_id <> t.teacher_id)
+     group by t.teacher_id, a.login, t.course_id
+     having count(*) > 20
+     order by a.login desc, t.course_id\`,
+  );
+  const teachers = [...new Map(rows.map((row) => [row.login, row])).values()];
+  const { teacher_id, login, lessons } = teachers[Number(rank)];
+  await client.query(
+    \`update occurrences set is_cancelled = true
+     where held_on = $1 and course_id in (select course_id from teachings where teacher_id = $2)\`,
+    [day, teacher_id],
+  );
+  const move = (id, start, end) => client.query(
+    \`update occurrences set held_on = $1, start_minute = $2, end_minute = $3, is_moved = true, is_cancelled = false
+     where id = $4\`,
+    [day, start, end, id],
+  );
+  await move(lessons[1], Math.max(0, now - 70), Math.max(1, now - 15));
+  await move(lessons[0], Math.max(1, now - 8), Math.min(1440, Math.max(1, now - 8) + 55));
+  await client.end();
+  console.log(login);
+`;
+
+/**
+ * A teacher who is giving a lesson now, and has given one to the same class before: the roll
+ * call only opens at the hour of the lesson. Another rank gives another teacher.
+ */
+export function teacherAtWork(rank: number) {
+  const now = new Date();
+  const day = now.toLocaleDateString('sv');
+  const minute = now.getHours() * 60 + now.getMinutes();
+  return changeDatabase(
+    BRING_LESSONS,
+    String(rank),
+    day,
+    String(minute),
+  ).trim();
 }
 
 /** Login of the first account whose label starts so */

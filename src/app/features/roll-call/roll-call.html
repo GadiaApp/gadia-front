@@ -1,0 +1,164 @@
+<gadia-page-layout compact>
+  <div class="ae-pagehead">
+    <div class="flex flex-col gap-1">
+      <h1 class="ae-pagehead__title">{{ title() }}</h1>
+      @if (shown(); as content) {
+        <p class="ae-ui ae-muted">
+          {{ describeLesson(content.lesson) }}
+          @if (replaced()) {
+            <br />Vous remplacez {{ replaced() }}.
+          }
+        </p>
+      }
+    </div>
+    <a
+      aeButton
+      class="self-start"
+      icon="arrow-left"
+      size="sm"
+      routerLink="/appel"
+      [queryParams]="{ vue: 'jour' }"
+      >Mes cours du jour</a
+    >
+  </div>
+
+  @if (change.problem()) {
+    <ae-banner tone="danger" heading="L’appel n’est pas parti">
+      {{ change.problem() }}
+    </ae-banner>
+  }
+
+  @if (shown(); as content) {
+    @if (content.lesson.isCancelled) {
+      <div class="ae-card">
+        <ae-empty-state icon="prohibit" heading="Ce cours est annulé">
+          Vous n’avez pas d’appel à faire.
+        </ae-empty-state>
+      </div>
+    } @else if (isFinished() && !isCorrecting()) {
+      <gadia-roll-call-report
+        [content]="content"
+        (corrected)="isCorrecting.set(true)"
+      />
+    } @else if (!content.canWrite) {
+      <div class="ae-card">
+        <ae-empty-state icon="clock" heading="Ce cours n’a pas commencé">
+          L’appel s’ouvre au début du cours.
+          <button aeActions aeButton (click)="load()">Actualiser</button>
+        </ae-empty-state>
+      </div>
+    } @else {
+      @if (isWide()) {
+        <p class="ae-ui ae-muted">
+          Tous sont présents au départ. Au clavier : flèches pour changer
+          d’élève, P présent, A absent, R retard.
+        </p>
+      }
+      @if (relatives()) {
+        <ae-banner tone="info">
+          À noter par un collègue, car c’est vous ou votre famille :
+          {{ relatives() }}.
+        </ae-banner>
+      }
+      <div class="-mx-4 md:mx-0">
+        <ae-roll-call label="Élèves du cours" [twoColumns]="isWide()">
+          @if (isWide()) {
+            @for (pupil of everybody(); track pupil.id) {
+              <ng-container
+                [ngTemplateOutlet]="row"
+                [ngTemplateOutletContext]="{ $implicit: pupil }"
+              />
+            }
+          } @else {
+            @for (section of parts()!.sections; track section.heading) {
+              <ae-roll-call-group [heading]="section.heading">
+                @for (pupil of section.pupils; track pupil.id) {
+                  <ng-container
+                    [ngTemplateOutlet]="row"
+                    [ngTemplateOutletContext]="{ $implicit: pupil }"
+                  />
+                }
+              </ae-roll-call-group>
+            }
+          }
+        </ae-roll-call>
+      </div>
+      <ae-summary-bar class="-mx-4 md:mx-0" [summary]="summary()">
+        <span class="ae-small ae-muted">{{ status() }}</span>
+        @if (!isFinished() && !content.isWhole) {
+          <span class="ae-small ae-muted">
+            Vous ne suivez pas toute la classe : le professeur termine l’appel.
+          </span>
+        }
+        @if (isCorrecting()) {
+          <button aeActions aeButton size="lg" (click)="giveUp()">
+            Annuler
+          </button>
+        }
+        @if (content.isWhole || isFinished()) {
+          <button
+            aeActions
+            aeButton
+            variant="primary"
+            size="lg"
+            [loading]="change.sending()"
+            [disabled]="isFinished() && !entries().length"
+            (click)="askToFinish()"
+          >
+            {{ isFinished() ? "Enregistrer" : "Terminer l’appel" }}
+          </button>
+        }
+      </ae-summary-bar>
+    }
+  } @else if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  } @else {
+    <ae-skeleton-rows [rows]="10" />
+  }
+</gadia-page-layout>
+
+<ng-template #row let-pupil>
+  <ae-roll-call-row
+    withMenu
+    [excludable]="false"
+    [compact]="!isWide()"
+    [student]="listedName(pupil)"
+    [detail]="hintOf(pupil, isFinished())"
+    [status]="statusOf(notedOf(pupil))"
+    [minutes]="notedOf(pupil).lateMinutes"
+    [arrival]="arrivalOf(pupil)"
+    [left]="leftOf(pupil)"
+    (statusChange)="choose(pupil, $event)"
+    (minutesChange)="setDelay(pupil, $event)"
+    (menuAsked)="open(pupil)"
+  >
+    @if (isOut(pupil)) {
+      <button aeActions aeButton size="sm" (click)="comeBackIn(pupil)">
+        Noter le retour<span class="ae-sr"> de {{ listedName(pupil) }}</span>
+      </button>
+    }
+  </ae-roll-call-row>
+</ng-template>
+
+@if (opened(); as pupil) {
+  <gadia-pupil-sheet
+    [pupil]="pupil"
+    [noted]="notedOf(pupil)"
+    [lesson]="shown()!.lesson"
+    [now]="openedAt()"
+    (chosen)="decide(pupil, $event)"
+    (closed)="opened.set(null)"
+  />
+}
+@if (toCheck(); as pupils) {
+  <gadia-check-sheet
+    [pupils]="pupils"
+    [draft]="draft()"
+    (changed)="choose($event.pupil, $event.status)"
+    (confirmed)="finish()"
+    (closed)="toCheck.set(null)"
+  />
+}
