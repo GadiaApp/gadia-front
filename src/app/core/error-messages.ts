@@ -99,6 +99,14 @@ const TEXTS: Record<string, string> = {
     'Ce cours est annulé. Revenez d’abord au cours normal pour le changer.',
   E_LESSON_CLASH:
     'Ce n’est plus possible : un professeur, une classe ou une salle vient d’être pris à cette heure.',
+  E_LESSON_CALLED:
+    'L’appel de ce cours est commencé : il ne peut plus être annulé ni déplacé.',
+  E_LESSON_NOT_BEGUN: 'L’appel s’ouvre au début du cours.',
+  E_ROLL_CALL_PARTIAL:
+    'Vous ne suivez pas tous les élèves de ce cours : le professeur termine l’appel.',
+  E_ATTENDANCE_INVALID:
+    'Un retard ou une sortie dépasse la durée du cours. Corrigez-le, puis réessayez.',
+  E_SENDING_KNOWN: 'Cet envoi a déjà servi. Rechargez la page.',
   E_NOTHING_TO_RESTORE: 'Ce cours est déjà normal.',
   E_ABSENCE_NOT_FOUND: 'Cette absence n’existe plus. Rechargez la page.',
   E_ABSENCE_OVERLAP: 'Une absence est déjà notée pendant ces dates.',

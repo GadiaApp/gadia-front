@@ -49,6 +49,17 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.hasChildren() && !abilities.hasLessons(),
   },
   {
+    address: '/appel',
+    group: 'Emploi du temps',
+    icon: 'clipboard-text',
+    label: 'Appel',
+    detail: 'Notez les absents et les retards de votre cours.',
+    button: 'Faire l’appel',
+    isOpen: (abilities) =>
+      abilities.can('attendance.call') &&
+      (abilities.hasLessons() || !abilities.can('attendance.correct')),
+  },
+  {
     address: '/emploi-du-temps/aujourd-hui',
     group: 'Emploi du temps',
     icon: 'sun-horizon',

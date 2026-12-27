@@ -226,6 +226,8 @@ const PARTS: Record<Action, string> = {
   'timetable.build': 'les contraintes de l’emploi du temps',
   'pupil.timetable': 'l’emploi du temps',
   'timetable.change': 'les cours du jour',
+  'attendance.call': 'l’appel d’un cours',
+  'attendance.correct': 'l’appel d’un cours passé',
   'absence.reason': 'le motif d’une absence',
   'display.manage': 'les écrans d’information',
   'display.write': 'les messages des écrans',
@@ -247,7 +249,8 @@ function describeTarget(access: Access) {
   const { targetGroup, targetCourse, targetTimetable } = access;
   const part = PARTS[action];
   if (targetKind === 'alerts') return 'les alertes de l’accueil';
-  if (action === 'absence.reason') return part;
+  if (action === 'absence.reason' || action.startsWith('attendance.'))
+    return part;
   if (targetKind === 'absence') return 'une absence ou une sortie';
   if (targetKind === 'lesson') return 'un cours du jour';
   if (targetKind === 'import') return 'un import de fichiers';
