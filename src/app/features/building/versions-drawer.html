@@ -1,0 +1,169 @@
+<ae-modal
+  placement="side"
+  heading="Versions"
+  [description]="subtitle()"
+  [open]="true"
+  (openChange)="$event || closed.emit()"
+>
+  <div class="flex flex-col gap-5">
+    @if (problem()) {
+      <ae-banner tone="danger">{{ problem() }}</ae-banner>
+    }
+    @if (versions().length) {
+      <ul class="flex flex-col gap-3" aria-label="Versions de cette année">
+        @for (one of versions(); track one.id) {
+          <li class="ae-card flex flex-col gap-3 p-4">
+            @if (editing()?.id === one.id) {
+              <form
+                class="flex flex-col gap-3"
+                (submit)="
+                  $event.preventDefault();
+                  save(title.value, start.value, end.value)
+                "
+              >
+                <ae-field label="Nom" required>
+                  <input
+                    #title
+                    aeInput
+                    required
+                    maxlength="100"
+                    [value]="one.name"
+                  />
+                </ae-field>
+                <div class="flex flex-wrap gap-3">
+                  <ae-field class="flex-1" label="Premier jour">
+                    <input
+                      #start
+                      aeInput
+                      required
+                      type="date"
+                      [min]="year().startsOn"
+                      [max]="year().endsOn"
+                      [value]="one.startsOn"
+                    />
+                  </ae-field>
+                  <ae-field class="flex-1" label="Dernier jour">
+                    <input
+                      #end
+                      aeInput
+                      required
+                      type="date"
+                      [min]="year().startsOn"
+                      [max]="year().endsOn"
+                      [value]="one.endsOn"
+                    />
+                  </ae-field>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    aeButton
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    [disabled]="sending()"
+                  >
+                    Enregistrer
+                  </button>
+                  <button
+                    aeButton
+                    variant="quiet"
+                    size="sm"
+                    (click)="editing.set(null)"
+                  >
+                    Annuler
+                  </button>
+                </div>
+              </form>
+            } @else {
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 flex-col gap-0.5">
+                  <strong class="ae-ui">{{ one.name }}</strong>
+                  <span class="ae-small ae-muted">{{
+                    formatPeriod(one.startsOn, one.endsOn)
+                  }}</span>
+                  <span class="ae-small ae-muted">{{ describe(one) }}</span>
+                </div>
+                <ae-badge [tone]="states[one.state].tone">{{
+                  states[one.state].label
+                }}</ae-badge>
+              </div>
+              @if (one.state === "draft") {
+                @if (deletingId() === one.id) {
+                  <ae-inline-question
+                    tone="danger"
+                    action="Supprimer"
+                    keep="Garder"
+                    detail="Ses séances et leurs places seront perdues."
+                    [question]="'Supprimer « ' + one.name + ' » ?'"
+                    [sending]="sending()"
+                    (kept)="deletingId.set('')"
+                    (confirmed)="remove(one.id)"
+                  />
+                } @else {
+                  <div class="flex flex-wrap gap-2">
+                    @if (one.id !== openId()) {
+                      <button aeButton size="sm" (click)="chosen.emit(one.id)">
+                        Ouvrir<span class="ae-sr">&nbsp;{{ one.name }}</span>
+                      </button>
+                    }
+                    <button
+                      aeButton
+                      size="sm"
+                      variant="quiet"
+                      (click)="editing.set(one)"
+                    >
+                      Modifier<span class="ae-sr">&nbsp;{{ one.name }}</span>
+                    </button>
+                    <button
+                      aeButton
+                      size="sm"
+                      variant="quiet"
+                      (click)="deletingId.set(one.id)"
+                    >
+                      Supprimer<span class="ae-sr">&nbsp;{{ one.name }}</span>
+                    </button>
+                  </div>
+                }
+              }
+            }
+          </li>
+        }
+      </ul>
+    }
+    <form
+      class="flex flex-col gap-3"
+      (submit)="$event.preventDefault(); create()"
+    >
+      <h3 class="ae-ui ae-strong">Préparer une version</h3>
+      <ae-field label="Nom" required>
+        <input
+          #newName
+          aeInput
+          maxlength="100"
+          [value]="name()"
+          (input)="name.set(newName.value)"
+        />
+      </ae-field>
+      @if (versions().length) {
+        <ae-field
+          label="Partir de"
+          help="Les séances et leurs places sont copiées. L’original ne change pas."
+        >
+          <select #base aeInput (change)="fromId.set(base.value)">
+            <option value="">Un emploi du temps vide</option>
+            @for (one of versions(); track one.id) {
+              <option [value]="one.id" [selected]="one.id === fromId()">
+                {{ one.name }}
+              </option>
+            }
+          </select>
+        </ae-field>
+      }
+      <div>
+        <button aeButton type="submit" variant="primary" [disabled]="sending()">
+          Créer ce brouillon
+        </button>
+      </div>
+    </form>
+  </div>
+</ae-modal>

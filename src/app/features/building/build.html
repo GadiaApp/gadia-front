@@ -1,0 +1,450 @@
+<gadia-page-layout compact wide>
+  @if (draft()) {
+    <ae-strip gadiaStrip tone="info" icon="eye-slash">
+      Brouillon, invisible pour les élèves et les professeurs
+    </ae-strip>
+  }
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Construire</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">
+        @if (draft(); as version) {
+          {{ version.name }},
+          {{ store.saving() ? "enregistrement…" : "enregistré" }}
+        }
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      @if (year(); as shown) {
+        <gadia-year-select [year]="shown" />
+      }
+      @if (versions()) {
+        <button aeButton icon="stack" (click)="isListOpen.set(true)">
+          Versions
+        </button>
+      }
+      @if (draft(); as version) {
+        <a
+          aeButton
+          variant="primary"
+          icon="paper-plane-tilt"
+          routerLink="/emploi-du-temps/construire/publier"
+          [queryParams]="{ version: version.id }"
+          queryParamsHandling="merge"
+          >Publier…</a
+        >
+      }
+    </div>
+  </div>
+  @if (listProblem() || store.problem(); as text) {
+    <ae-banner tone="danger">
+      {{ text }}
+      <button
+        aeActions
+        aeButton
+        size="sm"
+        (click)="listProblem() ? loadVersions() : store.load()"
+      >
+        Réessayer
+      </button>
+    </ae-banner>
+  }
+  @if (versions() && !draft()) {
+    <div class="ae-card">
+      <ae-empty-state icon="grid-four" heading="Aucun brouillon">
+        Un emploi du temps se prépare dans un brouillon, que personne d’autre ne
+        voit. Partez de zéro, ou d’une version existante.
+        <button
+          aeActions
+          aeButton
+          variant="primary"
+          (click)="isListOpen.set(true)"
+        >
+          Préparer une version
+        </button>
+      </ae-empty-state>
+    </div>
+  } @else if (store.book() && !hasSlots()) {
+    <div class="ae-card">
+      <ae-empty-state icon="clock" heading="Aucun horaire">
+        Donnez d’abord les horaires des cours de cette année.
+      </ae-empty-state>
+    </div>
+  } @else if (store.book()) {
+    <div class="flex flex-wrap items-center gap-2.5">
+      <ae-segmented-control
+        label="Voir par"
+        [options]="views"
+        [value]="by()"
+        (valueChange)="show({ par: $event })"
+      />
+      <select
+        #who
+        aeInput
+        class="w-full md:w-[14rem]"
+        [attr.aria-label]="'Choisir : ' + by()"
+        (change)="show({ qui: who.value })"
+      >
+        @for (one of owners(); track one.id) {
+          <option [value]="one.id" [selected]="one.id === shownOwner()?.id">
+            {{ one.name }}
+          </option>
+        }
+      </select>
+      <button
+        aeButton
+        [icon]="conflicts().length ? 'warning-circle' : 'check-circle'"
+        [attr.aria-pressed]="areIssuesOpen()"
+        (click)="areIssuesOpen.set(!areIssuesOpen())"
+      >
+        {{
+          conflicts().length
+            ? counted(conflicts().length, "conflit")
+            : "Aucun conflit"
+        }}
+      </button>
+      <div class="ml-auto flex gap-2">
+        <button
+          aeButton
+          icon="arrow-u-up-left"
+          [disabled]="!store.canUndo()"
+          (click)="store.undo()"
+        >
+          Annuler
+        </button>
+        <button
+          aeButton
+          icon="arrow-u-up-right"
+          [disabled]="!store.canRedo()"
+          (click)="store.redo()"
+        >
+          Rétablir
+        </button>
+      </div>
+    </div>
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <section
+        #panel
+        class="flex flex-none flex-col gap-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:w-[300px] lg:overflow-y-auto"
+        aria-label="Séances"
+      >
+        @if (areIssuesOpen()) {
+          <div class="flex flex-col gap-3">
+            <h2 class="ae-ui ae-strong">Conflits</h2>
+            <p class="ae-small ae-muted">
+              Une séance reste marquée tant que son conflit existe.
+            </p>
+            @for (
+              group of [
+                { title: "", issues: conflicts() },
+                { title: "Règles non respectées", issues: broken() },
+              ];
+              track group.title
+            ) {
+              @if (group.issues.length) {
+                @if (group.title) {
+                  <h3 class="ae-ui ae-strong">{{ group.title }}</h3>
+                }
+                <ul class="flex flex-col gap-2">
+                  @for (issue of group.issues; track $index) {
+                    @let text = describeIssue(issue);
+                    <li class="ae-card flex flex-col items-start gap-1 p-3">
+                      <span class="ae-ui">{{ text.reason }}</span>
+                      <span class="ae-small ae-muted">{{ text.detail }}</span>
+                      <button
+                        aeButton
+                        size="sm"
+                        variant="quiet"
+                        (click)="openIssue(issue)"
+                      >
+                        Voir la séance<span class="ae-sr"
+                          >&nbsp;: {{ text.detail }}</span
+                        >
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            }
+            <button aeButton (click)="areIssuesOpen.set(false)">
+              Fermer la liste
+            </button>
+          </div>
+        } @else if (lesson(); as chosen) {
+          <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-0.5">
+              <h2 class="ae-h3">{{ subjectOf(chosen) }}</h2>
+              <p class="ae-ui">
+                {{ store.book()!.groupsText(chosen) }},
+                {{ formatHours(chosen.countedMinutes) }}
+              </p>
+              <p class="ae-ui ae-muted">
+                {{ store.book()!.teachersText(chosen) }}
+              </p>
+              <p class="ae-ui ae-muted">{{ whereIs(chosen) }}</p>
+            </div>
+            @if (ownProblems().length) {
+              <ae-banner tone="warning" heading="À corriger">
+                {{ ownProblems().join(" ") }}
+              </ae-banner>
+            }
+            @if (block().length > 1) {
+              <div class="flex flex-col gap-2">
+                <div class="flex flex-wrap gap-1.5">
+                  @for (member of block(); track member.id) {
+                    <ae-tag>{{ store.book()!.groupsText(member) }}</ae-tag>
+                  }
+                </div>
+                <p class="ae-small ae-muted">
+                  Les {{ block().length }} séances se déplacent ensemble.
+                </p>
+              </div>
+            }
+            @if (doubt(); as place) {
+              <div class="ae-card flex flex-col gap-3 p-4">
+                <h3 class="ae-ui ae-strong">
+                  {{
+                    whereIs({
+                      ...chosen,
+                      weekday: place.weekday,
+                      startMinute: place.startMinute,
+                    })
+                  }}
+                </h3>
+                <ul class="ae-ui flex flex-col gap-1">
+                  @for (reason of doubtReasons(); track reason) {
+                    <li>{{ reason }}</li>
+                  }
+                </ul>
+                @if (freeRooms()?.length) {
+                  <ae-field label="Prendre une autre salle">
+                    <select #other aeInput (change)="roomId.set(other.value)">
+                      <option value="">Ne pas changer</option>
+                      @for (room of freeRooms(); track room.id) {
+                        <option
+                          [value]="room.id"
+                          [selected]="room.id === roomId()"
+                        >
+                          {{ room.name }}
+                        </option>
+                      }
+                    </select>
+                  </ae-field>
+                }
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    aeButton
+                    variant="primary"
+                    [disabled]="store.saving()"
+                    (click)="put(place)"
+                  >
+                    {{ roomId() ? "Placer ici" : "Placer quand même" }}
+                  </button>
+                  <button aeButton variant="quiet" (click)="doubt.set(null)">
+                    Renoncer
+                  </button>
+                </div>
+              </div>
+            } @else {
+              @if (isPlaced() && !isLocked() && freeRooms(); as rooms) {
+                <ae-field label="Salle">
+                  <select
+                    #room
+                    aeInput
+                    [disabled]="store.saving()"
+                    (change)="changeRoom(room.value)"
+                  >
+                    <option value="">Aucune salle</option>
+                    @for (one of rooms; track one.id) {
+                      <option [value]="one.id" [selected]="one.id === roomId()">
+                        {{ one.name }}
+                      </option>
+                    }
+                  </select>
+                </ae-field>
+              }
+              @if (isPlaced()) {
+                <div class="flex flex-wrap gap-2">
+                  <button
+                    aeButton
+                    size="sm"
+                    icon="lock-simple"
+                    [disabled]="store.saving()"
+                    (click)="toggleLock()"
+                  >
+                    {{ isLocked() ? "Déverrouiller" : "Verrouiller" }}
+                  </button>
+                  @if (!isLocked()) {
+                    <button
+                      aeButton
+                      size="sm"
+                      [disabled]="store.saving()"
+                      (click)="putAside()"
+                    >
+                      Poser de côté
+                    </button>
+                    @if (block().length === 1) {
+                      <button
+                        aeButton
+                        size="sm"
+                        icon="swap"
+                        [attr.aria-pressed]="isExchanging()"
+                        (click)="isExchanging.set(!isExchanging())"
+                      >
+                        {{ isExchanging() ? "Ne plus échanger" : "Échanger" }}
+                      </button>
+                    }
+                  }
+                </div>
+              }
+              @if (isLocked()) {
+                <p class="ae-ui ae-muted">
+                  Déverrouillez cette séance pour la déplacer.
+                </p>
+              } @else {
+                <div class="flex flex-col gap-2">
+                  <h3 class="ae-ui ae-strong">
+                    {{
+                      isExchanging()
+                        ? "Échanger avec"
+                        : isPlaced()
+                          ? "Déplacer"
+                          : "Où la placer"
+                    }}
+                  </h3>
+                  @if (answerProblem()) {
+                    <ae-banner tone="danger">{{ answerProblem() }}</ae-banner>
+                  } @else if (ranked(); as list) {
+                    @if (list.length) {
+                      <p class="ae-small ae-muted">
+                        Les meilleures places d’abord
+                      </p>
+                      <ae-ranked-places
+                        [places]="list"
+                        [first]="6"
+                        (chosen)="
+                          isExchanging()
+                            ? exchangeWith($event.id)
+                            : placeAt($event)
+                        "
+                      />
+                    } @else {
+                      <p class="ae-ui ae-muted">
+                        {{
+                          isExchanging()
+                            ? "Aucun échange possible pour l’instant."
+                            : "Aucune place possible pour l’instant. La grille dit pourquoi."
+                        }}
+                      </p>
+                    }
+                  } @else {
+                    <ae-skeleton-rows />
+                  }
+                </div>
+              }
+            }
+            <button aeButton variant="quiet" (click)="take(null)">
+              Fermer
+            </button>
+          </div>
+        } @else if (waiting().length) {
+          <div class="flex flex-col gap-3">
+            <h2 class="ae-h3">À placer</h2>
+            @for (subject of waiting(); track subject.id) {
+              <div class="flex flex-col gap-1.5">
+                <h3 class="ae-small ae-muted">
+                  {{ subject.name }}, {{ formatHours(subject.minutes) }} sur
+                  {{ formatHours(subject.total) }} à placer
+                </h3>
+                @for (one of subject.lessons; track one.id) {
+                  <button
+                    aeCourseToPlace
+                    [subject]="store.book()!.groupsText(one)"
+                    [code]="store.book()!.courseOf(one).subject.shortName"
+                    [color]="store.book()!.courseOf(one).subject.colour"
+                    [teacher]="store.book()!.teachersText(one)"
+                    [length]="formatHours(one.countedMinutes)"
+                    (click)="take(one.id)"
+                    (dragged)="take(one.id)"
+                  ></button>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="flex flex-col items-start gap-3">
+            <h2 class="ae-h3">Grille complète</h2>
+            <p class="ae-ui ae-muted">
+              {{
+                waitingCount()
+                  ? counted(
+                      waitingCount(),
+                      "séance reste à placer",
+                      "séances restent à placer"
+                    ) + " dans l’école."
+                  : "Toutes les séances de l’école ont une place."
+              }}
+            </p>
+            @if (nextOwner(); as next) {
+              <button aeButton (click)="goToOwner(next)">
+                Passer à {{ by() === "classe" ? "la " : "" }}{{ next.name }}
+              </button>
+            }
+          </div>
+        }
+      </section>
+      <div class="flex min-w-0 flex-1 flex-col gap-3">
+        @if (places().length) {
+          <p class="ae-small ae-muted flex flex-wrap gap-x-4 gap-y-1">
+            <span class="inline-flex items-center gap-1"
+              ><ae-icon
+                size="sm"
+                weight="fill"
+                name="check-circle"
+              />Libre</span
+            >
+            <span class="inline-flex items-center gap-1"
+              ><ae-icon
+                size="sm"
+                weight="fill"
+                name="warning"
+              />Déconseillé</span
+            >
+            <span class="inline-flex items-center gap-1"
+              ><ae-icon size="sm" name="prohibit" />Impossible</span
+            >
+          </p>
+        }
+        <div class="overflow-x-auto">
+          <ae-timetable
+            class="min-w-[44rem]"
+            [conflictsOpen]="true"
+            [label]="'Semaine de ' + (shownOwner()?.name ?? '')"
+            [days]="grid().days"
+            [slots]="grid().periods"
+            [closures]="grid().closures"
+            [startHour]="grid().startHour"
+            [endHour]="grid().endHour"
+            [courses]="courses()"
+            [places]="places()"
+            (chosen)="choose($event)"
+            (placed)="placeAt($event)"
+            (dropped)="drop()"
+          />
+        </div>
+      </div>
+    </div>
+  } @else if (!listProblem() && !store.problem()) {
+    <ae-skeleton-rows />
+  }
+</gadia-page-layout>
+@if (isListOpen() && year(); as shown) {
+  <gadia-versions-drawer
+    [year]="shown"
+    [versions]="versions() ?? []"
+    [openId]="draft()?.id ?? ''"
+    (chosen)="openVersion($event)"
+    (changed)="loadVersions()"
+    (closed)="isListOpen.set(false)"
+  />
+}

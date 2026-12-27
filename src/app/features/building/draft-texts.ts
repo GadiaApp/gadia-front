@@ -35,15 +35,6 @@ export const writePlace = ({
 
 export const weekdayName = nameDay;
 
-/** "1 h", "1 h 30", with spaces that never cut */
-export const writeLength = (minutes: number) => {
-  const [hours, rest] = [Math.floor(minutes / 60), Math.round(minutes % 60)];
-  if (!hours) return `${rest}\u00a0min`;
-  return rest
-    ? `${hours}\u00a0h\u00a0${String(rest).padStart(2, '0')}`
-    : `${hours}\u00a0h`;
-};
-
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
 /**
@@ -225,6 +216,19 @@ export class DraftBook {
       case 'link_ordered':
         return 'Ces séances ne sont pas dans l’ordre demandé.';
     }
+  }
+
+  /** Only the room is in the way: the person can choose another */
+  needsRoom({ state, issues }: Place) {
+    const blocking = issues.filter(({ level }) => level !== 'wished');
+    return (
+      state === 'impossible' &&
+      blocking.every(
+        ({ code, targetId }) =>
+          code === 'room_busy' ||
+          (code === 'unavailable' && !!targetId && this.rooms.has(targetId)),
+      )
+    );
   }
 
   /** The most serious first, each said once */

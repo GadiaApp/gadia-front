@@ -73,7 +73,9 @@ import { SchoolBrand } from './school-brand';
           tabindex="-1"
           data-controls="full"
           [attr.data-density]="isCompact() ? barDensity() : null"
-          class="mx-auto flex w-full max-w-[72rem] flex-col gap-5 px-4 pt-6 pb-8 outline-none md:px-6 md:pt-7"
+          [class.max-w-[86rem]]="wide()"
+          [class.max-w-[72rem]]="!wide()"
+          class="mx-auto flex w-full flex-col gap-5 px-4 pt-6 pb-8 outline-none md:px-6 md:pt-7"
         >
           <ng-content />
         </main>
@@ -85,6 +87,9 @@ import { SchoolBrand } from './school-brand';
 export class PageLayout {
   /** For the lists of the staff */
   readonly compact = input(false, { transform: booleanAttribute });
+
+  /** A page with a panel next to a whole week */
+  readonly wide = input(false, { transform: booleanAttribute });
 
   /** The page is about a year to come: its background says so */
   readonly preparing = input(false);

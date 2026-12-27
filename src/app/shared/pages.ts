@@ -59,6 +59,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('timetable.view'),
   },
   {
+    address: '/emploi-du-temps/construire',
+    group: 'Emploi du temps',
+    icon: 'grid-four',
+    label: 'Construire',
+    detail: 'Préparez les emplois du temps, puis publiez-les.',
+    button: 'Ouvrir le brouillon',
+    isOpen: (abilities) => abilities.can('timetable.build'),
+  },
+  {
     address: '/classes',
     group: 'Établissement',
     icon: 'chalkboard-teacher',
