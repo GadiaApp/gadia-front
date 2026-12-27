@@ -8,6 +8,9 @@ import {
   test,
 } from './school';
 
+/** Class of the demonstration school that still has a lesson to place */
+const CLASS_TO_FINISH = '1re F';
+
 test('prepares a version, places a lesson and publishes it', async ({
   page,
   request,
@@ -28,6 +31,7 @@ test('prepares a version, places a lesson and publishes it', async ({
   await expect(grid.getByRole('button').first()).toBeVisible();
   await checkScreen(page);
 
+  await page.getByLabel('Choisir : classe').selectOption(CLASS_TO_FINISH);
   await page.locator('.ae-toplace').first().click();
   await grid
     .getByRole('button', { name: /^Impossible/ })
