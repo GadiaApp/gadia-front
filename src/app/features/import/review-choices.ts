@@ -13,6 +13,7 @@ import { ImportAnswers } from './import-answers';
 import { ItemPages } from './item-pages';
 import { ShownImport } from './import-texts';
 import { ReviewList } from './review-list';
+import { ReviewName } from './review-name';
 import {
   countOf,
   DOUBTS,
@@ -35,7 +36,7 @@ const ROLE_OF_FILE: Record<string, string> = {
  */
 @Component({
   selector: 'gadia-review-choices',
-  imports: [AeBadge, AeIcon, ReviewList],
+  imports: [AeBadge, AeIcon, ReviewList, ReviewName],
   templateUrl: './review-choices.html',
   host: { class: 'flex flex-col gap-2.5' },
   changeDetection: ChangeDetectionStrategy.OnPush,

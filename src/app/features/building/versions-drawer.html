@@ -165,5 +165,16 @@
         </button>
       </div>
     </form>
+    @if (canImport) {
+      <section class="flex flex-col gap-2">
+        <h3 class="ae-ui ae-strong">Partir d’un fichier</h3>
+        <p class="ae-small ae-muted">
+          Un fichier CSV d’un autre logiciel remplit un nouveau brouillon.
+        </p>
+        <div>
+          <a aeButton routerLink="/classes/importer">Importer un fichier</a>
+        </div>
+      </section>
+    }
   </div>
 </ae-modal>

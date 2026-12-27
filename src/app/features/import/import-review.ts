@@ -159,7 +159,7 @@ export class ImportReview implements OnInit {
   protected readonly obstacle = computed(() => {
     const open = this.shown().openDoubts;
     if (open)
-      return `Décidez d’abord pour ${counted(open, 'personne à vérifier', 'personnes à vérifier')}.`;
+      return `Décidez d’abord pour ${counted(open, 'cas à vérifier', 'cas à vérifier')}.`;
     if (this.answers.isBusy()) return 'Gadia met l’aperçu à jour.';
     if (this.asksCode() && !this.schoolCode().trim())
       return 'Recopiez d’abord le code de votre établissement.';

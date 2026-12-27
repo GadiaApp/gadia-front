@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AeBadge,
   AeBanner,
@@ -19,6 +20,7 @@ import {
 } from '@gadia/aether-ui';
 import { Observable } from 'rxjs';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYear, yearName } from '@core/school-years';
@@ -47,12 +49,14 @@ const STATES = {
     AeInlineQuestion,
     AeInput,
     AeModal,
+    RouterLink,
   ],
   templateUrl: './versions-drawer.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VersionsDrawer {
   private readonly api = inject(ApiClient);
+  protected readonly canImport = inject(Abilities).can('import.run');
   protected readonly states = STATES;
   protected readonly formatPeriod = formatPeriod;
 
