@@ -1,3 +1,33 @@
+<ng-template #cards let-list>
+  <div class="ae-cols-2-even">
+    @for (model of list; track model.id) {
+      <ae-alert-card
+        [heading]="model.name"
+        [reach]="counted(reachOf(model).length, 'écran') + '.'"
+        [detail]="describeReachOf(model)"
+      >
+        <ae-display-preview thin [label]="model.name">
+          <ae-alert-screen
+            [heading]="model.heading"
+            [text]="model.text ?? undefined"
+            [icon]="model.icon"
+            [color]="model.color"
+            [drill]="model.kind === 'drill'"
+          />
+        </ae-display-preview>
+        <button
+          aeActions
+          aeButton
+          [attr.aria-label]="'Préparer : ' + model.name"
+          [disabled]="!model.displayIds.length"
+          (click)="prepare(model)"
+        >
+          Préparer
+        </button>
+      </ae-alert-card>
+    }
+  </div>
+</ng-template>
 <gadia-page-layout>
   <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
     <div class="flex flex-col gap-0.5">
@@ -77,46 +107,50 @@
           />
         </ae-display-preview>
       </div>
+      @if (alert.keepingIds.length) {
+        <p class="ae-ui">
+          {{
+            alert.keepingIds.length > 1
+              ? counted(
+                  alert.keepingIds.length,
+                  "autre écran",
+                  "autres écrans"
+                ) + " gardent"
+              : "Un autre écran garde"
+          }}
+          la consigne précédente, pour ne rien dire de l’intrusion.
+        </p>
+      }
+      @if (nextModels().length) {
+        <div>
+          <h2 class="ae-heading">Passer à une autre alerte</h2>
+          <p class="ae-ui ae-muted">
+            Elle remplace l’alerte en cours, sans « {{ alert.overHeading }} »
+            entre les deux.
+          </p>
+        </div>
+        <ng-container
+          [ngTemplateOutlet]="cards"
+          [ngTemplateOutletContext]="{ $implicit: nextModels() }"
+        />
+      }
     </section>
   } @else if (state()) {
-    <div class="ae-cols-2-even">
-      @for (model of models(); track model.id) {
-        <ae-alert-card
-          [heading]="model.name"
-          [reach]="counted(model.displayIds.length, 'écran') + '.'"
-          [detail]="describeReachOf(model)"
-        >
-          <ae-display-preview thin [label]="model.name">
-            <ae-alert-screen
-              [heading]="model.heading"
-              [text]="model.text ?? undefined"
-              [icon]="model.icon"
-              [color]="model.color"
-              [drill]="model.kind === 'drill'"
-            />
-          </ae-display-preview>
-          <button
-            aeActions
-            aeButton
-            [attr.aria-label]="'Préparer : ' + model.name"
-            [disabled]="!model.displayIds.length"
-            (click)="prepare(model)"
-          >
-            Préparer
-          </button>
-        </ae-alert-card>
-      }
-    </div>
+    <ng-container
+      [ngTemplateOutlet]="cards"
+      [ngTemplateOutletContext]="{ $implicit: models() }"
+    />
   } @else if (!problem()) {
     <ae-skeleton-rows [rows]="6" />
   }
   @if (ready(); as model) {
     <ae-modal
-      [heading]="'Déclencher : ' + model.name"
+      [heading]="(running() ? 'Passer à : ' : 'Déclencher : ') + model.name"
       [description]="
-        counted(model.displayIds.length, 'écran') +
-        (model.displayIds.length > 1 ? ' vont' : ' va') +
-        ' montrer ce message.'
+        counted(reachOf(model).length, 'écran') +
+        (reachOf(model).length > 1 ? ' vont' : ' va') +
+        ' montrer ce message' +
+        (running() ? ', à la place de « ' + running()!.name + ' ».' : '.')
       "
       [open]="true"
       (openChange)="$event || ready.set(null)"

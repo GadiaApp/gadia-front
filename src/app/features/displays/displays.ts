@@ -46,6 +46,12 @@ const STATES: Record<
   over: { text: 'Terminé', tone: 'neutral' },
 };
 
+const POWER_DONE = {
+  on: 'C’est demandé. Les écrans s’allument dans la minute, jusqu’à minuit.',
+  off: 'C’est demandé. Les écrans s’éteignent dans la minute, jusqu’à minuit.',
+  auto: 'Les écrans suivent de nouveau leurs horaires.',
+};
+
 /**
  * The information displays of the school, then their messages. Each part only shows to those
  * who can use it.
@@ -104,6 +110,9 @@ export class Displays {
     const offline = all.filter(({ isOnline }) => !isOnline).length;
     return `${counted(all.length, 'écran')}${offline ? `, dont ${offline} hors ligne` : ''}`;
   });
+  protected readonly onCount = computed(
+    () => this.displays()?.filter(({ power }) => !power.isOff).length ?? 0,
+  );
   protected readonly messages = computed(() =>
     (this.written()?.messages ?? []).filter(
       ({ state }) => this.showsOver() || state !== 'over',
@@ -146,6 +155,15 @@ export class Displays {
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
     });
+  }
+
+  /** An alert shows even on a display that is off */
+  protected turn(displays: Display[], power: 'on' | 'off' | 'auto') {
+    const displayIds = displays.map(({ id }) => id);
+    this.change.send(
+      this.api.call('displays.switch', { body: { displayIds, power } }),
+      () => this.finish(POWER_DONE[power]),
+    );
   }
 
   protected compose(id: string) {

@@ -9,8 +9,24 @@ export type AlertModel = State['models'][number];
 export type Running = NonNullable<State['running']>;
 type Display = State['displays'][number];
 
+/**
+ * Displays that an alert would use now. Those of the running one follow it, or they would keep
+ * a former order. An intrusion stays on its own displays. Same rule as the API.
+ */
+export function listReach(
+  { kind, displayIds }: AlertModel,
+  running: Running | null,
+) {
+  if (!running || kind === 'intrusion') return displayIds;
+  const shown = running.deliveries.map(({ displayId }) => displayId);
+  return [...new Set([...displayIds, ...shown, ...running.keepingIds])];
+}
+
 /** "Hall d’entrée, Étage 2 et 3 autres" */
-export function describeReachOf({ displayIds }: AlertModel, all: Display[]) {
+export function describeReachOf(
+  { displayIds }: Pick<AlertModel, 'displayIds'>,
+  all: Display[],
+) {
   const names = all
     .filter(({ id }) => displayIds.includes(id))
     .map(({ name }) => name);

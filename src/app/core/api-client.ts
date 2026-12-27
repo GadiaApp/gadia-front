@@ -214,6 +214,7 @@ const ROUTES = {
   'my_account.list_events': ['GET', '/api/account/events'],
   'displays.index': ['GET', '/api/displays'],
   'displays.link': ['POST', '/api/displays'],
+  'displays.switch': ['POST', '/api/displays/power'],
   'displays.update': ['PUT', '/api/displays/:id'],
   'displays.remove': ['DELETE', '/api/displays/:id'],
   'displays.preview': ['POST', '/api/displays/:id/preview'],

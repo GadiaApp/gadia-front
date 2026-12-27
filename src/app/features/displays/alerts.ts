@@ -6,6 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
   AeActions,
@@ -39,6 +40,7 @@ import {
   AlertModel,
   describeDelivery,
   describeReachOf,
+  listReach,
   listUnreached,
 } from './alert-texts';
 
@@ -49,7 +51,8 @@ const RUNNING_WAIT_MS = 3_000;
 const WORD = 'ALERTE';
 
 /**
- * Starts an alert on the displays in two gestures, follows it, and ends it.
+ * Starts an alert on the displays in two gestures, follows it, gives its place to another one,
+ * and ends it.
  */
 @Component({
   selector: 'gadia-alerts',
@@ -67,6 +70,7 @@ const WORD = 'ALERTE';
     AeInput,
     AeModal,
     AeSkeletonRows,
+    NgTemplateOutlet,
     PageLayout,
     RouterLink,
   ],
@@ -96,6 +100,17 @@ export class Alerts {
     (this.state()?.models ?? []).filter(({ kind }) => kind !== 'over'),
   );
   protected readonly running = computed(() => this.state()?.running ?? null);
+  /** Those that can take the place of the running one: never itself, nor a drill for a real one */
+  protected readonly nextModels = computed(() => {
+    const running = this.running();
+    return this.models().filter(
+      ({ kind, name }) =>
+        !(kind === running?.kind && name === running.name) && kind !== 'drill',
+    );
+  });
+  /** Displays of an alert that starts now: also those that show the running one */
+  protected readonly reachOf = (model: AlertModel) =>
+    listReach(model, this.running());
   protected readonly unreached = computed(() => {
     const [running, state] = [this.running(), this.state()];
     return running && state ? listUnreached(running, state.displays) : [];
@@ -103,7 +118,9 @@ export class Alerts {
   protected readonly others = computed(() => {
     const state = this.state();
     const left =
-      (state?.displays.length ?? 0) - (state?.running?.deliveries.length ?? 0);
+      (state?.displays.length ?? 0) -
+      (state?.running?.deliveries.length ?? 0) -
+      (state?.running?.keepingIds.length ?? 0);
     if (left < 1) return '';
     return left > 1
       ? `${left} autres écrans ne montrent rien de spécial.`
@@ -115,8 +132,13 @@ export class Alerts {
   protected readonly formatMoment = formatMoment;
   protected readonly describeDelivery = describeDelivery;
   protected readonly describeReachOf = (model: AlertModel) =>
-    describeReachOf(model, this.state()?.displays ?? []);
+    describeReachOf(
+      { displayIds: this.reachOf(model) },
+      this.state()?.displays ?? [],
+    );
 
+  /** The alert that the person saw while preparing the next one */
+  private replaced: string | null = null;
   private pending = Subscription.EMPTY;
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -136,7 +158,8 @@ export class Alerts {
       next: (state) => {
         this.problem.set('');
         this.state.set(state);
-        if (state.running) this.ready.set(null);
+        if (state.running && state.running.id !== this.replaced)
+          this.ready.set(null);
         this.wait(state.running ? RUNNING_WAIT_MS : USUAL_WAIT_MS);
       },
       error: (failure: ApiFailure) => {
@@ -154,13 +177,14 @@ export class Alerts {
     this.change.problem.set('');
     this.typed.set('');
     this.isTyping.set(false);
+    this.replaced = this.running()?.id ?? null;
     this.ready.set(model);
   }
 
   protected start() {
     const model = this.ready();
     if (!model) return;
-    const body = { modelId: model.id };
+    const body = { modelId: model.id, replaces: this.replaced };
     this.change.send(this.api.call('alerts.start', { body }), () => {
       this.ready.set(null);
       this.load();
