@@ -1,0 +1,209 @@
+<div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+  <div class="flex min-w-0 flex-1 flex-col gap-4">
+    <ae-check-step
+      heading="Contrôle avant de lancer"
+      [state]="!store.check() ? undefined : isBlocked() ? 'blocking' : 'good'"
+      [status]="
+        !store.check()
+          ? undefined
+          : isBlocked()
+            ? obstacles().length + tooMany().length + ' à corriger'
+            : 'Rien n’empêche de chercher'
+      "
+    >
+      @if (store.check()) {
+        @if (isBlocked()) {
+          <ul class="flex flex-col gap-3">
+            @for (one of obstacles(); track $index) {
+              <li
+                class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+              >
+                <strong class="ae-ui min-w-0 flex-[1_1_18rem]">{{
+                  one.text
+                }}</strong>
+                <a aeButton size="sm" [routerLink]="fixLinks[one.link].path">{{
+                  fixLinks[one.link].label
+                }}</a>
+              </li>
+            }
+            @for (text of tooMany(); track text) {
+              <li>
+                <strong class="ae-ui">{{ text }}</strong>
+              </li>
+            }
+          </ul>
+          <p class="ae-small ae-muted">
+            Une fois ces points corrigés, le contrôle peut en trouver d’autres.
+          </p>
+        } @else {
+          <p class="ae-ui ae-muted">
+            Ce contrôle ne voit pas tout : le calcul dira si une grille existe.
+          </p>
+        }
+      } @else if (breakdown()) {
+        <p class="ae-ui ae-muted">Le contrôle n’a pas pu avoir lieu.</p>
+      } @else {
+        <p class="ae-ui ae-muted" role="status">Vérification en cours…</p>
+      }
+    </ae-check-step>
+    @if (leftOut().length) {
+      <ae-check-step
+        [heading]="
+          leftOut().length > 1
+            ? leftOut().length + ' règles que le calcul ne connaît pas encore'
+            : 'Une règle que le calcul ne connaît pas encore'
+        "
+      >
+        <p class="ae-ui ae-muted">
+          Gadia les vérifiera après le calcul et vous montrera ce qui n’est pas
+          respecté.
+        </p>
+        <ul class="ae-ui list-disc pl-5">
+          @for (rule of leftOut(); track rule.code) {
+            <li>{{ describeLeftOut(rule) }}</li>
+          }
+        </ul>
+      </ae-check-step>
+    }
+    <ae-check-step heading="Ce que le calcul peut bouger">
+      <ae-radio-group
+        label="Ce que le calcul garde"
+        [options]="keepsOptions()"
+        [value]="keeps()"
+        (valueChange)="keeps.set($event ?? 'locked')"
+      />
+      <ae-field
+        label="Durée maximale"
+        hint="Le calcul peut finir plus tôt."
+        class="max-w-[16rem]"
+      >
+        <select #duration aeInput (change)="maxSeconds.set(+duration.value)">
+          @for (one of durations(); track one.seconds) {
+            <option
+              [value]="one.seconds"
+              [selected]="one.seconds === maxSeconds()"
+            >
+              {{ one.label }}
+            </option>
+          }
+        </select>
+      </ae-field>
+    </ae-check-step>
+    <ae-check-step heading="Vos préférences">
+      <p class="ae-ui ae-muted">
+        Partez d’un réglage tout fait. Vous pouvez ensuite l’ajuster.
+      </p>
+      <ae-radio-group
+        label="Réglages tout faits"
+        layout="cards"
+        [options]="presets"
+        [value]="preset()"
+        (valueChange)="choosePreset($event)"
+      />
+      <button
+        aeButton
+        size="sm"
+        variant="quiet"
+        class="self-start"
+        [icon]="isDetailed() ? 'caret-up' : 'caret-down'"
+        [attr.aria-expanded]="isDetailed()"
+        (click)="isDetailed.set(!isDetailed())"
+      >
+        {{ isDetailed() ? "Masquer le détail" : "Régler en détail" }}
+      </button>
+      @if (isDetailed()) {
+        <div class="flex flex-col">
+          @for (one of preferences; track one.id) {
+            <ae-importance-scale
+              optional
+              [label]="one.name"
+              [value]="importanceOf(one.id)"
+              (valueChange)="setImportance(one.id, $event)"
+            />
+          }
+        </div>
+      }
+    </ae-check-step>
+  </div>
+  <aside
+    class="ae-card flex flex-none flex-col gap-4 p-5 lg:sticky lg:top-20 lg:w-[320px]"
+    aria-label="Lancer le calcul"
+  >
+    @if (breakdown(); as reason) {
+      <div class="flex flex-col gap-1" role="status">
+        <h2 class="ae-h3">Le calcul automatique ne répond pas</h2>
+        <p class="ae-ui ae-muted">{{ reason }}</p>
+      </div>
+      <button
+        aeButton
+        variant="primary"
+        icon="arrow-clockwise"
+        (click)="retry()"
+      >
+        Réessayer
+      </button>
+      <a
+        aeButton
+        routerLink="/emploi-du-temps/construire"
+        queryParamsHandling="preserve"
+        >Placer à la main</a
+      >
+    } @else if (busy(); as other) {
+      <div class="flex flex-col gap-1" role="status">
+        <h2 class="ae-h3">Un calcul est déjà en cours</h2>
+        <p class="ae-ui ae-muted">{{ other.text }}</p>
+      </div>
+      <p class="ae-ui">
+        Un seul calcul à la fois. Vous pouvez préparer vos réglages en
+        attendant.
+      </p>
+      <a
+        aeButton
+        variant="primary"
+        [routerLink]="[]"
+        [queryParams]="{ version: other.timetableId }"
+        queryParamsHandling="merge"
+        >Voir ce calcul</a
+      >
+    } @else {
+      <h2 class="ae-h3">Lancer</h2>
+      <ul class="ae-ui flex flex-col gap-2">
+        <li class="flex items-center gap-2.5">
+          <ae-icon size="sm" name="plus-circle" />{{ waitingText() }}
+        </li>
+        <li class="flex items-center gap-2.5">
+          <ae-icon size="sm" name="lock-simple" />{{ keptText() }}
+        </li>
+        <li class="flex items-center gap-2.5">
+          <ae-icon size="sm" name="timer" />{{ writeDuration(maxSeconds()) }}
+          au plus
+        </li>
+        <li class="flex items-center gap-2.5">
+          <ae-icon size="sm" name="sliders-horizontal" />Préférences :
+          {{ presetText() }}
+        </li>
+      </ul>
+      <p class="ae-ui flex items-start gap-2.5">
+        <ae-icon name="shield-check" />
+        <strong>Aucun nom d’élève ni de professeur n’est envoyé.</strong>
+      </p>
+      <button
+        aeButton
+        variant="primary"
+        [disabled]="!store.check() || isBlocked()"
+        [loading]="store.sending()"
+        aria-describedby="start-help"
+        (click)="start()"
+      >
+        Lancer le calcul
+      </button>
+      <p id="start-help" class="ae-small ae-muted">
+        {{
+          isBlocked()
+            ? "Corrigez d’abord les points du contrôle."
+            : "Vous pourrez fermer la page et revenir."
+        }}
+      </p>
+    }
+  </aside>
+</div>

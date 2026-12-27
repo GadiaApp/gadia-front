@@ -116,6 +116,25 @@ const TEXTS: Record<string, string> = {
     'La version en place se termine après celle-ci : la fin de l’année n’aurait plus de cours. Reculez le dernier jour.',
   E_WEEKS_MISSING:
     'Des séances ont lieu une semaine sur deux, mais toutes les semaines n’ont pas encore leur lettre, A ou B.',
+  E_SOLVER_MISSING: 'Le calcul automatique n’est pas réglé sur ce serveur.',
+  E_SOLVER_UNREACHABLE:
+    'Le calcul automatique ne répond pas. Réessayez dans quelques minutes.',
+  E_SOLVER_KEY_REFUSED:
+    'La clé du calcul automatique est refusée. La personne qui gère le serveur doit la vérifier.',
+  E_SOLVER_BUSY:
+    'Le calcul automatique a trop de demandes. Réessayez dans quelques minutes.',
+  E_SOLVER_INCOMPATIBLE:
+    'Gadia et le calcul automatique n’ont pas la même version. La personne qui gère le serveur doit mettre Gadia à jour.',
+  E_SOLVER_REFUSED:
+    'Le calcul automatique refuse ces données. Prévenez la personne qui gère le serveur.',
+  E_INVALID_GRID:
+    'La réponse du calcul automatique ne respecte pas les règles. Gadia l’a refusée.',
+  E_CALCULATION_OPEN:
+    'Un autre calcul est déjà en cours. Attendez sa fin, ou arrêtez-le.',
+  E_CALCULATION_CLOSED:
+    'Ce calcul est déjà terminé, accepté ou abandonné. Rechargez la page.',
+  E_CALCULATION_BLOCKED:
+    'Il manque quelque chose pour lancer le calcul. Le contrôle dit quoi.',
   E_CONFLICTS_LEFT: 'Il reste des conflits à corriger ou à accepter.',
   E_DISPLAY_CODE:
     'Ce code n’est pas le bon, ou il a changé. Recopiez celui que l’écran montre maintenant.',
