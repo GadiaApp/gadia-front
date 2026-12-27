@@ -43,11 +43,9 @@ import { SchoolBrand } from './school-brand';
   template: `
     <a [aeSkipLink]="content">Aller au contenu</a>
     <div class="flex min-h-dvh">
-      <gadia-main-menu
-        aeMenuColumn
-        data-controls="full"
-        [attr.data-density]="barDensity()"
-      />
+      <div aeMenuColumn data-controls="full" [attr.data-density]="barDensity()">
+        <gadia-main-menu />
+      </div>
       <div
         class="flex min-w-0 flex-1 flex-col"
         [class.gadia-preparing]="preparing()"
