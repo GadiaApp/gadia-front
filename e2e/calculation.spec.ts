@@ -48,7 +48,7 @@ test('calculates a draft, compares, and makes another draft of it', async ({
 
   await page.getByRole('link', { name: 'Compléter automatiquement' }).click();
   await expect(page.getByText('Rien n’empêche de chercher')).toBeVisible();
-  await page.getByText('Garder toutes les séances déjà placées').click();
+  await page.getByText('Garder les séances verrouillées').click();
   await page.getByRole('button', { name: 'Régler en détail' }).click();
   await checkScreen(page);
 
@@ -72,6 +72,7 @@ test('calculates a draft, compares, and makes another draft of it', async ({
   await expect(
     page.getByRole('heading', { name: 'Aucune grille complète n’existe' }),
   ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('laissez-les d’abord bouger')).toBeVisible();
   await checkScreen(page);
 
   await page.getByRole('button', { name: 'Revenir aux réglages' }).click();

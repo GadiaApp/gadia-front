@@ -101,8 +101,9 @@ function* listPlaces({ days, cycle, rooms }, session) {
 }
 
 /**
- * Keeps what has a place, and gives one to the others: the first free one, or that of
- * lessons that can go elsewhere.
+ * Keeps what has a place of its own, and gives one to the others: the first free one, or that of
+ * lessons that can go elsewhere. The order of the lessons changes with their identifiers, and some
+ * orders lead nowhere: the others are tried too.
  */
 function complete(problem, kept, pastSlots = []) {
   const closed = listClosed(problem, pastSlots);
@@ -163,9 +164,22 @@ function complete(problem, kept, pastSlots = []) {
     for (const [id, place] of history) if (!placed.has(id)) add(id, place);
   };
 
-  for (const { sessionId, ...place } of kept) add(sessionId, place);
+  for (const { sessionId, ...place } of kept)
+    if (locked.has(sessionId) || !listBlockers(sessionId, place).size)
+      add(sessionId, place);
+  const start = new Map(placed);
   const left = problem.sessions.filter(({ id }) => !placed.has(id));
-  const added = left.filter(({ id }) => settle(id, MOST_PUSHES));
+  const tryOrder = (first, pushes) => {
+    restore(start);
+    const order = [...left.slice(first), ...left.slice(0, first)];
+    return order.filter(({ id }) => settle(id, pushes));
+  };
+  let added = [];
+  for (const pushes of [MOST_PUSHES, MOST_PUSHES + 1])
+    for (let first = 0; first < left.length; first++) {
+      if (added.length === left.length) break;
+      added = tryOrder(first, pushes);
+    }
   const placements = [...placed].map(([sessionId, place]) => ({
     sessionId,
     ...place,

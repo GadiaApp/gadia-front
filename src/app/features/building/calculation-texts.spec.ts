@@ -92,7 +92,9 @@ describe('What blocks a calculation', () => {
   it('names the lessons that cannot go together', () => {
     expect(
       textOf({ cause: 'conflicting_locks', lessonIds: ['l1', 'l2'] }),
-    ).toBe('Des séances verrouillées se gênent : Anglais, 2de B ; EPS, 2de B.');
+    ).toBe(
+      'Des séances qui ne doivent pas bouger se gênent : Anglais, 2de B ; EPS, 2de B.',
+    );
   });
 
   it('never shows a code', () => {

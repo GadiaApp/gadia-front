@@ -87,7 +87,7 @@ export function describeMissing(
       };
     case 'locks_clash':
       return {
-        text: `Des séances verrouillées se gênent : ${listLessons(ids, names)}.`,
+        text: `Des séances qui ne doivent pas bouger se gênent : ${listLessons(ids, names)}.`,
         link: 'board',
       };
     case 'room_capacity':
@@ -226,7 +226,7 @@ export function describeCause(finding: Finding, names: Names): Obstacle {
       };
     case 'conflicting_locks':
       return {
-        text: `Des séances verrouillées se gênent${which}.`,
+        text: `Des séances qui ne doivent pas bouger se gênent${which}.`,
         link: 'board',
       };
     case 'contradictory_bindings':
