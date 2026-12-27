@@ -72,9 +72,13 @@ export class VersionsDrawer {
     () => `Version ${this.versions().length + 1}`,
   );
 
-  /** The published one is the usual base of the next */
+  /** The last one published is the usual base of the next: the others end before it */
   protected readonly fromId = linkedSignal(
-    () => this.versions().find(({ state }) => state === 'published')?.id ?? '',
+    () =>
+      this.versions()
+        .filter(({ state }) => state === 'published')
+        .sort((one, other) => one.startsOn.localeCompare(other.startsOn))
+        .at(-1)?.id ?? '',
   );
   protected readonly editing = signal<Version | null>(null);
   protected readonly deletingId = signal('');

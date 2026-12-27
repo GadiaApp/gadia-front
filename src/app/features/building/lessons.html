@@ -184,124 +184,127 @@
         <ol aeLines>
           @for (lesson of lessons(); track lesson.id; let index = $index) {
             @let title = "Séance " + (index + 1);
-            <li class="gadia-lessonline" role="group" [attr.aria-label]="title">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <strong class="ae-ui w-[5.5rem]">{{ title }}</strong>
-                <select
-                  #length
-                  aeInput
-                  class="w-[7rem]"
-                  aria-label="Durée"
-                  [disabled]="store.saving() || lesson.isLocked"
-                  (change)="changeLength(lesson, length.value)"
-                >
-                  @for (one of lengths(); track one.slotCount) {
-                    <option
-                      [value]="one.slotCount"
-                      [selected]="one.slotCount === lesson.slotCount"
-                    >
-                      {{ one.text }}
-                    </option>
-                  }
-                </select>
-                <select
-                  #when
-                  aeInput
-                  class="w-[12rem]"
-                  aria-label="Semaines"
-                  [disabled]="store.saving() || lesson.isLocked"
-                  (change)="changeWeeks(lesson, when.value)"
-                >
-                  @for (one of weeks; track one[0]) {
-                    <option
-                      [value]="one[0]"
-                      [selected]="one[0] === lesson.weeks"
-                    >
-                      {{ one[1] }}
-                    </option>
-                  }
-                </select>
-                <select
-                  #type
-                  aeInput
-                  class="w-[13rem]"
-                  aria-label="Type de salle"
-                  [disabled]="store.saving() || lesson.isLocked"
-                  (change)="changeRoomType(lesson, type.value)"
-                >
-                  <option value="">Toute salle</option>
-                  @for (one of roomTypes(); track one.id) {
-                    <option
-                      [value]="one.id"
-                      [selected]="one.id === lesson.roomTypeId"
-                    >
-                      {{ one.name }}
-                    </option>
-                  }
-                </select>
-                @if (canDetail()) {
-                  <button
-                    aeButton
-                    size="sm"
-                    variant="quiet"
-                    [attr.aria-expanded]="detailId() === lesson.id"
-                    (click)="
-                      detailId.set(detailId() === lesson.id ? '' : lesson.id)
-                    "
+            <li class="px-4 py-3">
+              <div role="group" [attr.aria-label]="title">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <strong class="ae-ui w-[5.5rem]">{{ title }}</strong>
+                  <select
+                    #length
+                    aeInput
+                    class="w-[7rem]"
+                    aria-label="Durée"
+                    [disabled]="store.saving() || lesson.isLocked"
+                    (change)="changeLength(lesson, length.value)"
                   >
-                    Élèves et professeurs
-                  </button>
-                }
-                @if (lesson.isLocked) {
-                  <span class="ae-small ae-muted inline-flex items-center gap-1"
-                    ><ae-icon size="sm" name="lock-simple" />Verrouillée</span
+                    @for (one of lengths(); track one.slotCount) {
+                      <option
+                        [value]="one.slotCount"
+                        [selected]="one.slotCount === lesson.slotCount"
+                      >
+                        {{ one.text }}
+                      </option>
+                    }
+                  </select>
+                  <select
+                    #when
+                    aeInput
+                    class="w-[12rem]"
+                    aria-label="Semaines"
+                    [disabled]="store.saving() || lesson.isLocked"
+                    (change)="changeWeeks(lesson, when.value)"
                   >
-                } @else {
-                  <button
-                    aeIconButton
-                    class="ml-auto"
-                    icon="trash"
-                    [label]="'Retirer la séance ' + (index + 1)"
-                    [disabled]="store.saving()"
-                    (click)="remove(lesson)"
-                  ></button>
-                }
-              </div>
-              @if (detailId() === lesson.id) {
-                <div class="flex flex-wrap gap-x-10 gap-y-4 pt-3">
-                  @if (shown.course.groups.length > 1) {
-                    <fieldset class="flex flex-col gap-1.5">
-                      <legend class="ae-ui ae-strong">Élèves</legend>
-                      @for (group of shown.course.groups; track group.id) {
-                        <ae-checkbox
-                          [label]="group.name"
-                          [value]="isIn(lesson.groupIds, group.id)"
-                          (valueChange)="
-                            toggle(lesson, 'groupIds', group.id, $event)
-                          "
-                        />
-                      }
-                    </fieldset>
+                    @for (one of weeks; track one[0]) {
+                      <option
+                        [value]="one[0]"
+                        [selected]="one[0] === lesson.weeks"
+                      >
+                        {{ one[1] }}
+                      </option>
+                    }
+                  </select>
+                  <select
+                    #type
+                    aeInput
+                    class="w-[13rem]"
+                    aria-label="Type de salle"
+                    [disabled]="store.saving() || lesson.isLocked"
+                    (change)="changeRoomType(lesson, type.value)"
+                  >
+                    <option value="">Toute salle</option>
+                    @for (one of roomTypes(); track one.id) {
+                      <option
+                        [value]="one.id"
+                        [selected]="one.id === lesson.roomTypeId"
+                      >
+                        {{ one.name }}
+                      </option>
+                    }
+                  </select>
+                  @if (canDetail()) {
+                    <button
+                      aeButton
+                      size="sm"
+                      variant="quiet"
+                      [attr.aria-expanded]="detailId() === lesson.id"
+                      (click)="
+                        detailId.set(detailId() === lesson.id ? '' : lesson.id)
+                      "
+                    >
+                      Élèves et professeurs
+                    </button>
                   }
-                  @if (team().length > 1) {
-                    <fieldset class="flex flex-col gap-1.5">
-                      <legend class="ae-ui ae-strong">Professeurs</legend>
-                      @for (person of team(); track person.id) {
-                        <ae-checkbox
-                          [label]="nameOf(person)"
-                          [value]="isIn(lesson.teacherIds, person.id)"
-                          (valueChange)="
-                            toggle(lesson, 'teacherIds', person.id, $event)
-                          "
-                        />
-                      }
-                    </fieldset>
+                  @if (lesson.isLocked) {
+                    <span
+                      class="ae-small ae-muted inline-flex items-center gap-1"
+                      ><ae-icon size="sm" name="lock-simple" />Verrouillée</span
+                    >
+                  } @else {
+                    <button
+                      aeIconButton
+                      class="ml-auto"
+                      icon="trash"
+                      [label]="'Retirer la séance ' + (index + 1)"
+                      [disabled]="store.saving()"
+                      (click)="remove(lesson)"
+                    ></button>
                   }
                 </div>
-              }
+                @if (detailId() === lesson.id) {
+                  <div class="flex flex-wrap gap-x-10 gap-y-4 pt-3">
+                    @if (shown.course.groups.length > 1) {
+                      <fieldset class="flex flex-col gap-1.5">
+                        <legend class="ae-ui ae-strong">Élèves</legend>
+                        @for (group of shown.course.groups; track group.id) {
+                          <ae-checkbox
+                            [label]="group.name"
+                            [value]="isIn(lesson.groupIds, group.id)"
+                            (valueChange)="
+                              toggle(lesson, 'groupIds', group.id, $event)
+                            "
+                          />
+                        }
+                      </fieldset>
+                    }
+                    @if (team().length > 1) {
+                      <fieldset class="flex flex-col gap-1.5">
+                        <legend class="ae-ui ae-strong">Professeurs</legend>
+                        @for (person of team(); track person.id) {
+                          <ae-checkbox
+                            [label]="nameOf(person)"
+                            [value]="isIn(lesson.teacherIds, person.id)"
+                            (valueChange)="
+                              toggle(lesson, 'teacherIds', person.id, $event)
+                            "
+                          />
+                        }
+                      </fieldset>
+                    }
+                  </div>
+                }
+              </div>
             </li>
           } @empty {
-            <li class="ae-ui ae-muted">Aucune séance pour l’instant.</li>
+            <li class="ae-ui ae-muted p-4">Aucune séance pour l’instant.</li>
           }
         </ol>
         <div>

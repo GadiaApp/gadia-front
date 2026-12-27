@@ -79,6 +79,9 @@ const KINDS: Record<string, OwnerKind> = {
   salle: 'room',
 };
 
+/** Pixels for one hour: with a finger, half a lesson still needs 44 of them */
+const HOUR = { mouse: 76, finger: 112 };
+
 /**
  * Builds a draft by hand: the API says what is free, discouraged or impossible, and a person
  * chooses the place and the room.
@@ -116,6 +119,9 @@ export class Build {
   protected readonly list = inject(DraftList);
   protected readonly store = inject(DraftStore);
   protected readonly views = VIEWS;
+  protected readonly hourHeight = matchMedia('(pointer: coarse)').matches
+    ? HOUR.finger
+    : HOUR.mouse;
   protected readonly counted = counted;
   protected readonly formatHours = formatHours;
 

@@ -1,10 +1,8 @@
 <gadia-page-layout compact>
   @if (done(); as published) {
+    <h1 class="ae-pagehead__title">{{ published.name }} est publiée</h1>
     <div class="ae-card">
-      <ae-empty-state
-        icon="check-circle"
-        [heading]="published.name + ' est publiée'"
-      >
+      <ae-empty-state icon="check-circle" heading="C’est fait">
         Les élèves, leurs responsables et les professeurs voient ces cours à
         partir du {{ formatDay(published.startsOn) }}.
         <ng-container aeActions>

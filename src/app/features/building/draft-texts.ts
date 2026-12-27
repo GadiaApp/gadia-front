@@ -37,6 +37,10 @@ export const weekdayName = nameDay;
 
 const capital = (text: string) => text[0].toUpperCase() + text.slice(1);
 
+/** The longest first: identifiers have no order, and a new lesson must not land anywhere */
+const byLength = (first: Lesson, second: Lesson) =>
+  second.slotCount - first.slotCount || first.id.localeCompare(second.id);
+
 /**
  * A draft as the page reads it: its lessons with their names, and what goes together.
  */
@@ -51,7 +55,8 @@ export class DraftBook {
     readonly board: Board,
     choices: Choices,
   ) {
-    this.lessons = new Map(board.lessons.map((one) => [one.id, one]));
+    const lessons = [...board.lessons].sort(byLength);
+    this.lessons = new Map(lessons.map((one) => [one.id, one]));
     this.courses = new Map(board.courses.map((one) => [one.id, one]));
     this.groups = new Map(choices.groups.map((one) => [one.id, one]));
     this.rooms = new Map(choices.rooms.map(({ id, name }) => [id, name]));

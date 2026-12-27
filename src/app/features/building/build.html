@@ -421,6 +421,7 @@
             class="min-w-[44rem]"
             [conflictsOpen]="true"
             [label]="'Semaine de ' + (shownOwner()?.name ?? '')"
+            [hourHeight]="hourHeight"
             [days]="grid().days"
             [slots]="grid().periods"
             [closures]="grid().closures"

@@ -172,12 +172,25 @@ describe('Building a timetable', () => {
     app.http.expectOne('/api/timetables/v2/moves').request.body.moves;
 
   it('proposes to prepare a version when there is no draft', async () => {
-    await open([{ ...VERSION, state: 'published' }]);
+    await open([
+      {
+        ...VERSION,
+        id: 'v1',
+        name: 'Rentrée',
+        state: 'published',
+        endsOn: '2027-01-03',
+      },
+      {
+        ...VERSION,
+        state: 'published',
+        startsOn: '2027-01-04',
+      },
+    ]);
     expect(app.element.textContent).toContain('Aucun brouillon');
     await press('Préparer une version');
     await press('Créer ce brouillon');
     const { request } = app.http.expectOne('/api/years/y1/timetables');
-    expect(request.body).toEqual({ name: 'Version 2', fromId: 'v2' });
+    expect(request.body).toEqual({ name: 'Version 3', fromId: 'v2' });
   });
 
   it('places a lesson, then takes it back', async () => {
