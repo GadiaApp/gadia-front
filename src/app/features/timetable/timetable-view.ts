@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   booleanAttribute,
   ChangeDetectionStrategy,
@@ -62,6 +63,7 @@ import {
   weekLetter,
   writeMinute,
 } from './schedule';
+import { CalendarDrawer } from './calendar-drawer';
 import { Owner, ScheduleReader } from './schedule-reader';
 
 const CLOCK_MS = 30_000;
@@ -95,6 +97,8 @@ const SHEET = { height: 610, hour: 74 };
     AeScheduleWeek,
     AeSkeletonRows,
     AeSwipe,
+    CalendarDrawer,
+    NgTemplateOutlet,
   ],
   templateUrl: './timetable-view.html',
   host: { class: 'flex flex-col gap-4' },
@@ -117,6 +121,7 @@ export class TimetableView {
   /** The timetable of the person who looks at it: the changes to come are above */
   readonly own = input(false, { transform: booleanAttribute });
   readonly dayChange = output<string>();
+  protected readonly isCalendarOpen = signal(false);
 
   protected readonly now = signal(momentOf(new Date()));
   protected readonly monday = computed(() => mondayOf(this.day()));

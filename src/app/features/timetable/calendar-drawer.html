@@ -1,0 +1,79 @@
+<ae-modal
+  placement="side"
+  heading="Dans mon agenda"
+  [description]="owner().name"
+  [open]="true"
+  (openChange)="$event || closed.emit()"
+>
+  <div class="flex flex-col gap-5">
+    @if (problem()) {
+      <ae-banner tone="danger">
+        {{ problem() }}
+        @if (!isKnown()) {
+          <button aeActions aeButton size="sm" (click)="load()">
+            Réessayer
+          </button>
+        }
+      </ae-banner>
+    }
+    @if (isKnown()) {
+      <p>
+        Une adresse secrète montre ces cours dans l’agenda de votre téléphone ou
+        de votre ordinateur. Les changements y arrivent tout seuls, avec parfois
+        quelques heures de retard selon l’agenda.
+      </p>
+      @if (address()) {
+        <ae-copy-field
+          label="Adresse à donner à votre agenda"
+          help="Elle ne sera plus affichée après la fermeture de ce panneau."
+          [value]="address()"
+        />
+        <div>
+          <a aeButton icon="calendar-plus" [href]="calendarLink()">
+            Ouvrir dans mon agenda
+          </a>
+        </div>
+        <p class="ae-ui ae-muted">
+          Pour Google Agenda, copiez l’adresse, puis sur un ordinateur :
+          «&nbsp;Autres agendas&nbsp;», «&nbsp;À partir de l’URL&nbsp;».
+        </p>
+      } @else if (current()) {
+        <p class="ae-ui">{{ state() }}</p>
+        <p class="ae-ui ae-muted">
+          Gadia ne peut pas la montrer à nouveau. Si vous l’avez perdue,
+          créez-en une autre : l’ancienne ne marchera plus.
+        </p>
+      }
+      <ae-banner tone="warning" heading="Gardez cette adresse pour vous">
+        Toute personne qui l’a peut lire ces cours, sans mot de passe. Votre
+        service d’agenda les lit aussi. Si vous changez de mot de passe ou
+        déconnectez vos autres appareils, l’adresse est supprimée.
+      </ae-banner>
+    } @else if (!problem()) {
+      <ae-skeleton-rows [rows]="4" />
+    }
+  </div>
+  <div aeFooter class="flex flex-wrap gap-2">
+    @if (isKnown() && !address()) {
+      <button
+        aeButton
+        variant="primary"
+        [loading]="sending() === 'open'"
+        (click)="create()"
+      >
+        {{ current() ? "Créer une autre adresse" : "Créer l’adresse" }}
+      </button>
+    }
+    @if (current(); as existing) {
+      <button
+        aeButton
+        variant="danger-quiet"
+        [loading]="sending() === 'remove'"
+        (click)="remove(existing.id)"
+      >
+        Supprimer l’adresse
+      </button>
+    }
+    <button aeButton variant="quiet" (click)="closed.emit()">Fermer</button>
+  </div>
+</ae-modal>
