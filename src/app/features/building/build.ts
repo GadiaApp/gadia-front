@@ -36,9 +36,8 @@ import {
 } from '@gadia/aether-ui/timetable';
 import { forkJoin, of } from 'rxjs';
 
-import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
-import { SchoolYears } from '@core/school-years';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, formatHours } from '@shared/texts';
@@ -55,6 +54,7 @@ import {
   rankExchanges,
   rankPlaces,
 } from './board-view';
+import { DraftList } from './draft-list';
 import { DraftStore, Position, positionOf } from './draft-store';
 import {
   Exchange,
@@ -78,8 +78,6 @@ const KINDS: Record<string, OwnerKind> = {
   professeur: 'teacher',
   salle: 'room',
 };
-
-type Version = Response<'timetables.index'>[number];
 
 /**
  * Builds a draft by hand: the API says what is free, discouraged or impossible, and a person
@@ -107,15 +105,15 @@ type Version = Response<'timetables.index'>[number];
     VersionsDrawer,
     YearSelect,
   ],
-  providers: [DraftStore],
+  providers: [DraftList, DraftStore],
   templateUrl: './build.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Build {
   private readonly api = inject(ApiClient);
   private readonly router = inject(Router);
-  private readonly years = inject(SchoolYears);
   private readonly toaster = inject(AeToaster);
+  protected readonly list = inject(DraftList);
   protected readonly store = inject(DraftStore);
   protected readonly views = VIEWS;
   protected readonly counted = counted;
@@ -126,20 +124,15 @@ export class Build {
   readonly par = input<string>();
   readonly qui = input<string>();
 
+  /** The lesson to take in hand, when another page asks for it */
+  readonly seance = input<string>();
+
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
-  protected readonly year = computed(() => this.years.find(this.annee()));
-
-  /** Null until the first answer */
-  protected readonly versions = signal<Version[] | null>(null);
-  protected readonly listProblem = signal('');
+  protected readonly year = this.list.year;
+  protected readonly versions = this.list.versions;
+  protected readonly draft = this.list.draft;
   protected readonly isListOpen = signal(false);
-  protected readonly draft = computed(() => {
-    const drafts = (this.versions() ?? []).filter(
-      ({ state }) => state === 'draft',
-    );
-    return drafts.find(({ id }) => id === this.version()) ?? drafts.at(0);
-  });
 
   protected readonly by = computed(() =>
     this.par() && this.par()! in KINDS ? this.par()! : 'classe',
@@ -176,7 +169,9 @@ export class Build {
   protected readonly grid = computed(() => describeGrid(this.store.slots()));
   protected readonly hasSlots = computed(() => this.store.slots().length > 0);
 
-  protected readonly selectedId = signal<string | null>(null);
+  protected readonly selectedId = linkedSignal<string | null>(
+    () => this.seance() ?? null,
+  );
 
   /** The lesson in hand, as it is after each change, or null once it is gone */
   protected readonly lesson = computed(
@@ -231,6 +226,13 @@ export class Build {
   protected readonly broken = computed(() =>
     this.store.issues().filter(({ level }) => level === 'required'),
   );
+  protected readonly issuesText = computed(() => {
+    const [conflicts, broken] = [this.conflicts().length, this.broken().length];
+    const text = conflicts ? counted(conflicts, 'conflit') : 'Aucun conflit';
+    return broken
+      ? `${text}, ${counted(broken, 'règle non respectée', 'règles non respectées')}`
+      : text;
+  });
   protected readonly areIssuesOpen = signal(false);
 
   protected readonly courses = computed(() => {
@@ -308,15 +310,18 @@ export class Build {
     return doubt ? this.describeAll(doubt.issues, this.blockIds()) : [];
   });
 
+  /** Another room only helps when the room is a part of the problem */
+  protected readonly isRoomInDoubt = computed(() =>
+    (this.doubt()?.issues ?? []).some(
+      ({ code, targetId }) =>
+        code === 'room_busy' ||
+        (code === 'unavailable' &&
+          !!this.lesson()?.roomIds.includes(targetId ?? '')),
+    ),
+  );
+
   constructor() {
-    effect(() => {
-      const year = this.year();
-      untracked(() => {
-        this.years.view(year?.id ?? null);
-        this.versions.set(null);
-        if (year) this.loadVersions();
-      });
-    });
+    this.list.follow(this.annee, this.version);
     effect(() => {
       const [draft, year] = [this.draft(), this.year()];
       if (draft && year) untracked(() => this.store.open(draft.id, year.id));
@@ -333,18 +338,6 @@ export class Build {
     });
   }
 
-  protected loadVersions() {
-    const { id } = this.year()!;
-    this.listProblem.set('');
-    this.api.call('timetables.index', { params: { id } }).subscribe({
-      next: (versions) => {
-        if (id === this.year()?.id) this.versions.set(versions);
-      },
-      error: (failure: ApiFailure) =>
-        this.listProblem.set(describeFailure(failure)),
-    });
-  }
-
   protected show(change: { par?: string | null; qui?: string | null }) {
     this.navigate(change.par ? { ...change, qui: null } : change);
   }
@@ -353,7 +346,7 @@ export class Build {
     this.isListOpen.set(false);
     this.drop();
     this.navigate({ version: id });
-    this.loadVersions();
+    this.list.load();
   }
 
   protected choose({ id }: TimetableCourse) {
@@ -403,15 +396,14 @@ export class Build {
     }));
     this.store.move(
       positions,
-      `${this.subjectOf(lesson)} placé ${describePlace(place).toLowerCase()}.`,
+      `Séance placée ${describePlace(place).replace(/^./, (first) => first.toLowerCase())}.`,
     );
   }
 
   protected putAside() {
-    const lesson = this.lesson()!;
     this.store.move(
       this.block().map(({ id, roomIds }) => ({ id, place: null, roomIds })),
-      `${this.subjectOf(lesson)} retourne dans « À placer ».`,
+      'La séance retourne dans « À placer ».',
     );
   }
 
@@ -463,7 +455,7 @@ export class Build {
     });
     this.store.move(
       [swap(mine, theirs), swap(theirs, mine)],
-      `${this.subjectOf(lesson)} et ${this.subjectOf(other)} échangés.`,
+      'Séances échangées.',
       () => this.isExchanging.set(false),
     );
   }
@@ -494,7 +486,9 @@ export class Build {
         : '';
     return {
       reason: book.describe(issue, own ? [own] : []),
-      detail: [lesson && book.nameOf(lesson), place].filter(Boolean).join(', '),
+      detail: [lesson && book.nameOf(lesson), place.toLowerCase()]
+        .filter(Boolean)
+        .join(', '),
     };
   }
 
@@ -504,7 +498,7 @@ export class Build {
 
   protected whereIs(lesson: Lesson) {
     if (lesson.weekday === null || lesson.startMinute === null)
-      return 'Pas encore placé';
+      return 'Pas encore placée';
     return writePlace({
       weekday: lesson.weekday,
       startMinute: lesson.startMinute,

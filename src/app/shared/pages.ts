@@ -68,6 +68,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('timetable.build'),
   },
   {
+    address: '/emploi-du-temps/seances',
+    group: 'Emploi du temps',
+    icon: 'squares-four',
+    label: 'Séances',
+    detail: 'Partagez les heures de chaque enseignement en séances.',
+    button: 'Préparer les séances',
+    isOpen: (abilities) => abilities.can('timetable.build'),
+  },
+  {
     address: '/classes',
     group: 'Établissement',
     icon: 'chalkboard-teacher',

@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { AeToaster } from '@gadia/aether-ui';
-import { concatMap, forkJoin, from, last, Observable, tap } from 'rxjs';
+import { concatMap, forkJoin, from, last, map, Observable, tap } from 'rxjs';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
@@ -146,13 +146,21 @@ export class DraftStore {
   }
 
   /** Any other change of the draft. What was done before cannot be undone past it */
-  change(call: Observable<unknown>, text: string, done?: () => void) {
+  change<Answer>(
+    call: Observable<Answer>,
+    text: string | ((answer: Answer) => string),
+    done?: () => void,
+  ) {
     if (this.saving()) return;
     this.saving.set(true);
-    call.pipe(concatMap(() => this.read())).subscribe({
-      next: () => {
+    const saved = call.pipe(
+      concatMap((answer) => this.read().pipe(map(() => answer))),
+    );
+    saved.subscribe({
+      next: (answer) => {
         this.saving.set(false);
-        this.toaster.show(text, { tone: 'success' });
+        const said = typeof text === 'string' ? text : text(answer);
+        this.toaster.show(said, { tone: 'success' });
         done?.();
       },
       error: (failure: ApiFailure) => this.recover(failure),

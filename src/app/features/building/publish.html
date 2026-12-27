@@ -1,0 +1,340 @@
+<gadia-page-layout compact>
+  @if (done(); as published) {
+    <div class="ae-card">
+      <ae-empty-state
+        icon="check-circle"
+        [heading]="published.name + ' est publiée'"
+      >
+        Les élèves, leurs responsables et les professeurs voient ces cours à
+        partir du {{ formatDay(published.startsOn) }}.
+        <ng-container aeActions>
+          <a aeButton variant="primary" routerLink="/emploi-du-temps/ensemble"
+            >Voir l’emploi du temps</a
+          >
+          <button aeButton (click)="prepareNext()">
+            Préparer une autre version
+          </button>
+        </ng-container>
+      </ae-empty-state>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-0.5">
+      <ae-breadcrumbs [items]="path" />
+      <h1 class="ae-pagehead__title">
+        Publier {{ draft()?.name ?? "l’emploi du temps" }}
+      </h1>
+      <p class="ae-ui ae-muted">
+        Rien ne change pour les élèves et les professeurs avant le dernier
+        bouton.
+      </p>
+    </div>
+    @if (list.problem() || problem(); as text) {
+      <ae-banner tone="danger">
+        {{ text }}
+        <button aeActions aeButton size="sm" (click)="retry()">
+          Réessayer
+        </button>
+      </ae-banner>
+    }
+    @if (isMissing()) {
+      <div class="ae-card">
+        <ae-empty-state icon="grid-four" heading="Aucun brouillon à publier">
+          <a aeActions aeButton routerLink="/emploi-du-temps/construire"
+            >Aller à « Construire »</a
+          >
+        </ae-empty-state>
+      </div>
+    }
+    @if (draft(); as version) {
+      <ae-check-step heading="Dates de validité">
+        <form
+          class="flex flex-wrap items-end gap-3"
+          (submit)="$event.preventDefault(); saveDates(start.value, end.value)"
+        >
+          <ae-field label="Premier jour">
+            <input
+              #start
+              aeInput
+              required
+              type="date"
+              [min]="year()!.startsOn"
+              [max]="year()!.endsOn"
+              [value]="version.startsOn"
+            />
+          </ae-field>
+          <ae-field label="Dernier jour">
+            <input
+              #end
+              aeInput
+              required
+              type="date"
+              [min]="year()!.startsOn"
+              [max]="year()!.endsOn"
+              [value]="version.endsOn"
+            />
+          </ae-field>
+          <button aeButton type="submit" [disabled]="sending()">
+            Enregistrer les dates
+          </button>
+        </form>
+        @if (report(); as known) {
+          <ul class="ae-ui flex flex-col gap-1">
+            @if (known.startsOn !== version.startsOn) {
+              <li>
+                Cette version commencera le {{ formatDay(known.startsOn) }}.
+              </li>
+            }
+            @for (former of known.replaced; track former.id) {
+              <li>{{ describeReplaced(former) }}</li>
+            }
+          </ul>
+        }
+        <p class="ae-small ae-muted">
+          Les cours déjà passés ne changent jamais.
+        </p>
+      </ae-check-step>
+      @if (report(); as known) {
+        <ae-check-step
+          heading="Conflits"
+          [state]="openConflicts().length ? 'blocking' : 'good'"
+          [status]="
+            openConflicts().length
+              ? openConflicts().length + ' à régler'
+              : conflicts().length
+                ? 'Tous acceptés'
+                : 'Aucun'
+          "
+        >
+          @if (conflicts().length) {
+            <p class="ae-small ae-muted">
+              Gadia garde le nom de la personne qui accepte et la date.
+            </p>
+            <ul class="flex flex-col gap-3">
+              @for (issue of conflicts(); track $index) {
+                @let text = describeConflict(issue);
+                <li
+                  class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+                >
+                  <div class="flex min-w-0 flex-[1_1_18rem] flex-col">
+                    <strong class="ae-ui">{{ text.reason }}</strong>
+                    <span class="ae-small ae-muted">{{ text.detail }}</span>
+                    @if (issue.agreement; as agreement) {
+                      <span class="ae-small"
+                        >Accepté par {{ nameOf(agreement.acceptedBy) }}, le
+                        {{ formatMoment(agreement.acceptedAt) }}</span
+                      >
+                    }
+                  </div>
+                  <div class="flex flex-wrap gap-2">
+                    @if (issue.agreement; as agreement) {
+                      <button
+                        aeButton
+                        size="sm"
+                        variant="quiet"
+                        [disabled]="sending()"
+                        (click)="withdraw(agreement.id)"
+                      >
+                        Retirer l’accord
+                      </button>
+                    } @else {
+                      <a
+                        aeButton
+                        size="sm"
+                        routerLink="/emploi-du-temps/construire"
+                        [queryParams]="addressOf(issue)"
+                        >Corriger</a
+                      >
+                      @if (canAccept(issue)) {
+                        <button
+                          aeButton
+                          size="sm"
+                          variant="quiet"
+                          [disabled]="sending()"
+                          (click)="accept(issue)"
+                        >
+                          Accepter ce conflit
+                        </button>
+                      }
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+          @if (broken().length) {
+            <details>
+              <summary class="ae-ui">
+                {{
+                  counted(
+                    broken().length,
+                    "règle non respectée",
+                    "règles non respectées"
+                  )
+                }}, sans bloquer la publication
+              </summary>
+              <ul class="flex flex-col gap-2 pt-2">
+                @for (issue of broken(); track $index) {
+                  @let text = describeConflict(issue);
+                  <li class="flex flex-col">
+                    <span class="ae-ui">{{ text.reason }}</span>
+                    <span class="ae-small ae-muted">{{ text.detail }}</span>
+                  </li>
+                }
+              </ul>
+            </details>
+          }
+        </ae-check-step>
+        <ae-check-step
+          heading="Séances à placer"
+          [state]="
+            !unplaced() ? 'good' : acceptsUnplaced() ? 'review' : 'blocking'
+          "
+          [status]="unplaced() ? unplaced() + ' sans place' : 'Aucune'"
+        >
+          @if (unplaced()) {
+            <p class="ae-ui">
+              Une séance sans place n’apparaît dans aucun emploi du temps.
+            </p>
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+              <ae-checkbox
+                [label]="
+                  unplaced() > 1
+                    ? 'Publier sans ces ' + unplaced() + ' séances'
+                    : 'Publier sans cette séance'
+                "
+                [(value)]="acceptsUnplaced"
+              />
+              <a
+                aeButton
+                size="sm"
+                routerLink="/emploi-du-temps/construire"
+                [queryParams]="{ version: version.id }"
+                >{{ unplaced() > 1 ? "Les placer" : "La placer" }}</a
+              >
+            </div>
+          }
+        </ae-check-step>
+        @if (handChanges(); as changes) {
+          @if (
+            changes.lost.length ||
+            changes.troubled.length ||
+            changes.kept.length
+          ) {
+            <ae-check-step
+              heading="Changements déjà faits à la main"
+              [state]="
+                changes.lost.length && !acceptsLosses()
+                  ? 'blocking'
+                  : changes.lost.length || changes.troubled.length
+                    ? 'review'
+                    : 'good'
+              "
+              [status]="
+                changes.lost.length
+                  ? counted(changes.lost.length, 'perdu')
+                  : changes.troubled.length
+                    ? changes.troubled.length + ' à revoir'
+                    : 'Tous gardés'
+              "
+            >
+              @if (changes.lost.length) {
+                <h3 class="ae-ui ae-strong">
+                  Perdus : leur séance n’existe plus à cette heure
+                </h3>
+                <ul class="ae-ui flex flex-col gap-1">
+                  @for (one of changes.lost; track one.occurrenceId) {
+                    <li>{{ describeChange(one) }}</li>
+                  }
+                </ul>
+                <ae-checkbox
+                  label="J’ai lu cette liste, ces changements peuvent être perdus"
+                  [(value)]="acceptsLosses"
+                />
+              }
+              @if (changes.troubled.length) {
+                <h3 class="ae-ui ae-strong">
+                  Gardés, mais ils gênent un autre cours
+                </h3>
+                <ul class="ae-ui flex flex-col gap-1">
+                  @for (one of changes.troubled; track one.occurrenceId) {
+                    <li>{{ describeChange(one) }}</li>
+                  }
+                </ul>
+              }
+              @if (changes.kept.length) {
+                <h3 class="ae-ui ae-strong">Gardés</h3>
+                <ul class="ae-ui flex flex-col gap-1">
+                  @for (one of changes.kept; track one.occurrenceId) {
+                    <li>{{ describeChange(one) }}</li>
+                  }
+                </ul>
+              }
+            </ae-check-step>
+          }
+        }
+        <ae-check-step heading="Ce qui va changer">
+          @if (known.differences) {
+            <p class="ae-ui">{{ differenceText() }} {{ peopleText() }}</p>
+            @if (differences().length) {
+              <ae-data-table
+                label="Séances qui changent"
+                [columns]="columns"
+                [rows]="shownDifferences()"
+              >
+                <ng-template aeCell="groups" let-row
+                  ><strong>{{ row.groups }}</strong></ng-template
+                >
+              </ae-data-table>
+              @if (differences().length > shownDifferences().length) {
+                <button
+                  aeButton
+                  size="sm"
+                  variant="quiet"
+                  class="self-start"
+                  (click)="isWhole.set(true)"
+                >
+                  Voir les
+                  {{ differences().length - shownDifferences().length }} autres
+                  changements
+                </button>
+              }
+            }
+          } @else {
+            <p class="ae-ui">
+              C’est la première publication : tous les cours apparaissent.
+            </p>
+          }
+        </ae-check-step>
+        <div class="flex flex-col items-start gap-3">
+          @if (missing().length) {
+            <div role="status" class="ae-ui">
+              <strong>Avant de publier :</strong>
+              <ul class="list-disc pl-5">
+                @for (reason of missing(); track reason) {
+                  <li>{{ reason }}</li>
+                }
+              </ul>
+            </div>
+          }
+          <button
+            aeButton
+            variant="primary"
+            icon="paper-plane-tilt"
+            [disabled]="missing().length > 0"
+            [loading]="sending()"
+            (click)="publish()"
+          >
+            Publier
+          </button>
+          <p class="ae-small ae-muted">
+            Pour corriger ensuite, il faudra préparer une nouvelle version.
+          </p>
+        </div>
+      } @else if (!problem()) {
+        <ae-skeleton-rows />
+      }
+    } @else if (!isMissing() && !list.problem()) {
+      <ae-skeleton-rows />
+    }
+  }
+</gadia-page-layout>

@@ -1,0 +1,372 @@
+<gadia-page-layout compact wide>
+  @if (list.draft(); as draft) {
+    <ae-strip gadiaStrip tone="info" icon="eye-slash">
+      {{ draft.name }} : brouillon, invisible pour les élèves et les professeurs
+    </ae-strip>
+  }
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Séances</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">
+        {{ store.book() ? summary() : "" }}
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      @if (list.year(); as shown) {
+        <gadia-year-select [year]="shown" />
+      }
+      @if (list.draft(); as draft) {
+        <a
+          aeButton
+          icon="grid-four"
+          routerLink="/emploi-du-temps/construire"
+          [queryParams]="{ version: draft.id, annee: annee() }"
+          >Les placer</a
+        >
+      }
+    </div>
+  </div>
+  @if (list.problem() || store.problem(); as text) {
+    <ae-banner tone="danger">
+      {{ text }}
+      <button
+        aeActions
+        aeButton
+        size="sm"
+        (click)="list.problem() ? list.load() : store.load()"
+      >
+        Réessayer
+      </button>
+    </ae-banner>
+  }
+  @if (list.versions() && !list.draft()) {
+    <div class="ae-card">
+      <ae-empty-state icon="squares-four" heading="Aucun brouillon">
+        Les séances se préparent dans un brouillon d’emploi du temps.
+        <a
+          aeActions
+          aeButton
+          variant="primary"
+          routerLink="/emploi-du-temps/construire"
+          [queryParams]="{ annee: annee() }"
+          >Préparer une version</a
+        >
+      </ae-empty-state>
+    </div>
+  } @else if (store.book() && !courses().length) {
+    <div class="ae-card">
+      <ae-empty-state icon="book-open" heading="Aucun enseignement">
+        Dites d’abord qui enseigne quoi, à quelle classe.
+        <a aeActions aeButton routerLink="/enseignements"
+          >Aller aux enseignements</a
+        >
+      </ae-empty-state>
+    </div>
+  } @else if (opened(); as shown) {
+    <div class="flex flex-col gap-5 lg:flex-row lg:items-start">
+      <section
+        class="flex flex-none flex-col gap-3 lg:w-[320px]"
+        aria-label="Enseignements"
+      >
+        <ae-search-field
+          label="Chercher un enseignement"
+          placeholder="Matière, classe ou professeur"
+          [value]="search()"
+          (valueChange)="search.set($event ?? '')"
+        />
+        <ae-checkbox label="Seulement ceux à compléter" [(value)]="onlyTodo" />
+        <ul
+          aeLines
+          class="ae-card relative max-h-[18rem] overflow-y-auto lg:max-h-[calc(100dvh-20rem)]"
+        >
+          @for (one of found(); track one.course.id) {
+            <li>
+              <button
+                aeLine
+                type="button"
+                [class.bg-accent-subtle]="one.course.id === shown.course.id"
+                [attr.aria-current]="one.course.id === shown.course.id"
+                (click)="open(one.course.id)"
+              >
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="ae-ui ae-strong">{{
+                    one.course.subject.name
+                  }}</span>
+                  <span class="ae-small ae-muted">{{ one.groups }}</span>
+                </span>
+                <span
+                  class="flex-none"
+                  [class.ae-muted]="one.state === 'ready'"
+                  [title]="states[one.state].text"
+                >
+                  <ae-icon weight="fill" [name]="states[one.state].icon" />
+                  <span class="ae-sr">{{ states[one.state].text }}</span>
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="ae-ui ae-muted p-3">Aucun enseignement trouvé</li>
+          }
+        </ul>
+      </section>
+      <section
+        class="ae-card flex min-w-0 flex-1 flex-col gap-5 p-5"
+        [attr.aria-label]="shown.course.subject.name + ', ' + shown.groups"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="ae-heading">
+              {{ shown.course.subject.name }}, {{ shown.groups }}
+            </h2>
+            <p class="ae-ui ae-muted">
+              {{ teachersText() || "Sans professeur" }}
+            </p>
+          </div>
+          @if (lessons().length) {
+            <button aeButton icon="copy" (click)="isApplying.set(true)">
+              Appliquer à d’autres
+            </button>
+          }
+        </div>
+        @if (shown.state === "teacher") {
+          <ae-banner tone="warning" heading="Personne n’enseigne ce cours.">
+            Ses séances peuvent être préparées et placées, mais Gadia ne peut
+            pas vérifier quand le professeur est libre.
+            <a aeActions aeButton size="sm" routerLink="/enseignements"
+              >Choisir un professeur</a
+            >
+          </ae-banner>
+        }
+        @if (shown.course.weeklyMinutes === null) {
+          <ae-banner
+            tone="warning"
+            heading="La durée par semaine n’est pas donnée."
+          >
+            Sans elle, Gadia ne sait pas s’il manque des heures. Vous pouvez la
+            remplir pour tout un niveau à la fois.
+            <a aeActions aeButton size="sm" routerLink="/enseignements"
+              >Donner les durées</a
+            >
+          </ae-banner>
+        } @else {
+          <ae-hours-left
+            [shared]="sharedHours()"
+            [total]="shown.course.weeklyMinutes / 60"
+          />
+        }
+        @if (splits().length) {
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="ae-ui ae-muted">Répartir en</span>
+            @for (way of splits(); track way.label) {
+              <button
+                aeButton
+                size="sm"
+                [disabled]="store.saving()"
+                (click)="split(way.lessons)"
+              >
+                {{ way.label }}
+              </button>
+            }
+          </div>
+        }
+        @if (replacement()) {
+          <ae-inline-question
+            tone="warning"
+            question="Remplacer les séances de cet enseignement ?"
+            detail="Celles qui existent sont retirées de la grille, avec leurs liens. Les nouvelles seront à placer."
+            action="Remplacer"
+            keep="Garder"
+            [sending]="store.saving()"
+            (kept)="replacement.set(null)"
+            (confirmed)="replace()"
+          />
+        }
+        <ol aeLines>
+          @for (lesson of lessons(); track lesson.id; let index = $index) {
+            @let title = "Séance " + (index + 1);
+            <li class="gadia-lessonline" role="group" [attr.aria-label]="title">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <strong class="ae-ui w-[5.5rem]">{{ title }}</strong>
+                <select
+                  #length
+                  aeInput
+                  class="w-[7rem]"
+                  aria-label="Durée"
+                  [disabled]="store.saving() || lesson.isLocked"
+                  (change)="changeLength(lesson, length.value)"
+                >
+                  @for (one of lengths(); track one.slotCount) {
+                    <option
+                      [value]="one.slotCount"
+                      [selected]="one.slotCount === lesson.slotCount"
+                    >
+                      {{ one.text }}
+                    </option>
+                  }
+                </select>
+                <select
+                  #when
+                  aeInput
+                  class="w-[12rem]"
+                  aria-label="Semaines"
+                  [disabled]="store.saving() || lesson.isLocked"
+                  (change)="changeWeeks(lesson, when.value)"
+                >
+                  @for (one of weeks; track one[0]) {
+                    <option
+                      [value]="one[0]"
+                      [selected]="one[0] === lesson.weeks"
+                    >
+                      {{ one[1] }}
+                    </option>
+                  }
+                </select>
+                <select
+                  #type
+                  aeInput
+                  class="w-[13rem]"
+                  aria-label="Type de salle"
+                  [disabled]="store.saving() || lesson.isLocked"
+                  (change)="changeRoomType(lesson, type.value)"
+                >
+                  <option value="">Toute salle</option>
+                  @for (one of roomTypes(); track one.id) {
+                    <option
+                      [value]="one.id"
+                      [selected]="one.id === lesson.roomTypeId"
+                    >
+                      {{ one.name }}
+                    </option>
+                  }
+                </select>
+                @if (canDetail()) {
+                  <button
+                    aeButton
+                    size="sm"
+                    variant="quiet"
+                    [attr.aria-expanded]="detailId() === lesson.id"
+                    (click)="
+                      detailId.set(detailId() === lesson.id ? '' : lesson.id)
+                    "
+                  >
+                    Élèves et professeurs
+                  </button>
+                }
+                @if (lesson.isLocked) {
+                  <span class="ae-small ae-muted inline-flex items-center gap-1"
+                    ><ae-icon size="sm" name="lock-simple" />Verrouillée</span
+                  >
+                } @else {
+                  <button
+                    aeIconButton
+                    class="ml-auto"
+                    icon="trash"
+                    [label]="'Retirer la séance ' + (index + 1)"
+                    [disabled]="store.saving()"
+                    (click)="remove(lesson)"
+                  ></button>
+                }
+              </div>
+              @if (detailId() === lesson.id) {
+                <div class="flex flex-wrap gap-x-10 gap-y-4 pt-3">
+                  @if (shown.course.groups.length > 1) {
+                    <fieldset class="flex flex-col gap-1.5">
+                      <legend class="ae-ui ae-strong">Élèves</legend>
+                      @for (group of shown.course.groups; track group.id) {
+                        <ae-checkbox
+                          [label]="group.name"
+                          [value]="isIn(lesson.groupIds, group.id)"
+                          (valueChange)="
+                            toggle(lesson, 'groupIds', group.id, $event)
+                          "
+                        />
+                      }
+                    </fieldset>
+                  }
+                  @if (team().length > 1) {
+                    <fieldset class="flex flex-col gap-1.5">
+                      <legend class="ae-ui ae-strong">Professeurs</legend>
+                      @for (person of team(); track person.id) {
+                        <ae-checkbox
+                          [label]="nameOf(person)"
+                          [value]="isIn(lesson.teacherIds, person.id)"
+                          (valueChange)="
+                            toggle(lesson, 'teacherIds', person.id, $event)
+                          "
+                        />
+                      }
+                    </fieldset>
+                  }
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="ae-ui ae-muted">Aucune séance pour l’instant.</li>
+          }
+        </ol>
+        <div>
+          <button
+            aeButton
+            icon="plus"
+            [disabled]="store.saving()"
+            (click)="add()"
+          >
+            Ajouter une séance
+          </button>
+        </div>
+        @if (lessons().length) {
+          <div class="flex flex-col items-start gap-3">
+            <h3 class="ae-ui ae-strong">Liens avec d’autres séances</h3>
+            @if (courseLinks().length) {
+              <ul class="flex w-full flex-col gap-2">
+                @for (one of courseLinks(); track one.id) {
+                  <li class="flex items-start justify-between gap-3">
+                    <span class="flex min-w-0 flex-col">
+                      <span class="ae-ui"
+                        >{{ links[one.kind].label }},
+                        {{ one.isRequired ? "obligatoire" : "souhaité" }}</span
+                      >
+                      <span class="ae-small ae-muted">{{
+                        describeLink(one)
+                      }}</span>
+                    </span>
+                    <button
+                      aeIconButton
+                      icon="trash"
+                      [label]="'Retirer le lien : ' + links[one.kind].label"
+                      [disabled]="store.saving()"
+                      (click)="unlink(one)"
+                    ></button>
+                  </li>
+                }
+              </ul>
+            }
+            <button aeButton icon="link" (click)="isLinking.set(true)">
+              Ajouter un lien
+            </button>
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (!list.problem() && !store.problem()) {
+    <ae-skeleton-rows />
+  }
+</gadia-page-layout>
+@if (isLinking() && course(); as own) {
+  <gadia-link-drawer
+    [book]="store.book()!"
+    [courseId]="own.id"
+    [sending]="store.saving()"
+    (added)="link($event)"
+    (closed)="isLinking.set(false)"
+  />
+}
+@if (isApplying() && course(); as own) {
+  <gadia-apply-drawer
+    [book]="store.book()!"
+    [course]="own"
+    [sending]="store.saving()"
+    (applied)="apply($event)"
+    (closed)="isApplying.set(false)"
+  />
+}

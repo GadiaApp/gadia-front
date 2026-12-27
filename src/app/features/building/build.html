@@ -36,14 +36,14 @@
       }
     </div>
   </div>
-  @if (listProblem() || store.problem(); as text) {
+  @if (list.problem() || store.problem(); as text) {
     <ae-banner tone="danger">
       {{ text }}
       <button
         aeActions
         aeButton
         size="sm"
-        (click)="listProblem() ? loadVersions() : store.load()"
+        (click)="list.problem() ? list.load() : store.load()"
       >
         Réessayer
       </button>
@@ -97,11 +97,7 @@
         [attr.aria-pressed]="areIssuesOpen()"
         (click)="areIssuesOpen.set(!areIssuesOpen())"
       >
-        {{
-          conflicts().length
-            ? counted(conflicts().length, "conflit")
-            : "Aucun conflit"
-        }}
+        {{ issuesText() }}
       </button>
       <div class="ml-auto flex gap-2">
         <button
@@ -216,7 +212,7 @@
                     <li>{{ reason }}</li>
                   }
                 </ul>
-                @if (freeRooms()?.length) {
+                @if (isRoomInDoubt() && freeRooms()?.length) {
                   <ae-field label="Prendre une autre salle">
                     <select #other aeInput (change)="roomId.set(other.value)">
                       <option value="">Ne pas changer</option>
@@ -343,7 +339,12 @@
                 </div>
               }
             }
-            <button aeButton variant="quiet" (click)="take(null)">
+            <button
+              aeButton
+              variant="quiet"
+              class="self-start"
+              (click)="take(null)"
+            >
               Fermer
             </button>
           </div>
@@ -434,7 +435,7 @@
         </div>
       </div>
     </div>
-  } @else if (!listProblem() && !store.problem()) {
+  } @else if (!list.problem() && !store.problem()) {
     <ae-skeleton-rows />
   }
 </gadia-page-layout>
@@ -444,7 +445,7 @@
     [versions]="versions() ?? []"
     [openId]="draft()?.id ?? ''"
     (chosen)="openVersion($event)"
-    (changed)="loadVersions()"
+    (changed)="list.load()"
     (closed)="isListOpen.set(false)"
   />
 }

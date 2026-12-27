@@ -64,6 +64,16 @@ export class DraftBook {
     return this.courses.get(courseId)!;
   }
 
+  /** A course that was deleted since still has lessons in the past */
+  subjectOf(courseId: string) {
+    return this.courses.get(courseId)?.subject.name ?? 'Un enseignement';
+  }
+
+  courseGroups(courseId: string) {
+    const groups = this.courses.get(courseId)?.groups ?? [];
+    return listed(groups.map(({ name }) => name));
+  }
+
   groupIdsOf(lesson: Lesson) {
     return lesson.groupIds ?? this.courseOf(lesson).groups.map(({ id }) => id);
   }
@@ -150,7 +160,7 @@ export class DraftBook {
       .flatMap((id) => this.lessons.get(id) ?? []);
     const other = others.at(0);
     const own = ownIds.flatMap((id) => this.lessons.get(id) ?? []);
-    const target = targetId ? this.targetName(targetId) : 'la classe';
+    const target = targetId ? this.targetName(targetId) : this.pupilsOf(own);
     switch (code) {
       case 'teacher_busy':
         return other
@@ -238,6 +248,12 @@ export class DraftBook {
       (first, second) => ranks[first.level] - ranks[second.level],
     );
     return [...new Set(sorted.map((issue) => this.describe(issue, ownIds)))];
+  }
+
+  /** The API never says which pupils: their class, when there is only one */
+  private pupilsOf(lessons: Lesson[]) {
+    const ids = [...new Set(lessons.flatMap((one) => this.classIdsOf(one)))];
+    return ids.length === 1 ? this.groupName(ids[0]) : 'des élèves';
   }
 
   private targetName(id: string) {
