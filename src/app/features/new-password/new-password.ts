@@ -17,6 +17,7 @@ import {
   AeField,
   AeLink,
   AePassword,
+  injectFocus,
 } from '@gadia/aether-ui';
 import { Subscription } from 'rxjs';
 
@@ -25,7 +26,6 @@ import { describeFailure, describePasswordProblem } from '@core/error-messages';
 import { PasswordLink } from '@core/password-link';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
-import { injectFocus } from '@shared/focus';
 
 const WITHOUT_LINK =
   'Ouvrez de nouveau le lien reçu par e-mail, ou demandez-en un autre.';

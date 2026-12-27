@@ -84,10 +84,11 @@
               }}</ng-template>
             </ae-data-table>
           } @else {
-            <div class="ae-card gadia-tight-card">
+            <div class="ae-card ae-card--tight">
               <ae-checkbox
                 label="Cocher toute la classe"
-                class="gadia-tall-check border-b border-border"
+                tall
+                class="border-b border-border"
                 [value]="chosen().length === current.pupils.length"
                 (valueChange)="chooseAll(!!$event)"
               />
@@ -95,7 +96,7 @@
                 @for (pupil of current.pupils; track pupil.id) {
                   <li>
                     <ae-checkbox
-                      class="gadia-tall-check"
+                      tall
                       [label]="listedName(pupil)"
                       [hint]="pupil.nextClass?.name ?? 'À placer'"
                       [value]="chosenIds().includes(pupil.id)"
@@ -145,10 +146,9 @@
                 <p class="ae-ui ae-muted">{{ effect()!.others }}</p>
               }
               @if (effect()!.isCrowded) {
-                <p class="gadia-warning ae-ui ae-strong">
-                  <ae-icon name="warning" weight="fill" size="sm" />Cette classe
-                  sera plus remplie.
-                </p>
+                <ae-warning class="ae-ui" iconSize="sm" iconWeight="fill"
+                  >Cette classe sera plus remplie.
+                </ae-warning>
               }
             </div>
           }

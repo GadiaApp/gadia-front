@@ -14,6 +14,7 @@ import {
   AeButton,
   AePageSection,
   AeSkeletonRows,
+  injectFocus,
 } from '@gadia/aether-ui';
 
 import { Subscription } from 'rxjs';
@@ -21,7 +22,6 @@ import { Subscription } from 'rxjs';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { formatMoment } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 
 import { describeDevice } from './device-name';
 

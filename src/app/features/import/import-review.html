@@ -18,23 +18,7 @@
       <ae-icon name="shield-check" weight="fill" size="lg" />
       <h2 class="ae-title">Rien n’est encore enregistré.</h2>
     </div>
-    <ul class="ae-card ae-card--flush gadia-summary-counts">
-      @for (one of summary(); track one.name) {
-        <li>
-          @if (one.count) {
-            <a [href]="'#' + one.section" (click)="goTo($event, one.section)"
-              ><span class="ae-heading ae-num">{{ one.count }}</span>
-              <span class="ae-ui ae-muted">{{ one.name }}</span></a
-            >
-          } @else {
-            <span
-              ><span class="ae-heading ae-num">0</span>
-              <span class="ae-ui ae-muted">{{ one.name }}</span></span
-            >
-          }
-        </li>
-      }
-    </ul>
+    <ae-counts [counts]="summary()" (chosen)="goTo($event)" />
   </div>
   @if (answers.problem()) {
     <ae-banner tone="danger">
@@ -71,7 +55,7 @@
       @if (left().length) {
         <section class="flex flex-col gap-2.5">
           <h2 class="ae-heading">Laissé de côté</h2>
-          <div class="ae-card ae-card--flush gadia-folds">
+          <ae-accordion arrow="start">
             @for (one of left(); track one.action) {
               <gadia-review-lines
                 [shown]="shown()"
@@ -79,13 +63,13 @@
                 [action]="one.action"
               />
             }
-          </div>
+          </ae-accordion>
         </section>
       }
       <section id="ajouts" tabindex="-1" class="flex flex-col gap-2.5">
         <h2 class="ae-heading">Ajouts et changements</h2>
         @if (written().length) {
-          <div class="ae-card ae-card--flush gadia-folds">
+          <ae-accordion arrow="start">
             @for (one of written(); track one.action + one.subject) {
               <gadia-review-lines
                 [shown]="shown()"
@@ -94,7 +78,7 @@
                 [subject]="one.subject"
               />
             }
-          </div>
+          </ae-accordion>
         } @else {
           <p class="ae-ui ae-muted">
             Gadia a déjà toutes les valeurs de ces fichiers.

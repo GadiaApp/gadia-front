@@ -24,6 +24,8 @@ import {
   AeInput,
   AeSkeletonRows,
   AeToaster,
+  AeWarning,
+  isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
 import { concat, forkJoin, last, Observable, Subscription } from 'rxjs';
@@ -36,7 +38,6 @@ import { injectChange } from '@shared/change';
 import { PageLayout } from '@shared/page-layout';
 import { listedName } from '@shared/person-name';
 import { counted } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 import { YearStrip } from '@shared/year-strip';
 
 import {
@@ -66,6 +67,7 @@ import { findNext } from './years';
     AeIcon,
     AeInput,
     AeSkeletonRows,
+    AeWarning,
     PageLayout,
     RouterLink,
     YearStrip,

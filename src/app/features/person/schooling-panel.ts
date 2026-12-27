@@ -13,6 +13,7 @@ import {
   AeBanner,
   AeButton,
   AePageSection,
+  AePicks,
   AeToaster,
 } from '@gadia/aether-ui';
 
@@ -28,7 +29,7 @@ import { listed } from '@shared/texts';
  */
 @Component({
   selector: 'gadia-schooling-panel',
-  imports: [AeActions, AeBanner, AeButton, AePageSection, LeaveSchool],
+  imports: [AeActions, AeBanner, AeButton, AePageSection, AePicks, LeaveSchool],
   template: `
     <ae-page-section
       heading="Scolarité"
@@ -55,7 +56,7 @@ import { listed } from '@shared/texts';
         }
         @if (pupil().history?.length) {
           <h3 class="ae-label">Parcours</h3>
-          <ul class="gadia-picks self-stretch" aria-label="Parcours">
+          <ul aePicks class="self-stretch" aria-label="Parcours">
             @for (one of pupil().history; track one.id) {
               <li>
                 <div

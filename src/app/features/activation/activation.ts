@@ -17,13 +17,13 @@ import {
   AeInput,
   AeLink,
   AePassword,
+  injectFocus,
 } from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure, describePasswordProblem } from '@core/error-messages';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
-import { injectFocus } from '@shared/focus';
 
 const MAYBE_ACTIVE =
   'Votre compte est peut-être déjà activé. Essayez de vous connecter avec le mot de passe que vous venez de choisir.';

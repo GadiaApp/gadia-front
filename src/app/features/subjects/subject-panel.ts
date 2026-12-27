@@ -20,6 +20,8 @@ import {
   AeInput,
   AeModal,
   AeSubjectColorPicker,
+  AeSubjectPreview,
+  injectFocus,
 } from '@gadia/aether-ui';
 import {
   concat,
@@ -39,7 +41,6 @@ import { describeFailure } from '@core/error-messages';
 import { SchoolYear, yearName } from '@core/school-years';
 import { injectChange } from '@shared/change';
 import { Course } from '@shared/course-texts';
-import { injectFocus } from '@shared/focus';
 import {
   durationsOf,
   Level,
@@ -80,6 +81,7 @@ const idsOf = (people: { id: string }[]) =>
     AeInput,
     AeModal,
     AeSubjectColorPicker,
+    AeSubjectPreview,
     DurationChoice,
     TeacherChoice,
   ],
@@ -233,7 +235,7 @@ export class SubjectPanel {
   protected ask(question: 'close' | 'delete') {
     this.change.problem.set('');
     this.question.set(question);
-    this.focus('.gadia-close-question, ae-inline-question');
+    this.focus('ae-inline-question');
   }
 
   protected save() {

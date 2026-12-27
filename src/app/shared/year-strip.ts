@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AeIcon, AeStrip } from '@gadia/aether-ui';
+import { AeStrip, AeStripLink } from '@gadia/aether-ui';
 
 import { yearName, YearState } from '@core/school-years';
 
@@ -14,7 +14,7 @@ import { yearName, YearState } from '@core/school-years';
  */
 @Component({
   selector: 'gadia-year-strip',
-  imports: [AeIcon, AeStrip, RouterLink],
+  imports: [AeStrip, AeStripLink, RouterLink],
   template: `
     @switch (year().state) {
       @case ('upcoming') {
@@ -22,20 +22,19 @@ import { yearName, YearState } from '@core/school-years';
           <span
             ><strong>Vous préparez {{ name() }}.</strong> Rien ne change pour
             personne avant la rentrée.
-            <a class="gadia-strip-link" [routerLink]="home()"
+            <a aeStripLink [routerLink]="home()"
               >Revenir à l’année en cours</a
             ></span
           >
         </ae-strip>
       }
       @case ('over') {
-        <div class="ae-strip gadia-strip-over">
-          <ae-icon name="lock-simple" size="sm" />
+        <ae-strip tone="neutral" icon="lock-simple" iconWeight="regular">
           <span
             ><strong>L’année {{ name() }} est terminée.</strong> Vous pouvez
             tout consulter, mais plus rien modifier.</span
           >
-        </div>
+        </ae-strip>
       }
     }
   `,

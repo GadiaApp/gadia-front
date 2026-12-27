@@ -36,25 +36,15 @@
   } @else if (imports() && year()) {
     <fieldset class="flex flex-wrap items-start gap-4">
       <legend class="ae-sr">D’où viennent les fichiers</legend>
-      <div
-        class="ae-card gadia-source gadia-source--wide"
-        [class.is-chosen]="source() === 'official'"
+      <ae-choice-card
+        name="source"
+        value="official"
+        heading="SIECLE et STS-Web"
+        class="flex-[999_1_480px]"
+        [chosen]="source()"
+        (chosenChange)="source.set($event!)"
       >
-        <label class="ae-check" [class.is-checked]="source() === 'official'">
-          <input
-            type="radio"
-            class="ae-sr"
-            name="source"
-            value="official"
-            [checked]="source() === 'official'"
-            (change)="source.set('official')"
-          />
-          <span class="ae-check__box ae-check__box--round"
-            ><ae-icon name="check" size="sm"
-          /></span>
-          <span class="ae-heading">SIECLE et STS-Web</span>
-          <ae-badge tone="accent">Recommandé</ae-badge>
-        </label>
+        <ae-badge tone="accent">Recommandé</ae-badge>
         <p class="ae-body ae-muted">
           Les fichiers de l’Éducation nationale. Gadia y reconnaît seul les
           classes, les groupes, les élèves, les responsables et les professeurs.
@@ -74,22 +64,15 @@
             Structures, Élèves avec adresse et Responsables avec adresse.
           </p>
         </div>
-      </div>
-      <div class="ae-card gadia-source" [class.is-chosen]="source() === 'csv'">
-        <label class="ae-check" [class.is-checked]="source() === 'csv'">
-          <input
-            type="radio"
-            class="ae-sr"
-            name="source"
-            value="csv"
-            [checked]="source() === 'csv'"
-            (change)="source.set('csv')"
-          />
-          <span class="ae-check__box ae-check__box--round"
-            ><ae-icon name="check" size="sm"
-          /></span>
-          <span class="ae-heading">Fichiers CSV</span>
-        </label>
+      </ae-choice-card>
+      <ae-choice-card
+        name="source"
+        value="csv"
+        heading="Fichiers CSV"
+        class="flex-[1_1_340px]"
+        [chosen]="source()"
+        (chosenChange)="source.set($event!)"
+      >
         <p class="ae-body ae-muted">
           Un tableur ou l’export d’un autre logiciel. Vous indiquez à quoi
           correspond chaque colonne.
@@ -107,7 +90,7 @@
             >
           }
         </div>
-      </div>
+      </ae-choice-card>
     </fieldset>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <span class="ae-small ae-muted"

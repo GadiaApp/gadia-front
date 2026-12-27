@@ -17,11 +17,17 @@ import {
   AeCell,
   AeDataTable,
   AeEmptyState,
+  AeGaps,
   AeIcon,
   AeInput,
+  AeLine,
+  AeLines,
   AeSearchField,
   AeSkeletonRows,
+  AeSubjectMark,
   AeToaster,
+  AeWarning,
+  isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
 import { forkJoin, of, Subscription } from 'rxjs';
@@ -34,7 +40,6 @@ import { Course } from '@shared/course-texts';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, plain } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 
 import { colourName, shorten, Subject, SubjectTeacher } from './subject-list';
 import { SavedSubject, SubjectPanel } from './subject-panel';
@@ -69,10 +74,15 @@ interface Row {
     AeCell,
     AeDataTable,
     AeEmptyState,
+    AeGaps,
     AeIcon,
     AeInput,
+    AeLine,
+    AeLines,
     AeSearchField,
     AeSkeletonRows,
+    AeSubjectMark,
+    AeWarning,
     PageLayout,
     RouterLink,
     SubjectPanel,

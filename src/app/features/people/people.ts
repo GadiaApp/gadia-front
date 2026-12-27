@@ -22,10 +22,12 @@ import {
   AeEmptyState,
   AeFooter,
   AeInput,
+  AeLink,
   AeModal,
   AePagination,
   AeSearchField,
   AeSkeletonRows,
+  isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
 import { EMPTY, expand, map, reduce, Subscription } from 'rxjs';
@@ -39,7 +41,6 @@ import { ExtraColumns, ListExport } from '@shared/list-export';
 import { PageLayout } from '@shared/page-layout';
 import { ACCOUNT_STATES, listedName, stateOf } from '@shared/person-name';
 import { counted } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 
 import { AddPerson, kindsToAdd } from './add-person';
 import { NameKept } from './name-kept';
@@ -88,6 +89,7 @@ const known = <Key extends string>(
     AeEmptyState,
     AeFooter,
     AeInput,
+    AeLink,
     AeModal,
     AePagination,
     AeSearchField,

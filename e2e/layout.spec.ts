@@ -73,17 +73,19 @@ test('keeps the same menu and bar on every page', async ({ page, request }) => {
   await page.goto('/connexion');
   await signIn(page, login);
   await setUpSecondStep(page);
-  await expect(page.locator('.gadia-column')).toBeVisible();
-  const links = page.locator('.gadia-column a');
+  const pages = page.getByRole('navigation', { name: 'Navigation principale' });
+  await expect(pages).toBeVisible();
+  const links = pages.getByRole('link');
   const addresses = await links.evaluateAll((all) =>
     all.map((link) => link.getAttribute('href')!),
   );
   expect(addresses).toContain('/personnes');
   const measure = () =>
     page
-      .locator(
-        '.gadia-column, .gadia-column :is(a, .ae-school, .ae-navgroup__label), .gadia-topbar, .gadia-topbar button',
-      )
+      .getByRole('banner')
+      .or(page.getByRole('banner').getByRole('button'))
+      .or(pages.locator('..'))
+      .or(pages.locator('..').locator('a, .ae-school, .ae-navgroup__label'))
       .evaluateAll((parts) =>
         parts
           .filter((part) => part.checkVisibility())

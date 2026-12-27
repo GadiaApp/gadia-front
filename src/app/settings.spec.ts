@@ -74,8 +74,7 @@ describe('Settings', () => {
     expect(sent.request.body).toEqual({ name: 'Lycée Simone-Veil' });
     sent.flush({ success: true, data: null });
     await app.settle();
-    const menu = app.element.querySelector('.gadia-column .ae-school');
-    expect(menu?.textContent).toContain('Lycée Simone-Veil');
+    expect(app.menu.textContent).toContain('Lycée Simone-Veil');
     expect(app.field('Nom').value).toBe('Lycée Simone-Veil');
   });
 
