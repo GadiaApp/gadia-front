@@ -136,6 +136,7 @@ const NOE = {
   leavesOn: null,
 };
 const SHEET = {
+  isHiddenOnDisplays: false,
   id: 'g2',
   kind: 'class',
   name: '2de B',

@@ -29,6 +29,11 @@ export class Abilities {
     return this.actions().has(action);
   }
 
+  /** A page can be for those who do one thing or another */
+  canAny(actions: Action | Action[]): boolean {
+    return [actions].flat().some((action) => this.can(action));
+  }
+
   private hasRole(...asked: SignedInAccount['roles']) {
     const roles = this.session.account()?.roles ?? [];
     return asked.some((role) => roles.includes(role));
@@ -42,10 +47,11 @@ export const refuse = (router: Router) =>
   });
 
 /**
- * Opens a page to those who can do the action written in the data of its route.
+ * Opens a page to those who can do the action written in the data of its route, or one of them.
  */
 export const abilityGuard: CanActivateFn = ({ data }) =>
-  inject(Abilities).can(data['action'] as Action) || refuse(inject(Router));
+  inject(Abilities).canAny(data['action'] as Action | Action[]) ||
+  refuse(inject(Router));
 
 export const loanGuard: CanActivateFn = () =>
   inject(Abilities).canLend() || refuse(inject(Router));

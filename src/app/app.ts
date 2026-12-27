@@ -86,8 +86,8 @@ export class App {
     if (!this.session.account()) return;
     let route = this.router.routerState.snapshot.root;
     while (route.firstChild) route = route.firstChild;
-    const action = route.data['action'] as Action | undefined;
-    if (!action || this.abilities.can(action)) return;
+    const action = route.data['action'] as Action | Action[] | undefined;
+    if (!action || this.abilities.canAny(action)) return;
     const { redirectTo, navigationBehaviorOptions } = refuse(this.router);
     this.router.navigateByUrl(redirectTo, navigationBehaviorOptions);
   }

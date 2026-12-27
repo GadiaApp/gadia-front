@@ -1,0 +1,221 @@
+<gadia-page-layout wide>
+  <div class="flex flex-col gap-0.5">
+    <a class="ae-small" routerLink="/ecrans">Écrans d’information</a>
+    <h1 class="ae-pagehead__title">Réglages des alertes</h1>
+    <p class="ae-ui ae-muted">
+      Ces consignes doivent suivre le plan de sécurité de l’établissement.
+      Faites-les valider par la direction.
+    </p>
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @if (state(); as known) {
+    @if (known.running) {
+      <ae-banner tone="warning" heading="Une alerte est en cours.">
+        Aucun réglage ne peut changer avant sa fin.
+      </ae-banner>
+    }
+    <nav class="flex flex-wrap gap-2" aria-label="Alertes">
+      @for (model of known.models; track model.id) {
+        <button
+          aeButton
+          size="sm"
+          [variant]="model.id === draft()?.id ? 'primary' : 'secondary'"
+          [attr.aria-pressed]="model.id === draft()?.id"
+          (click)="open(model)"
+        >
+          {{ model.name }}
+        </button>
+      }
+      <button aeButton size="sm" variant="quiet" icon="plus" (click)="add()">
+        Ajouter une alerte
+      </button>
+    </nav>
+    @if (draft(); as own) {
+      <div
+        class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
+      >
+        <ae-card [heading]="own.name">
+          <form
+            id="alert"
+            class="flex flex-col gap-4"
+            novalidate
+            (submit)="$event.preventDefault(); save()"
+          >
+            @if (change.problem()) {
+              <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+            }
+            @if (isDrill()) {
+              <ae-banner
+                tone="info"
+                heading="« EXERCICE » reste toujours affiché."
+              >
+                Ce mot et « Ceci n’est pas une vraie alerte » ne se retirent
+                pas. L’icône et la couleur sont fixes.
+              </ae-banner>
+            } @else if (!isOver()) {
+              <ae-field label="Nom de l’alerte">
+                <input
+                  #name
+                  aeInput
+                  maxlength="100"
+                  autocomplete="off"
+                  [value]="own.name"
+                  (input)="set({ name: name.value })"
+                />
+              </ae-field>
+            }
+            <ae-field
+              label="Consigne"
+              [help]="
+                own.heading.trim().length +
+                ' caractères. ' +
+                readable +
+                ' au plus pour être lue à 10 mètres.'
+              "
+            >
+              <input
+                #heading
+                aeInput
+                maxlength="70"
+                autocomplete="off"
+                [value]="own.heading"
+                (input)="set({ heading: heading.value })"
+              />
+            </ae-field>
+            @if (isTooLong()) {
+              <ae-banner tone="warning" heading="Consigne trop longue.">
+                Le texte devient trop petit pour être lu à 10 mètres. Gardez
+                l’essentiel.
+              </ae-banner>
+            }
+            @if (!isDrill()) {
+              <ae-field
+                label="Phrase en dessous, facultative"
+                help="Ni lieu, ni détail sur le danger."
+              >
+                <input
+                  #text
+                  aeInput
+                  maxlength="60"
+                  autocomplete="off"
+                  [value]="own.text ?? ''"
+                  (input)="set({ text: text.value || null })"
+                />
+              </ae-field>
+            }
+            @if (isOver()) {
+              <ae-field
+                label="La montrer pendant, en minutes"
+                help="Ensuite, chaque écran reprend sa page. Après une intrusion, elle n’apparaît pas."
+              >
+                <input
+                  #minutes
+                  aeInput
+                  class="max-w-[6rem]"
+                  inputmode="numeric"
+                  maxlength="2"
+                  [value]="own.minutes ?? ''"
+                  (input)="set({ minutes: +minutes.value || null })"
+                />
+              </ae-field>
+            } @else {
+              @if (!isDrill()) {
+                <ae-icon-picker
+                  label="Icône"
+                  [options]="icons"
+                  [value]="own.icon"
+                  (valueChange)="setIcon($event)"
+                />
+                <ae-alert-color-picker
+                  [value]="own.color"
+                  (valueChange)="set({ color: $event })"
+                />
+              }
+              <fieldset class="flex flex-col gap-2">
+                <legend class="ae-ui ae-strong mb-2">Écrans</legend>
+                @if (options().length) {
+                  <ae-checkbox
+                    [label]="'Tous les écrans (' + options().length + ')'"
+                    [value]="isForAll()"
+                    (valueChange)="chooseAll($event)"
+                  />
+                  <ae-checkbox-group
+                    label="Écrans de cette alerte"
+                    [options]="options()"
+                    [value]="own.displayIds"
+                    (valueChange)="set({ displayIds: $event })"
+                  />
+                } @else {
+                  <p class="ae-ui ae-muted">Aucun écran n’est encore relié.</p>
+                }
+              </fieldset>
+              @if (own.kind === "intrusion") {
+                <ae-banner
+                  [tone]="isPublic() ? 'warning' : 'info'"
+                  [heading]="
+                    isPublic()
+                      ? 'Plusieurs écrans sont choisis.'
+                      : 'Choisissez seulement la salle des professeurs.'
+                  "
+                >
+                  Une consigne dans un lieu public peut aussi renseigner
+                  l’intrus. Les écrans qui ne sont pas choisis ne changent pas.
+                </ae-banner>
+              }
+            }
+          </form>
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button
+              aeButton
+              variant="primary"
+              type="submit"
+              form="alert"
+              [disabled]="!!missing() || !isChanged() || !!known.running"
+              [loading]="change.sending()"
+            >
+              Enregistrer cette alerte
+            </button>
+            @if (own.kind === "custom" && !isRemoving()) {
+              <button
+                aeButton
+                variant="danger-quiet"
+                (click)="isRemoving.set(true)"
+              >
+                Supprimer
+              </button>
+            }
+            @if (missing(); as reason) {
+              <p class="ae-small ae-muted" role="status">{{ reason }}</p>
+            }
+          </div>
+          @if (isRemoving()) {
+            <ae-inline-question
+              class="mt-4"
+              question="Supprimer « {{ own.name }} » ?"
+              detail="Vous ne pourrez pas revenir en arrière."
+              [sending]="change.sending()"
+              (kept)="isRemoving.set(false)"
+              (confirmed)="remove()"
+            />
+          }
+        </ae-card>
+        <section class="flex flex-col gap-3 lg:sticky lg:top-20">
+          <h2 class="ae-heading">Ce que montre l’écran</h2>
+          <ae-display-preview [label]="own.name">
+            <ae-alert-screen
+              [heading]="own.heading || 'Consigne'"
+              [text]="own.text ?? undefined"
+              [icon]="own.icon"
+              [color]="own.color"
+              [drill]="isDrill()"
+            />
+          </ae-display-preview>
+        </section>
+      </div>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="8" />
+  }
+</gadia-page-layout>

@@ -1,0 +1,77 @@
+import { DisplayLayout } from '@gadia/aether-ui/displays';
+
+import { DisplayContent } from './display-client';
+
+type Panel = DisplayContent['pages'][number]['panels'][number];
+type Orientation = DisplayContent['display']['orientation'];
+
+/** How much height a panel has */
+type Size = 'tall' | 'half' | 'portrait';
+
+/**
+ * Lines that fit in each kind of panel: a text never gets smaller. A longer list takes several
+ * pages.
+ */
+const CAPACITY: Record<Panel['kind'], Record<Size, number>> = {
+  room_lessons: { tall: 7, half: 3, portrait: 10 },
+  day_changes: { tall: 7, half: 3, portrait: 10 },
+  free_rooms: { tall: 6, half: 2, portrait: 12 },
+  absent_teachers: { tall: 6, half: 2, portrait: 10 },
+  messages: { tall: 3, half: 1, portrait: 5 },
+  next_dates: { tall: 4, half: 2, portrait: 4 },
+  image: { tall: 1, half: 1, portrait: 1 },
+  broken: { tall: 1, half: 1, portrait: 1 },
+};
+
+function sizeOf(
+  layout: DisplayLayout,
+  index: number,
+  orientation: Orientation,
+): Size {
+  if (orientation === 'portrait')
+    return layout === 'one' ? 'portrait' : index === 0 ? 'tall' : 'half';
+  return layout === 'three' && index > 0 ? 'half' : 'tall';
+}
+
+export const capacityOf = (
+  kind: Panel['kind'],
+  layout: DisplayLayout,
+  index: number,
+  orientation: Orientation,
+) => CAPACITY[kind][sizeOf(layout, index, orientation)];
+
+function countLines(panel: Panel) {
+  switch (panel.kind) {
+    case 'room_lessons':
+      return panel.rooms.length;
+    case 'day_changes':
+      return panel.changes.length;
+    case 'free_rooms':
+      return panel.rooms.length;
+    case 'absent_teachers':
+      return panel.absences.length;
+    case 'messages':
+      return panel.messages.length;
+    case 'next_dates':
+      return panel.dates.length;
+    default:
+      return 1;
+  }
+}
+
+/** Pages that the longest list of a page needs */
+export const countTurns = (
+  {
+    layout,
+    panels,
+  }: Pick<DisplayContent['pages'][number], 'layout' | 'panels'>,
+  orientation: Orientation,
+) =>
+  Math.max(
+    1,
+    ...panels.map((panel, index) =>
+      Math.ceil(
+        countLines(panel) / capacityOf(panel.kind, layout, index, orientation),
+      ),
+    ),
+  );

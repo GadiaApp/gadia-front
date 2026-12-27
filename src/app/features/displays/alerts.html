@@ -1,0 +1,223 @@
+<gadia-page-layout>
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <a class="ae-small" routerLink="/ecrans">Écrans d’information</a>
+      <h1 class="ae-pagehead__title">Alerte</h1>
+    </div>
+    @if (canManage() && !running()) {
+      <a aeButton icon="gear-six" routerLink="/ecrans/alerte/reglages"
+        >Réglages</a
+      >
+    }
+  </div>
+  <ae-banner
+    tone="warning"
+    heading="Cela complète les moyens officiels de l’établissement, sans les remplacer."
+  >
+    Un écran éteint ou sans réseau ne reçoit rien. La sirène et les consignes de
+    sécurité restent la règle.
+  </ae-banner>
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @if (change.problem() && !ready() && !isEnding()) {
+    <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+  }
+  @if (running(); as alert) {
+    <section class="flex flex-col gap-4" aria-labelledby="running">
+      <div>
+        <h2 id="running" class="ae-heading">
+          Alerte en cours : {{ alert.name }}
+        </h2>
+        <p class="ae-ui ae-muted">
+          Déclenchée par {{ alert.startedBy.firstName }}
+          {{ alert.startedBy.lastName }}, le
+          {{ formatMoment(alert.startedAt) }}.
+        </p>
+      </div>
+      <div class="ae-cols-2-even">
+        <div class="flex flex-col gap-3">
+          <ae-delivery-report
+            [heading]="describeDelivery(alert)"
+            [unreached]="unreached()"
+          >
+            @if (unreached().length) {
+              <strong>{{
+                unreached().length > 1
+                  ? "Prévenez ces " +
+                    unreached().length +
+                    " endroits autrement."
+                  : "Prévenez cet endroit autrement."
+              }}</strong>
+            }
+          </ae-delivery-report>
+          @if (others()) {
+            <p class="ae-small ae-muted">{{ others() }}</p>
+          }
+          @if (canEnd()) {
+            <div>
+              <button aeButton variant="primary" (click)="isEnding.set(true)">
+                Mettre fin à l’alerte
+              </button>
+            </div>
+          } @else {
+            <ae-banner tone="info"
+              >Seule la direction peut mettre fin à l’alerte.
+              Prévenez-la.</ae-banner
+            >
+          }
+        </div>
+        <ae-display-preview [label]="alert.name">
+          <ae-alert-screen
+            [heading]="alert.heading"
+            [text]="alert.text ?? undefined"
+            [icon]="alert.icon"
+            [color]="alert.color"
+            [drill]="alert.kind === 'drill'"
+          />
+        </ae-display-preview>
+      </div>
+    </section>
+  } @else if (state()) {
+    <div class="ae-cols-2-even">
+      @for (model of models(); track model.id) {
+        <ae-alert-card
+          [heading]="model.name"
+          [reach]="counted(model.displayIds.length, 'écran') + '.'"
+          [detail]="describeReachOf(model)"
+        >
+          <ae-display-preview thin [label]="model.name">
+            <ae-alert-screen
+              [heading]="model.heading"
+              [text]="model.text ?? undefined"
+              [icon]="model.icon"
+              [color]="model.color"
+              [drill]="model.kind === 'drill'"
+            />
+          </ae-display-preview>
+          <button
+            aeActions
+            aeButton
+            [attr.aria-label]="'Préparer : ' + model.name"
+            [disabled]="!model.displayIds.length"
+            (click)="prepare(model)"
+          >
+            Préparer
+          </button>
+        </ae-alert-card>
+      }
+    </div>
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="6" />
+  }
+  @if (ready(); as model) {
+    <ae-modal
+      [heading]="'Déclencher : ' + model.name"
+      [description]="
+        counted(model.displayIds.length, 'écran') +
+        (model.displayIds.length > 1 ? ' vont' : ' va') +
+        ' montrer ce message.'
+      "
+      [open]="true"
+      (openChange)="$event || ready.set(null)"
+    >
+      <div class="flex flex-col gap-4">
+        @if (change.problem()) {
+          <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+        }
+        <ae-display-preview [label]="model.name">
+          <ae-alert-screen
+            [heading]="model.heading"
+            [text]="model.text ?? undefined"
+            [icon]="model.icon"
+            [color]="model.color"
+            [drill]="model.kind === 'drill'"
+          />
+        </ae-display-preview>
+        @if (isTyping()) {
+          <form
+            class="flex flex-col gap-3"
+            novalidate
+            (submit)="$event.preventDefault(); startTyped()"
+          >
+            <ae-field
+              [label]="'Écrivez ' + word + ' pour confirmer'"
+              help="Rien ne part avant le bouton."
+            >
+              <input
+                #wordField
+                aeInput
+                autocomplete="off"
+                [value]="typed()"
+                (input)="typed.set(wordField.value)"
+              />
+            </ae-field>
+            <div>
+              <button
+                aeButton
+                variant="danger"
+                type="submit"
+                [disabled]="typed().trim().toUpperCase() !== word"
+                [loading]="change.sending()"
+              >
+                Déclencher l’alerte
+              </button>
+            </div>
+          </form>
+        } @else {
+          <ae-hold-button
+            action="déclencher"
+            [disabled]="change.sending()"
+            (held)="start()"
+          />
+          <div>
+            <button
+              aeButton
+              variant="quiet"
+              size="sm"
+              (click)="isTyping.set(true)"
+            >
+              Je ne peux pas garder un bouton appuyé
+            </button>
+          </div>
+        }
+      </div>
+      <button aeFooter aeButton (click)="ready.set(null)">
+        Ne rien envoyer
+      </button>
+    </ae-modal>
+  }
+  @if (isEnding() && running(); as alert) {
+    <ae-modal
+      heading="Mettre fin à l’alerte ?"
+      [open]="true"
+      (openChange)="$event || isEnding.set(false)"
+    >
+      @if (change.problem()) {
+        <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+      }
+      <p>
+        {{
+          alert.kind === "intrusion"
+            ? "Les écrans reprendront directement leur page."
+            : "Les écrans montreront « " +
+              alert.overHeading +
+              " » pendant " +
+              counted(alert.overMinutes, "minute") +
+              ", puis reprendront leur page."
+        }}
+      </p>
+      <ng-container aeFooter>
+        <button aeButton (click)="isEnding.set(false)">Laisser l’alerte</button>
+        <button
+          aeButton
+          variant="primary"
+          [loading]="change.sending()"
+          (click)="end()"
+        >
+          Mettre fin à l’alerte
+        </button>
+      </ng-container>
+    </ae-modal>
+  }
+</gadia-page-layout>

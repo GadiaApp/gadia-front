@@ -22,11 +22,111 @@ export interface ApiError {
     needs?: 'code' | 'password'
     personId?: string
     count?: number
+    clashes?: Array<'pupils_away' | 'pupils_busy' | 'room_busy' | 'teacher_away' | 'teacher_busy'>
   }
   requestId: string
 }
 
 export interface Api {
+  'absences.change_teacher': {
+    method: 'PATCH'
+    url: '/api/teacher-absences/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      startsOn: string
+      startMinute: number | string
+      endsOn: string
+      endMinute: number | string
+    }
+    response: null
+  }
+  'absences.declare_group': {
+    method: 'POST'
+    url: '/api/group-absences'
+    params: {}
+    query: {}
+    body: {
+      isUrgent?: boolean | number | string | null
+      startsOn: string
+      startMinute: number | string
+      endsOn: string
+      endMinute: number | string
+      groupId: string
+    }
+    response: { id: string }
+  }
+  'absences.declare_teacher': {
+    method: 'POST'
+    url: '/api/teacher-absences'
+    params: {}
+    query: {}
+    body: {
+      reason?: string | null
+      startsOn: string
+      startMinute: number | string
+      endsOn: string
+      endMinute: number | string
+      teacherId: string
+    }
+    response: { id: string }
+  }
+  'absences.preview_group': {
+    method: 'POST'
+    url: '/api/group-absences/preview'
+    params: {}
+    query: {}
+    body: {
+      isUrgent?: boolean | number | string | null
+      startsOn: string
+      startMinute: number | string
+      endsOn: string
+      endMinute: number | string
+      groupId: string
+    }
+    response: {
+      lessons: Array<{
+        isCancelled: boolean
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isAway: boolean
+      }>
+    }
+  }
+  'absences.reason': {
+    method: 'GET'
+    url: '/api/teacher-absences/:id/reason'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: { reason: string | null }
+  }
+  'absences.remove_group': {
+    method: 'POST'
+    url: '/api/group-absences/:id/remove'
+    params: { id: string | number }
+    query: {}
+    body: { isUrgent: boolean | number | string }
+    response: { keptCancelled: Array<string> }
+  }
+  'absences.remove_teacher': {
+    method: 'DELETE'
+    url: '/api/teacher-absences/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'accounts.disable': {
     method: 'POST'
     url: '/api/people/:id/account/disable'
@@ -88,7 +188,13 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.reason'
+            | 'alert.end'
+            | 'alert.manage'
+            | 'alert.start'
             | 'class.manage'
+            | 'display.manage'
+            | 'display.write'
             | 'family_account.manage'
             | 'import.run'
             | 'log.read'
@@ -104,6 +210,7 @@ export interface Api {
             | 'structure.manage'
             | 'structure.view'
             | 'timetable.build'
+            | 'timetable.change'
             | 'timetable.view'
           >
           canLend: boolean
@@ -118,16 +225,227 @@ export interface Api {
     body: { code: string; login: string }
     response: { firstName: string }
   }
+  'alerts.create_model': {
+    method: 'POST'
+    url: '/api/alert-models'
+    params: {}
+    query: {}
+    body: {
+      name: string
+      minutes: number | string | null
+      heading: string
+      text: string | null
+      icon:
+        | 'check-circle'
+        | 'cloud-warning'
+        | 'door-open'
+        | 'fire'
+        | 'hand-palm'
+        | 'house'
+        | 'lock'
+        | 'megaphone'
+        | 'person-simple-run'
+        | 'shield-check'
+        | 'warning'
+      color: 'black' | 'blue' | 'green' | 'purple' | 'red'
+      displayIds: Array<string>
+    }
+    response: { id: string }
+  }
+  'alerts.end': {
+    method: 'POST'
+    url: '/api/alerts/:id/end'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'alerts.index': {
+    method: 'GET'
+    url: '/api/alerts'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      running: {
+        startedBy: { id: string; firstName: string; lastName: string }
+        startedAt: string
+        deliveries: Array<{ displayId: string; shownAt: string | null }>
+        id: string
+        kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
+        name: string
+        heading: string
+        text: string | null
+        icon:
+          | 'check-circle'
+          | 'cloud-warning'
+          | 'door-open'
+          | 'fire'
+          | 'hand-palm'
+          | 'house'
+          | 'lock'
+          | 'megaphone'
+          | 'person-simple-run'
+          | 'shield-check'
+          | 'warning'
+        color: 'black' | 'blue' | 'green' | 'purple' | 'red'
+        overHeading: string
+        overMinutes: number
+      } | null
+      displays: Array<{
+        id: string
+        name: string
+        place: string | null
+        kind: 'door' | 'hall'
+        orientation: 'landscape' | 'portrait'
+        isOnline: boolean
+        lastSeenAt: string | null
+      }>
+      models: Array<{
+        id: string
+        kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
+        name: string
+        heading: string
+        text: string | null
+        icon:
+          | 'check-circle'
+          | 'cloud-warning'
+          | 'door-open'
+          | 'fire'
+          | 'hand-palm'
+          | 'house'
+          | 'lock'
+          | 'megaphone'
+          | 'person-simple-run'
+          | 'shield-check'
+          | 'warning'
+        color: 'black' | 'blue' | 'green' | 'purple' | 'red'
+        minutes: number | null
+        version: number
+        displayIds: Array<string>
+      }>
+    }
+  }
+  'alerts.remove_model': {
+    method: 'DELETE'
+    url: '/api/alert-models/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'alerts.settings': {
+    method: 'GET'
+    url: '/api/alert-models'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      running: {
+        startedBy: { id: string; firstName: string; lastName: string }
+        startedAt: string
+        deliveries: Array<{ displayId: string; shownAt: string | null }>
+        id: string
+        kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
+        name: string
+        heading: string
+        text: string | null
+        icon:
+          | 'check-circle'
+          | 'cloud-warning'
+          | 'door-open'
+          | 'fire'
+          | 'hand-palm'
+          | 'house'
+          | 'lock'
+          | 'megaphone'
+          | 'person-simple-run'
+          | 'shield-check'
+          | 'warning'
+        color: 'black' | 'blue' | 'green' | 'purple' | 'red'
+        overHeading: string
+        overMinutes: number
+      } | null
+      displays: Array<{
+        id: string
+        name: string
+        place: string | null
+        kind: 'door' | 'hall'
+        orientation: 'landscape' | 'portrait'
+        isOnline: boolean
+        lastSeenAt: string | null
+      }>
+      models: Array<{
+        id: string
+        kind: 'custom' | 'drill' | 'evacuate' | 'intrusion' | 'over' | 'shelter'
+        name: string
+        heading: string
+        text: string | null
+        icon:
+          | 'check-circle'
+          | 'cloud-warning'
+          | 'door-open'
+          | 'fire'
+          | 'hand-palm'
+          | 'house'
+          | 'lock'
+          | 'megaphone'
+          | 'person-simple-run'
+          | 'shield-check'
+          | 'warning'
+        color: 'black' | 'blue' | 'green' | 'purple' | 'red'
+        minutes: number | null
+        version: number
+        displayIds: Array<string>
+      }>
+    }
+  }
+  'alerts.start': {
+    method: 'POST'
+    url: '/api/alerts'
+    params: {}
+    query: {}
+    body: { modelId: string }
+    response: { id: string }
+  }
+  'alerts.update_model': {
+    method: 'PUT'
+    url: '/api/alert-models/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name: string
+      minutes: number | string | null
+      version: number | string
+      heading: string
+      text: string | null
+      icon:
+        | 'check-circle'
+        | 'cloud-warning'
+        | 'door-open'
+        | 'fire'
+        | 'hand-palm'
+        | 'house'
+        | 'lock'
+        | 'megaphone'
+        | 'person-simple-run'
+        | 'shield-check'
+        | 'warning'
+      color: 'black' | 'blue' | 'green' | 'purple' | 'red'
+      displayIds: Array<string>
+    }
+    response: null
+  }
   'closures.create': {
     method: 'POST'
     url: '/api/years/:id/closures'
     params: { id: string | number }
     query: {}
     body: {
-      name: string
       startsOn: string
       endsOn: string
       kind: 'bridge' | 'holidays' | 'public_holiday'
+      name: string
     }
     response: { id: string }
   }
@@ -138,10 +456,10 @@ export interface Api {
     query: {}
     body: {
       closures: Array<{
-        name: string
         startsOn: string
         endsOn: string
         kind: 'bridge' | 'holidays' | 'public_holiday'
+        name: string
       }>
     }
     response: { added: number }
@@ -210,10 +528,10 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      name?: string | null
       startsOn?: string | null
       endsOn?: string | null
       kind?: 'bridge' | 'holidays' | 'public_holiday' | null
+      name?: string | null
     }
     response: null
   }
@@ -225,13 +543,13 @@ export interface Api {
     body: {
       weeklyMinutes?: number | string | null
       subjectId: string
-      groupIds: Array<string>
       teachers: Array<{
+        id?: string | null
         startsOn?: string | null
         endsOn?: string | null
-        id?: string | null
         teacherId: string
       }>
+      groupIds: Array<string>
     }
     response: { id: string }
   }
@@ -301,17 +619,207 @@ export interface Api {
     query: {}
     body: {
       weeklyMinutes?: number | string | null
-      version: number | string
       subjectId: string
-      groupIds: Array<string>
       teachers: Array<{
+        id?: string | null
         startsOn?: string | null
         endsOn?: string | null
-        id?: string | null
         teacherId: string
       }>
+      version: number | string
+      groupIds: Array<string>
     }
     response: null
+  }
+  'day_changes.cancel': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/cancellation'
+    params: { id: string | number }
+    query: {}
+    body: { isUrgent: boolean | number | string; version: number | string }
+    response: null
+  }
+  'day_changes.change_rooms': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/rooms'
+    params: { id: string | number }
+    query: {}
+    body: { isUrgent: boolean | number | string; version: number | string; roomIds: Array<string> }
+    response: null
+  }
+  'day_changes.exchange': {
+    method: 'POST'
+    url: '/api/occurrences/:id/exchange'
+    params: { id: string | number }
+    query: {}
+    body: {
+      isUrgent: boolean | number | string
+      version: number | string
+      other: { id: string; version: number | string }
+    }
+    response: null
+  }
+  'day_changes.move': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/place'
+    params: { id: string | number }
+    query: {}
+    body: {
+      roomIds?: Array<string> | null
+      startMinute: number | string
+      isUrgent: boolean | number | string
+      day: string
+      version: number | string
+    }
+    response: null
+  }
+  'day_changes.restore': {
+    method: 'POST'
+    url: '/api/occurrences/:id/restore'
+    params: { id: string | number }
+    query: {}
+    body: { isUrgent: boolean | number | string; version: number | string }
+    response: null
+  }
+  'day_changes.substitute': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/substitute'
+    params: { id: string | number }
+    query: {}
+    body: {
+      isUrgent: boolean | number | string
+      teacherId: string
+      version: number | string
+      absentId: string | null
+    }
+    response: null
+  }
+  'days.places': {
+    method: 'GET'
+    url: '/api/occurrences/:id/places'
+    params: { id: string | number }
+    query: { from: string; to: string }
+    body: {}
+    response: {
+      places: Array<{ day: string; startMinute: number; endMinute: number; isRoomFree: boolean }>
+      exchanges: Array<{
+        version: number
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isAway: boolean
+      }>
+    }
+  }
+  'days.rooms': {
+    method: 'GET'
+    url: '/api/occurrences/:id/rooms'
+    params: { id: string | number }
+    query: { startMinute?: number | string | null; day?: string | null }
+    body: {}
+    response: { rooms: Array<{ id: string; name: string; capacity: number | null }> }
+  }
+  'days.show': {
+    method: 'GET'
+    url: '/api/days/:day'
+    params: { day: string | number }
+    query: {}
+    body: {}
+    response: {
+      day: string
+      shownAt: string | null
+      absences: Array<{
+        startsOn: string
+        startMinute: number
+        endsOn: string
+        endMinute: number
+        id: string
+        teacher: { id: string; firstName: string; lastName: string }
+      }>
+      outings: Array<{
+        startsOn: string
+        startMinute: number
+        endsOn: string
+        endMinute: number
+        id: string
+        group: { id: string; name: string }
+      }>
+      pending: Array<{
+        version: number
+        pupilCount: number
+        hasBegun: boolean
+        absentTeacherIds: Array<string>
+        isOuting: boolean
+        changedBy: { id: string; firstName: string; lastName: string } | null
+        changedAt: string | null
+        shownAt: string | null
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isAway: boolean
+      }>
+      settled: Array<{
+        version: number
+        pupilCount: number
+        hasBegun: boolean
+        absentTeacherIds: Array<string>
+        isOuting: boolean
+        changedBy: { id: string; firstName: string; lastName: string } | null
+        changedAt: string | null
+        shownAt: string | null
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+        isAway: boolean
+      }>
+    }
+  }
+  'days.substitutes': {
+    method: 'GET'
+    url: '/api/occurrences/:id/substitutes'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      teachers: Array<{
+        subjectsWithPupils: Array<string>
+        teachesSubject: boolean
+        dayMinutes: number
+        id: string
+        firstName: string
+        lastName: string
+      }>
+    }
   }
   'delegations.colleagues': {
     method: 'GET'
@@ -329,7 +837,13 @@ export interface Api {
     body: {}
     response: {
       lendable: Array<
+        | 'absence.reason'
+        | 'alert.end'
+        | 'alert.manage'
+        | 'alert.start'
         | 'class.manage'
+        | 'display.manage'
+        | 'display.write'
         | 'family_account.manage'
         | 'import.run'
         | 'log.read'
@@ -345,13 +859,20 @@ export interface Api {
         | 'structure.manage'
         | 'structure.view'
         | 'timetable.build'
+        | 'timetable.change'
         | 'timetable.view'
       >
       given: Array<{
         id: string
         person: { id: string; firstName: string; lastName: string }
         actions: Array<
+          | 'absence.reason'
+          | 'alert.end'
+          | 'alert.manage'
+          | 'alert.start'
           | 'class.manage'
+          | 'display.manage'
+          | 'display.write'
           | 'family_account.manage'
           | 'import.run'
           | 'log.read'
@@ -367,6 +888,7 @@ export interface Api {
           | 'structure.manage'
           | 'structure.view'
           | 'timetable.build'
+          | 'timetable.change'
           | 'timetable.view'
         >
         from: string
@@ -376,7 +898,13 @@ export interface Api {
         id: string
         person: { id: string; firstName: string; lastName: string }
         actions: Array<
+          | 'absence.reason'
+          | 'alert.end'
+          | 'alert.manage'
+          | 'alert.start'
           | 'class.manage'
+          | 'display.manage'
+          | 'display.write'
           | 'family_account.manage'
           | 'import.run'
           | 'log.read'
@@ -392,6 +920,7 @@ export interface Api {
           | 'structure.manage'
           | 'structure.view'
           | 'timetable.build'
+          | 'timetable.change'
           | 'timetable.view'
         >
         from: string
@@ -409,7 +938,13 @@ export interface Api {
       from: string
       borrowerId: string
       actions: Array<
+        | 'absence.reason'
+        | 'alert.end'
+        | 'alert.manage'
+        | 'alert.start'
         | 'class.manage'
+        | 'display.manage'
+        | 'display.write'
         | 'family_account.manage'
         | 'import.run'
         | 'log.read'
@@ -425,6 +960,7 @@ export interface Api {
         | 'structure.manage'
         | 'structure.view'
         | 'timetable.build'
+        | 'timetable.change'
         | 'timetable.view'
       >
     }
@@ -436,6 +972,662 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {}
+    response: null
+  }
+  'display.ask_code': {
+    method: 'POST'
+    url: '/api/display/code'
+    params: {}
+    query: {}
+    body: {}
+    response: { code: string; expiresAt: string; now: string }
+  }
+  'display.show': {
+    method: 'GET'
+    url: '/api/display'
+    params: {}
+    query: { alert?: string | null; known?: string | null }
+    body: {}
+    response: {
+      alert:
+        | {
+            id: string
+            state: 'over'
+            heading: string
+            text: string | null
+            icon:
+              | 'check-circle'
+              | 'cloud-warning'
+              | 'door-open'
+              | 'fire'
+              | 'hand-palm'
+              | 'house'
+              | 'lock'
+              | 'megaphone'
+              | 'person-simple-run'
+              | 'shield-check'
+              | 'warning'
+            color: 'green'
+            isDrill: boolean
+          }
+        | {
+            id: string
+            state: 'running'
+            heading: string
+            text: string | null
+            icon:
+              | 'check-circle'
+              | 'cloud-warning'
+              | 'door-open'
+              | 'fire'
+              | 'hand-palm'
+              | 'house'
+              | 'lock'
+              | 'megaphone'
+              | 'person-simple-run'
+              | 'shield-check'
+              | 'warning'
+            color: 'black' | 'blue' | 'green' | 'purple' | 'red'
+            isDrill: boolean
+          }
+        | null
+      zone: string
+      release: string
+      school: { name: string | null; logo: string | null }
+      display: {
+        name: string
+        place: string | null
+        kind: 'door' | 'hall'
+        orientation: 'landscape' | 'portrait'
+        theme: 'dark' | 'light'
+        isStill: boolean
+      }
+      isOff: boolean
+      weekKind: 'a' | 'b' | null
+      moment: {
+        kind: 'break' | 'holidays' | 'meal' | 'over'
+        name: string | null
+        next: { day: string; minute: number } | null
+      } | null
+      pages: Array<{
+        id: string
+        layout: 'one' | 'three' | 'two'
+        seconds: number
+        panels: Array<
+          | {
+              id: string
+              kind: 'absent_teachers'
+              span: 'today' | 'week'
+              absences: Array<{
+                id: string
+                firstName: string
+                lastName: string
+                startsOn: string
+                startMinute: number
+                endsOn: string
+                endMinute: number
+              }>
+            }
+          | { id: string; kind: 'broken' }
+          | {
+              id: string
+              kind: 'day_changes'
+              changes: Array<{
+                change: 'cancelled' | 'moved' | 'room' | 'substitute'
+                rooms: Array<string>
+                movedOn: string | null
+                usualStartMinute: number | null
+                id: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                subjectCode: string
+                colour: number
+                groups: Array<string | null>
+                isCancelled: boolean
+                teachers: Array<string>
+                isSubstituted: boolean
+                changedAt: string | null
+              }>
+            }
+          | {
+              id: string
+              kind: 'free_rooms'
+              sites: Array<{ id: string; name: string }>
+              rooms: Array<{ id: string; name: string; siteId: string; untilMinute: number | null }>
+            }
+          | {
+              id: string
+              kind: 'image'
+              image: {
+                url: string
+                alt: string
+                heading: string | null
+                text: string | null
+                until: string | null
+              } | null
+            }
+          | {
+              id: string
+              kind: 'messages'
+              messages: Array<{ id: string; title: string; text: string; endsAt: string }>
+            }
+          | {
+              id: string
+              kind: 'next_dates'
+              dates: Array<
+                | {
+                    id: string
+                    name: string
+                    type: 'closure'
+                    day: string
+                    resumesOn: string | null
+                    days: number
+                  }
+                | {
+                    id: string
+                    name: string
+                    type: 'term_end'
+                    day: string
+                    resumesOn: null
+                    days: number
+                  }
+              >
+            }
+          | {
+              id: string
+              kind: 'room_lessons'
+              hours: Array<{ startMinute: number; endMinute: number }>
+              rooms: Array<{ id: string; name: string }>
+              lessons: Array<{
+                id: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                subjectCode: string
+                colour: number
+                groups: Array<string | null>
+                isCancelled: boolean
+                teachers: Array<string>
+                isSubstituted: boolean
+                changedAt: string | null
+                roomId: string
+              }>
+            }
+        >
+      }>
+      door: {
+        room: string
+        lessons: Array<
+          | {
+              left: null
+              id: string
+              startMinute: number
+              endMinute: number
+              subject: string
+              subjectCode: string
+              colour: number
+              groups: Array<string | null>
+              isCancelled: boolean
+              teachers: Array<string>
+              isSubstituted: boolean
+              changedAt: string | null
+            }
+          | {
+              startMinute: number
+              endMinute: number
+              left: { rooms: Array<string>; movedOn: string | null; startMinute: number }
+              id: string
+              subject: string
+              subjectCode: string
+              colour: number
+              groups: Array<string | null>
+              isCancelled: boolean
+              teachers: Array<string>
+              isSubstituted: boolean
+              changedAt: string | null
+            }
+        >
+      } | null
+      messages: {
+        header: Array<{
+          id: string
+          title: string
+          text: string
+          place: 'header' | 'page' | 'urgent'
+          startsAt: string
+          endsAt: string
+        }>
+        page: Array<{
+          id: string
+          title: string
+          text: string
+          place: 'header' | 'page' | 'urgent'
+          startsAt: string
+          endsAt: string
+        }>
+        urgent: {
+          id: string
+          title: string
+          text: string
+          place: 'header' | 'page' | 'urgent'
+          startsAt: string
+          endsAt: string
+        } | null
+      }
+      digest: string
+    } | null
+  }
+  'display_messages.create': {
+    method: 'POST'
+    url: '/api/display-messages'
+    params: {}
+    query: {}
+    body: {
+      startsOn: string | null
+      startMinute: number | string | null
+      endsOn: string | null
+      endMinute: number | string | null
+      text: string
+      displayIds: Array<string>
+      place: 'header' | 'page' | 'urgent'
+      title: string
+    }
+    response: { id: string }
+  }
+  'display_messages.index': {
+    method: 'GET'
+    url: '/api/display-messages'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      displays: Array<{
+        id: string
+        name: string
+        place: string | null
+        kind: 'door' | 'hall'
+        orientation: 'landscape' | 'portrait'
+        isOnline: boolean
+        lastSeenAt: string | null
+      }>
+      messages: Array<{
+        id: string
+        title: string
+        text: string
+        place: 'header' | 'page' | 'urgent'
+        state: 'current' | 'over' | 'upcoming'
+        startsAt: string
+        endsAt: string | null
+        writtenBy: { id: string; firstName: string; lastName: string }
+        displayIds: Array<string>
+      }>
+    }
+  }
+  'display_messages.stop': {
+    method: 'POST'
+    url: '/api/display-messages/:id/stop'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'displays.add_image': {
+    method: 'POST'
+    url: '/api/display-images'
+    params: {}
+    query: {}
+    body: {}
+    response: { id: string }
+  }
+  'displays.index': {
+    method: 'GET'
+    url: '/api/displays'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      name: string
+      place: string | null
+      kind: 'door' | 'hall'
+      roomId: string | null
+      orientation: 'landscape' | 'portrait'
+      theme: 'dark' | 'light'
+      isStill: boolean
+      showsTeachers: boolean
+      onFromMinute: number | null
+      onUntilMinute: number | null
+      version: number
+      isOnline: boolean
+      lastSeenAt: string | null
+      pages: Array<{
+        id: string
+        layout: 'one' | 'three' | 'two'
+        seconds: number
+        moment: 'afternoon' | 'always' | 'morning' | 'range'
+        fromMinute: number | null
+        untilMinute: number | null
+        panels: Array<{
+          id: string
+          kind: string
+          settings: {
+            roomIds?: Array<string>
+            hours?: number
+            showsTeachers?: boolean
+            siteId?: string | null
+            span?: 'today' | 'week'
+            imageId?: string
+            alt?: string
+            heading?: string | null
+            text?: string | null
+            until?: string | null
+          }
+        }>
+      }>
+    }>
+  }
+  'displays.link': {
+    method: 'POST'
+    url: '/api/displays'
+    params: {}
+    query: {}
+    body: {
+      code: string
+      kind: 'door' | 'hall'
+      name: string
+      roomId: string | null
+      place: string | null
+    }
+    response: { id: string }
+  }
+  'displays.preview': {
+    method: 'POST'
+    url: '/api/displays/:id/preview'
+    params: { id: string | number }
+    query: {}
+    body: {
+      roomId: string | null
+      orientation: 'landscape' | 'portrait'
+      theme: 'dark' | 'light'
+      isStill: boolean | number | string
+      showsTeachers: boolean | number | string
+      onFromMinute: number | string | null
+      pages: Array<{
+        id?: string | null
+        seconds: 10 | 15 | 20 | 30 | 60
+        layout: 'one' | 'three' | 'two'
+        moment: 'afternoon' | 'always' | 'morning' | 'range'
+        panels: Array<{
+          kind:
+            | 'absent_teachers'
+            | 'day_changes'
+            | 'free_rooms'
+            | 'image'
+            | 'messages'
+            | 'next_dates'
+            | 'room_lessons'
+          settings: {
+            until?: string | null
+            hours?: number | string | null
+            siteId?: string | null
+            heading?: string | null
+            text?: string | null
+            showsTeachers?: boolean | number | string | null
+            roomIds?: Array<string> | null
+            span?: 'today' | 'week' | null
+            imageId?: string | null
+            alt?: string | null
+          }
+        }>
+        fromMinute: number | string | null
+        untilMinute: number | string | null
+      }>
+      onUntilMinute: number | string | null
+      place: string | null
+    }
+    response: {
+      zone: string
+      release: string
+      school: { name: string | null; logo: string | null }
+      display: {
+        name: string
+        place: string | null
+        kind: 'door' | 'hall'
+        orientation: 'landscape' | 'portrait'
+        theme: 'dark' | 'light'
+        isStill: boolean
+      }
+      isOff: boolean
+      weekKind: 'a' | 'b' | null
+      moment: {
+        kind: 'break' | 'holidays' | 'meal' | 'over'
+        name: string | null
+        next: { day: string; minute: number } | null
+      } | null
+      pages: Array<{
+        id: string
+        layout: 'one' | 'three' | 'two'
+        seconds: number
+        panels: Array<
+          | {
+              id: string
+              kind: 'absent_teachers'
+              span: 'today' | 'week'
+              absences: Array<{
+                id: string
+                firstName: string
+                lastName: string
+                startsOn: string
+                startMinute: number
+                endsOn: string
+                endMinute: number
+              }>
+            }
+          | { id: string; kind: 'broken' }
+          | {
+              id: string
+              kind: 'day_changes'
+              changes: Array<{
+                change: 'cancelled' | 'moved' | 'room' | 'substitute'
+                rooms: Array<string>
+                movedOn: string | null
+                usualStartMinute: number | null
+                id: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                subjectCode: string
+                colour: number
+                groups: Array<string | null>
+                isCancelled: boolean
+                teachers: Array<string>
+                isSubstituted: boolean
+                changedAt: string | null
+              }>
+            }
+          | {
+              id: string
+              kind: 'free_rooms'
+              sites: Array<{ id: string; name: string }>
+              rooms: Array<{ id: string; name: string; siteId: string; untilMinute: number | null }>
+            }
+          | {
+              id: string
+              kind: 'image'
+              image: {
+                url: string
+                alt: string
+                heading: string | null
+                text: string | null
+                until: string | null
+              } | null
+            }
+          | {
+              id: string
+              kind: 'messages'
+              messages: Array<{ id: string; title: string; text: string; endsAt: string }>
+            }
+          | {
+              id: string
+              kind: 'next_dates'
+              dates: Array<
+                | {
+                    id: string
+                    name: string
+                    type: 'closure'
+                    day: string
+                    resumesOn: string | null
+                    days: number
+                  }
+                | {
+                    id: string
+                    name: string
+                    type: 'term_end'
+                    day: string
+                    resumesOn: null
+                    days: number
+                  }
+              >
+            }
+          | {
+              id: string
+              kind: 'room_lessons'
+              hours: Array<{ startMinute: number; endMinute: number }>
+              rooms: Array<{ id: string; name: string }>
+              lessons: Array<{
+                id: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                subjectCode: string
+                colour: number
+                groups: Array<string | null>
+                isCancelled: boolean
+                teachers: Array<string>
+                isSubstituted: boolean
+                changedAt: string | null
+                roomId: string
+              }>
+            }
+        >
+      }>
+      door: {
+        room: string
+        lessons: Array<
+          | {
+              left: null
+              id: string
+              startMinute: number
+              endMinute: number
+              subject: string
+              subjectCode: string
+              colour: number
+              groups: Array<string | null>
+              isCancelled: boolean
+              teachers: Array<string>
+              isSubstituted: boolean
+              changedAt: string | null
+            }
+          | {
+              startMinute: number
+              endMinute: number
+              left: { rooms: Array<string>; movedOn: string | null; startMinute: number }
+              id: string
+              subject: string
+              subjectCode: string
+              colour: number
+              groups: Array<string | null>
+              isCancelled: boolean
+              teachers: Array<string>
+              isSubstituted: boolean
+              changedAt: string | null
+            }
+        >
+      } | null
+      messages: {
+        header: Array<{
+          id: string
+          title: string
+          text: string
+          place: 'header' | 'page' | 'urgent'
+          startsAt: string
+          endsAt: string
+        }>
+        page: Array<{
+          id: string
+          title: string
+          text: string
+          place: 'header' | 'page' | 'urgent'
+          startsAt: string
+          endsAt: string
+        }>
+        urgent: {
+          id: string
+          title: string
+          text: string
+          place: 'header' | 'page' | 'urgent'
+          startsAt: string
+          endsAt: string
+        } | null
+      }
+    }
+  }
+  'displays.remove': {
+    method: 'DELETE'
+    url: '/api/displays/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'displays.update': {
+    method: 'PUT'
+    url: '/api/displays/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name: string
+      version: number | string
+      roomId: string | null
+      orientation: 'landscape' | 'portrait'
+      theme: 'dark' | 'light'
+      isStill: boolean | number | string
+      showsTeachers: boolean | number | string
+      onFromMinute: number | string | null
+      pages: Array<{
+        id?: string | null
+        seconds: 10 | 15 | 20 | 30 | 60
+        layout: 'one' | 'three' | 'two'
+        moment: 'afternoon' | 'always' | 'morning' | 'range'
+        panels: Array<{
+          kind:
+            | 'absent_teachers'
+            | 'day_changes'
+            | 'free_rooms'
+            | 'image'
+            | 'messages'
+            | 'next_dates'
+            | 'room_lessons'
+          settings: {
+            until?: string | null
+            hours?: number | string | null
+            siteId?: string | null
+            heading?: string | null
+            text?: string | null
+            showsTeachers?: boolean | number | string | null
+            roomIds?: Array<string> | null
+            span?: 'today' | 'week' | null
+            imageId?: string | null
+            alt?: string | null
+          }
+        }>
+        fromMinute: number | string | null
+        untilMinute: number | string | null
+      }>
+      onUntilMinute: number | string | null
+      place: string | null
+    }
     response: null
   }
   'enrolments.cancel_departure': {
@@ -463,16 +1655,16 @@ export interface Api {
       from?: string | null
       notThese?: Array<string> | null
       person: {
-        usageName?: string | null
         nationalNumber?: string | null
         birthPlace?: string | null
         contactEmail?: string | null
+        isContactConfidential?: boolean | number | string | null
         phone?: string | null
         postalAddress?: string | null
-        isContactConfidential?: boolean | number | string | null
-        lastName: string
-        firstName: string
+        usageName?: string | null
         birthDate: string
+        firstName: string
+        lastName: string
       }
     }
     response: {
@@ -554,11 +1746,11 @@ export interface Api {
     url: '/api/people/export'
     params: {}
     query: {
-      status?: 'active' | 'disabled' | 'none' | 'pending' | null
       search?: string | null
-      nationalNumber?: boolean | number | string | null
       groupId?: string | null
       kind?: 'guardian' | 'pupil' | 'staff' | null
+      nationalNumber?: boolean | number | string | null
+      status?: 'active' | 'disabled' | 'none' | 'pending' | null
       contacts?: boolean | number | string | null
       toActivateFor?: string | null
     }
@@ -590,7 +1782,7 @@ export interface Api {
     url: '/api/years/:id/groups'
     params: { id: string | number }
     query: {}
-    body: { name: string; kind: 'class' | 'group'; levelId: string | null }
+    body: { kind: 'class' | 'group'; levelId: string | null; name: string }
     response: { id: string }
   }
   'groups.index': {
@@ -644,6 +1836,7 @@ export interface Api {
     query: {}
     body: {}
     response: {
+      isHiddenOnDisplays: boolean
       level: { id: string; name: string }
       year: { id: string; name: string; state: 'current' | 'over' | 'upcoming' }
       headTeachers: Array<{ id: string; firstName: string; lastName: string }>
@@ -678,7 +1871,11 @@ export interface Api {
     url: '/api/groups/:id'
     params: { id: string | number }
     query: {}
-    body: { name?: string | null; levelId?: string | null }
+    body: {
+      isHiddenOnDisplays?: boolean | number | string | null
+      levelId?: string | null
+      name?: string | null
+    }
     response: null
   }
   'guardians.add': {
@@ -687,16 +1884,16 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      personId?: string | null
       person?: {
-        usageName?: string | null
         contactEmail?: string | null
+        isContactConfidential?: boolean | number | string | null
         phone?: string | null
         postalAddress?: string | null
-        isContactConfidential?: boolean | number | string | null
-        lastName: string
+        usageName?: string | null
         firstName: string
+        lastName: string
       } | null
+      personId?: string | null
       from: string
       access: 'follow' | 'full' | 'none'
     }
@@ -772,8 +1969,8 @@ export interface Api {
     params: { id: string | number; fileId: string | number }
     query: {}
     body: {
-      columns: Array<string | null>
       kind: 'courses' | 'groups' | 'guardians' | 'memberships' | 'pupils' | 'rooms' | 'teachers'
+      columns: Array<string | null>
     }
     response: {
       id: string
@@ -1113,7 +2310,7 @@ export interface Api {
     method: 'GET'
     url: '/api/timetables/:id/fillers'
     params: { id: string | number }
-    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
+    query: { week?: 'a' | 'b' | null; startMinute: number | string; weekday: number | string }
     body: {}
     response: Array<{
       lessonId: string
@@ -1217,8 +2414,8 @@ export interface Api {
         version: number | string
         place: {
           week?: 'a' | 'b' | null
-          weekday: number | string
           startMinute: number | string
+          weekday: number | string
         } | null
       }>
     }
@@ -1310,7 +2507,7 @@ export interface Api {
     method: 'GET'
     url: '/api/lessons/:id/rooms'
     params: { id: string | number }
-    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
+    query: { week?: 'a' | 'b' | null; startMinute: number | string; weekday: number | string }
     body: {}
     response: { roomIds: Array<string> }
   }
@@ -1408,13 +2605,13 @@ export interface Api {
     query: {}
     body: {
       weeks?: 'a' | 'all' | 'b' | 'either' | null
-      groupIds?: Array<string> | null
-      teacherIds?: Array<string> | null
       countedMinutes?: number | string | null
-      slotCount?: number | string | null
-      roomTypeId?: string | null
-      isLocked?: boolean | number | string | null
+      groupIds?: Array<string> | null
       roomIds?: Array<string> | null
+      teacherIds?: Array<string> | null
+      isLocked?: boolean | number | string | null
+      roomTypeId?: string | null
+      slotCount?: number | string | null
       version: number | string
     }
     response: { isUnplaced: boolean }
@@ -1466,10 +2663,16 @@ export interface Api {
     query: {
       until?: string | null
       from?: string | null
-      personId?: string | null
       before?: string | null
+      personId?: string | null
       action?:
+        | 'absence.reason'
+        | 'alert.end'
+        | 'alert.manage'
+        | 'alert.start'
         | 'class.manage'
+        | 'display.manage'
+        | 'display.write'
         | 'family_account.manage'
         | 'import.run'
         | 'log.read'
@@ -1485,6 +2688,7 @@ export interface Api {
         | 'structure.manage'
         | 'structure.view'
         | 'timetable.build'
+        | 'timetable.change'
         | 'timetable.view'
         | null
     }
@@ -1493,7 +2697,13 @@ export interface Api {
       accesses: Array<{
         id: string
         action:
+          | 'absence.reason'
+          | 'alert.end'
+          | 'alert.manage'
+          | 'alert.start'
           | 'class.manage'
+          | 'display.manage'
+          | 'display.write'
           | 'family_account.manage'
           | 'import.run'
           | 'log.read'
@@ -1509,6 +2719,7 @@ export interface Api {
           | 'structure.manage'
           | 'structure.view'
           | 'timetable.build'
+          | 'timetable.change'
           | 'timetable.view'
         person:
           | { id: string; firstName: null; lastName: null }
@@ -1519,10 +2730,15 @@ export interface Api {
           | { id: string; firstName: string; lastName: string }
           | null
         targetKind:
+          | 'absence'
+          | 'alert'
           | 'alerts'
           | 'course'
+          | 'display'
+          | 'display_message'
           | 'group'
           | 'import'
+          | 'lesson'
           | 'list'
           | 'log'
           | 'person'
@@ -1551,19 +2767,23 @@ export interface Api {
     url: '/api/logs/security'
     params: {}
     query: {
-      until?: string | null
-      from?: string | null
-      personId?: string | null
-      before?: string | null
       kind?:
         | 'account_disabled'
         | 'account_enabled'
         | 'activated'
+        | 'alert_ended'
+        | 'alert_model_changed'
+        | 'alert_started'
         | 'backup_code_used'
         | 'backup_codes_renewed'
         | 'code_issued'
         | 'code_refused'
         | 'confidentiality_changed'
+        | 'display_changed'
+        | 'display_linked'
+        | 'display_message_stopped'
+        | 'display_message_written'
+        | 'display_removed'
         | 'guardian_access_changed'
         | 'mfa_added'
         | 'mfa_refused'
@@ -1585,10 +2805,15 @@ export interface Api {
         | 'sign_in_failed'
         | 'signed_in'
         | 'signed_out'
+        | 'substitute_named'
         | 'teaching_changed'
         | 'teaching_ended'
         | 'teaching_given'
         | null
+      until?: string | null
+      from?: string | null
+      before?: string | null
+      personId?: string | null
     }
     body: {}
     response: {
@@ -1598,11 +2823,19 @@ export interface Api {
           | 'account_disabled'
           | 'account_enabled'
           | 'activated'
+          | 'alert_ended'
+          | 'alert_model_changed'
+          | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'
           | 'code_issued'
           | 'code_refused'
           | 'confidentiality_changed'
+          | 'display_changed'
+          | 'display_linked'
+          | 'display_message_stopped'
+          | 'display_message_written'
+          | 'display_removed'
           | 'guardian_access_changed'
           | 'mfa_added'
           | 'mfa_refused'
@@ -1624,6 +2857,7 @@ export interface Api {
           | 'sign_in_failed'
           | 'signed_in'
           | 'signed_out'
+          | 'substitute_named'
           | 'teaching_changed'
           | 'teaching_ended'
           | 'teaching_given'
@@ -1728,11 +2962,19 @@ export interface Api {
           | 'account_disabled'
           | 'account_enabled'
           | 'activated'
+          | 'alert_ended'
+          | 'alert_model_changed'
+          | 'alert_started'
           | 'backup_code_used'
           | 'backup_codes_renewed'
           | 'code_issued'
           | 'code_refused'
           | 'confidentiality_changed'
+          | 'display_changed'
+          | 'display_linked'
+          | 'display_message_stopped'
+          | 'display_message_written'
+          | 'display_removed'
           | 'guardian_access_changed'
           | 'mfa_added'
           | 'mfa_refused'
@@ -1754,6 +2996,7 @@ export interface Api {
           | 'sign_in_failed'
           | 'signed_in'
           | 'signed_out'
+          | 'substitute_named'
           | 'teaching_changed'
           | 'teaching_ended'
           | 'teaching_given'
@@ -1838,7 +3081,13 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.reason'
+            | 'alert.end'
+            | 'alert.manage'
+            | 'alert.start'
             | 'class.manage'
+            | 'display.manage'
+            | 'display.write'
             | 'family_account.manage'
             | 'import.run'
             | 'log.read'
@@ -1854,6 +3103,7 @@ export interface Api {
             | 'structure.manage'
             | 'structure.view'
             | 'timetable.build'
+            | 'timetable.change'
             | 'timetable.view'
           >
           canLend: boolean
@@ -1865,12 +3115,12 @@ export interface Api {
     url: '/api/people'
     params: {}
     query: {
-      status?: 'active' | 'disabled' | 'none' | 'pending' | null
       search?: string | null
       groupId?: string | null
       kind?: 'guardian' | 'pupil' | 'staff' | null
-      toActivateFor?: string | null
+      status?: 'active' | 'disabled' | 'none' | 'pending' | null
       page?: number | string | null
+      toActivateFor?: string | null
     }
     body: {}
     response: {
@@ -1942,16 +3192,16 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      lastName?: string | null
-      firstName?: string | null
-      usageName?: string | null
       birthDate?: string | null
       nationalNumber?: string | null
       birthPlace?: string | null
       contactEmail?: string | null
+      firstName?: string | null
+      isContactConfidential?: boolean | number | string | null
+      lastName?: string | null
       phone?: string | null
       postalAddress?: string | null
-      isContactConfidential?: boolean | number | string | null
+      usageName?: string | null
     }
     response: null
   }
@@ -1961,14 +3211,14 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      lastName?: string | null
-      firstName?: string | null
-      usageName?: string | null
       staffNumber?: string | null
       contactEmail?: string | null
+      firstName?: string | null
+      isContactConfidential?: boolean | number | string | null
+      lastName?: string | null
       phone?: string | null
       postalAddress?: string | null
-      isContactConfidential?: boolean | number | string | null
+      usageName?: string | null
     }
     response: null
   }
@@ -1993,6 +3243,7 @@ export interface Api {
     query: {}
     body: {}
     response: {
+      shownAt: string | null
       digest: string
       startsOn: string
       endsOn: string
@@ -2094,7 +3345,7 @@ export interface Api {
     url: '/api/timetables/:id/publication'
     params: { id: string | number }
     query: {}
-    body: { digest: string }
+    body: { isUrgent?: boolean | number | string | null; digest: string }
     response: null
   }
   'publications.withdraw': {
@@ -2238,8 +3489,8 @@ export interface Api {
     query: {}
     body: {
       capacity?: number | string | null
-      typeIds?: Array<string> | null
       siteId?: string | null
+      typeIds?: Array<string> | null
       names: Array<string>
     }
     response: Array<{ id: string; name: string }>
@@ -2256,6 +3507,7 @@ export interface Api {
       name: string
       capacity: number | null
       isActive: boolean
+      isOpenToPupils: boolean
       typeIds: Array<string>
     }>
   }
@@ -2276,10 +3528,45 @@ export interface Api {
       name?: string | null
       isActive?: boolean | number | string | null
       capacity?: number | string | null
-      typeIds?: Array<string> | null
+      isOpenToPupils?: boolean | number | string | null
       siteId?: string | null
+      typeIds?: Array<string> | null
     }
     response: null
+  }
+  'schedules.changes': {
+    method: 'GET'
+    url: '/api/schedules/changes'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      schedules: Array<{
+        lessons: Array<{
+          id: string
+          date: string
+          startMinute: number
+          endMinute: number
+          isCancelled: boolean
+          hasOtherTeachers: boolean
+          hasOtherRooms: boolean
+          planned: { date: string; startMinute: number; endMinute: number } | null
+          subject: { id: string; name: string; shortName: string; colour: number }
+          groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+          teachers: Array<{ id: string; firstName: string; lastName: string }>
+          replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
+          rooms: Array<{ id: string; name: string }>
+          isAway: boolean
+        }>
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+        kind: 'pupil' | 'teacher'
+      }>
+      from: string
+      to: string
+    }
   }
   'schedules.choices': {
     method: 'GET'
@@ -2318,7 +3605,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       }>
       next: {
         id: string
@@ -2332,7 +3621,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       } | null
       isPublished: boolean
       weeks: Array<{ monday: string; kind: 'a' | 'b' }>
@@ -2385,7 +3676,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       }>
       next: {
         id: string
@@ -2399,7 +3692,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       } | null
       isPublished: boolean
       weeks: Array<{ monday: string; kind: 'a' | 'b' }>
@@ -2436,7 +3731,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       }>
       next: {
         id: string
@@ -2450,7 +3747,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       } | null
       isPublished: boolean
       weeks: Array<{ monday: string; kind: 'a' | 'b' }>
@@ -2487,7 +3786,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       }>
       next: {
         id: string
@@ -2501,7 +3802,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       } | null
       isPublished: boolean
       weeks: Array<{ monday: string; kind: 'a' | 'b' }>
@@ -2538,7 +3841,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       }>
       next: {
         id: string
@@ -2552,7 +3857,9 @@ export interface Api {
         subject: { id: string; name: string; shortName: string; colour: number }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
         teachers: Array<{ id: string; firstName: string; lastName: string }>
+        replacedTeachers: Array<{ id: string; firstName: string; lastName: string }>
         rooms: Array<{ id: string; name: string }>
+        isAway: boolean
       } | null
       isPublished: boolean
       weeks: Array<{ monday: string; kind: 'a' | 'b' }>
@@ -2613,9 +3920,9 @@ export interface Api {
     response: {
       version: number
       slots: Array<{
-        weekday: number
         startMinute: number
         endMinute: number
+        weekday: number
         countedMinutes: number
         hasBreakAfter: boolean
       }>
@@ -2630,9 +3937,9 @@ export interface Api {
       acceptsUnplaced?: boolean | number | string | null
       version: number | string
       slots: Array<{
-        weekday: number | string
         startMinute: number | string
         endMinute: number | string
+        weekday: number | string
         countedMinutes: number | string
         hasBreakAfter: boolean | number | string
       }>
@@ -2663,7 +3970,7 @@ export interface Api {
     url: '/api/years'
     params: {}
     query: {}
-    body: { name: string; startsOn: string; endsOn: string }
+    body: { startsOn: string; endsOn: string; name: string }
     response: { id: string }
   }
   'school_years.index': {
@@ -2721,7 +4028,7 @@ export interface Api {
     url: '/api/years/:id'
     params: { id: string | number }
     query: {}
-    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
+    body: { startsOn?: string | null; endsOn?: string | null; name?: string | null }
     response: null
   }
   'second_step.enter': {
@@ -2741,7 +4048,13 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.reason'
+            | 'alert.end'
+            | 'alert.manage'
+            | 'alert.start'
             | 'class.manage'
+            | 'display.manage'
+            | 'display.write'
             | 'family_account.manage'
             | 'import.run'
             | 'log.read'
@@ -2757,6 +4070,7 @@ export interface Api {
             | 'structure.manage'
             | 'structure.view'
             | 'timetable.build'
+            | 'timetable.change'
             | 'timetable.view'
           >
           canLend: boolean
@@ -2780,7 +4094,13 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.reason'
+            | 'alert.end'
+            | 'alert.manage'
+            | 'alert.start'
             | 'class.manage'
+            | 'display.manage'
+            | 'display.write'
             | 'family_account.manage'
             | 'import.run'
             | 'log.read'
@@ -2796,6 +4116,7 @@ export interface Api {
             | 'structure.manage'
             | 'structure.view'
             | 'timetable.build'
+            | 'timetable.change'
             | 'timetable.view'
           >
           canLend: boolean
@@ -2819,7 +4140,13 @@ export interface Api {
             'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
           >
           actions: Array<
+            | 'absence.reason'
+            | 'alert.end'
+            | 'alert.manage'
+            | 'alert.start'
             | 'class.manage'
+            | 'display.manage'
+            | 'display.write'
             | 'family_account.manage'
             | 'import.run'
             | 'log.read'
@@ -2835,6 +4162,7 @@ export interface Api {
             | 'structure.manage'
             | 'structure.view'
             | 'timetable.build'
+            | 'timetable.change'
             | 'timetable.view'
           >
           canLend: boolean
@@ -2910,17 +4238,17 @@ export interface Api {
     params: {}
     query: {}
     body: {
-      until?: string | null
-      personId?: string | null
       person?: {
-        usageName?: string | null
         contactEmail?: string | null
+        isContactConfidential?: boolean | number | string | null
         phone?: string | null
         postalAddress?: string | null
-        isContactConfidential?: boolean | number | string | null
-        lastName: string
+        usageName?: string | null
         firstName: string
+        lastName: string
       } | null
+      until?: string | null
+      personId?: string | null
       levelIds?: Array<string> | null
       from: string
       role: 'admin' | 'management' | 'school_life' | 'supervisor'
@@ -2993,9 +4321,9 @@ export interface Api {
     query: {}
     body: {
       code?: string | null
-      shortName?: string | null
       colour?: number | string | null
       isActive?: boolean | number | string | null
+      shortName?: string | null
       name: string
     }
     response: { id: string }
@@ -3031,9 +4359,9 @@ export interface Api {
     body: {
       code?: string | null
       name?: string | null
-      shortName?: string | null
       colour?: number | string | null
       isActive?: boolean | number | string | null
+      shortName?: string | null
     }
     response: null
   }
@@ -3059,7 +4387,7 @@ export interface Api {
     query: {}
     body: {
       name: string
-      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
+      terms: Array<{ id?: string | null; startsOn: string; endsOn: string; name: string }>
       levelIds: Array<string>
     }
     response: { id: string }
@@ -3080,7 +4408,7 @@ export interface Api {
     body: {
       name: string
       version: number | string
-      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
+      terms: Array<{ id?: string | null; startsOn: string; endsOn: string; name: string }>
       levelIds: Array<string>
     }
     response: null
@@ -3148,11 +4476,11 @@ export interface Api {
     body: {
       kind: 'group' | 'room' | 'teacher'
       hours: Array<{
+        startMinute: number | string
+        endMinute: number | string
         weekday: number | string
         weeks: 'a' | 'all' | 'b'
         isRequired: boolean | number | string
-        startMinute: number | string
-        endMinute: number | string
       }>
       version: number | string
       targetIds: Array<string>
@@ -3169,7 +4497,6 @@ export interface Api {
       audience: 'class' | 'teacher'
       targetIds: Array<string>
       limits: Array<{
-        value: number | string | null
         kind:
           | 'day_minutes'
           | 'day_span'
@@ -3178,6 +4505,7 @@ export interface Api {
           | 'half_day_minutes'
           | 'last_end'
           | 'worked_half_days'
+        value: number | string | null
         isRequired: boolean | number | string
       }>
     }
@@ -3191,9 +4519,9 @@ export interface Api {
     body: {
       version: number | string
       lunch: {
-        isRequired: boolean | number | string
         startMinute: number | string
         endMinute: number | string
+        isRequired: boolean | number | string
         freeMinutes: number | string
       } | null
       travels: Array<{ minutes: number | string; siteId: string; otherSiteId: string }>
@@ -3264,9 +4592,9 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      name?: string | null
       startsOn?: string | null
       endsOn?: string | null
+      name?: string | null
       version: number | string
     }
     response: null
