@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/** The mailbox uses the port before it */
+/** The mailbox uses the port before it, and the solver of the tests the one before */
 const PORT = Number(process.env['E2E_PORT'] ?? 3399);
 const URL = `http://127.0.0.1:${PORT}`;
 const phone = { viewport: { width: 360, height: 740 }, hasTouch: true };

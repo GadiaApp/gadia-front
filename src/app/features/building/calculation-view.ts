@@ -18,7 +18,7 @@ export type OutcomeKind =
   | 'late'
   | 'failed';
 
-/** Without an answer, it ends early only when somebody stops it */
+/** Without an answer, it either used all its time or stopped before: nobody knows why */
 export function outcomeOf(calculation: Calculation): OutcomeKind {
   const { state, outcome, startedAt, endedAt, maxSeconds } = calculation;
   if (state === 'failed') return 'failed';

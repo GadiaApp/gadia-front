@@ -46,7 +46,7 @@
         >
       </ae-banner>
     }
-    <div class="grid items-start gap-5 xl:grid-cols-2">
+    <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
       <ae-data-table
         label="Toute l’école, avant et après"
         [columns]="schoolColumns"
@@ -101,7 +101,7 @@
           (valueChange)="by.set($event ?? 'class')"
         />
         <p class="ae-ui ae-muted">
-          Choisissez un nom pour voir ses deux semaines.
+          Choisissez un nom pour voir ses deux grilles.
         </p>
       </div>
       <ae-data-table
@@ -137,32 +137,30 @@
       <section class="flex flex-col gap-3" aria-labelledby="weeks-title">
         <h2 id="weeks-title" class="ae-h3">{{ ownerName() }}</h2>
         <ae-grid-compare before="Grille actuelle" after="Proposition">
-          <div aeBefore class="overflow-x-auto">
-            <ae-timetable
-              class="min-w-[34rem]"
-              [label]="'Grille actuelle, ' + ownerName()"
-              [hourHeight]="hourHeight"
-              [days]="grid().days"
-              [slots]="grid().periods"
-              [closures]="grid().closures"
-              [startHour]="grid().startHour"
-              [endHour]="grid().endHour"
-              [courses]="coursesBefore()"
-            />
-          </div>
-          <div aeAfter class="overflow-x-auto">
-            <ae-timetable
-              class="min-w-[34rem]"
-              [label]="'Proposition, ' + ownerName()"
-              [hourHeight]="hourHeight"
-              [days]="grid().days"
-              [slots]="grid().periods"
-              [closures]="grid().closures"
-              [startHour]="grid().startHour"
-              [endHour]="grid().endHour"
-              [courses]="coursesAfter()"
-            />
-          </div>
+          <ae-timetable
+            aeBefore
+            readOnly
+            [label]="'Grille actuelle, ' + ownerName()"
+            [hourHeight]="hourHeight"
+            [days]="grid().days"
+            [slots]="grid().periods"
+            [closures]="grid().closures"
+            [startHour]="grid().startHour"
+            [endHour]="grid().endHour"
+            [courses]="coursesBefore()"
+          />
+          <ae-timetable
+            aeAfter
+            readOnly
+            [label]="'Proposition, ' + ownerName()"
+            [hourHeight]="hourHeight"
+            [days]="grid().days"
+            [slots]="grid().periods"
+            [closures]="grid().closures"
+            [startHour]="grid().startHour"
+            [endHour]="grid().endHour"
+            [courses]="coursesAfter()"
+          />
         </ae-grid-compare>
       </section>
     }

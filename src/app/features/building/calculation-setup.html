@@ -112,7 +112,7 @@
         {{ isDetailed() ? "Masquer le détail" : "Régler en détail" }}
       </button>
       @if (isDetailed()) {
-        <div class="flex flex-col">
+        <div class="flex flex-col gap-3">
           @for (one of preferences; track one.id) {
             <ae-importance-scale
               optional

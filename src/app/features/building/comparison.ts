@@ -255,8 +255,10 @@ export class ComparisonPage {
         gaps: `${writeNumber(before.gaps)} → ${writeNumber(after.gaps)}`,
         days: `${writeNumber(before.days)} → ${writeNumber(after.days)}`,
       }))
-      .sort((first, second) =>
-        first.name.localeCompare(second.name, 'fr', { numeric: true }),
+      .sort(
+        (first, second) =>
+          second.moved - first.moved ||
+          first.name.localeCompare(second.name, 'fr', { numeric: true }),
       );
   });
   protected readonly shownOwners = computed(() =>
@@ -274,12 +276,7 @@ export class ComparisonPage {
   ]);
 
   /** At first, the one with the most changes: that is where to look */
-  protected readonly ownerId = linkedSignal(() => {
-    const [first] = [...this.owners()].sort(
-      (one, other) => other.moved - one.moved,
-    );
-    return first?.id ?? '';
-  });
+  protected readonly ownerId = linkedSignal(() => this.owners()[0]?.id ?? '');
   protected readonly ownerName = computed(
     () => this.owners().find(({ id }) => id === this.ownerId())?.name ?? '',
   );
@@ -323,7 +320,10 @@ export class ComparisonPage {
           ]
         : [];
     });
-    return [...texts, ...crowded];
+    const read = new Map(
+      [...texts, ...crowded].map((one) => [`${one.reason} ${one.detail}`, one]),
+    );
+    return [...read.values()];
   });
   protected readonly areIssuesWhole = signal(false);
   protected readonly shownIssues = computed(() =>

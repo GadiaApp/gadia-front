@@ -31,6 +31,9 @@ export interface Request {
 
 const POLL_MS = 3000;
 
+/** Somebody else's calculation: only its end matters here */
+const BUSY_POLL_MS = 15_000;
+
 /** After this many silent answers in a row, the page says that it has no news */
 const MOST_MISSES = 3;
 
@@ -200,12 +203,28 @@ export class CalculationStore {
   }
 
   /** The next news, only while there is something to follow and somebody to read it */
-  private plan(delay = POLL_MS) {
+  private plan(delay?: number) {
     clearTimeout(this.timer);
+    if (document.visibilityState === 'hidden') return;
     const last = this.last();
-    if (!last || !isUnderWay(last) || document.visibilityState === 'hidden')
-      return;
-    this.timer = setTimeout(() => this.follow(), delay);
+    if (last && isUnderWay(last))
+      this.timer = setTimeout(() => this.follow(), delay ?? POLL_MS);
+    else if (this.solver()?.busy)
+      this.timer = setTimeout(
+        () => this.waitForSolver(),
+        delay ?? BUSY_POLL_MS,
+      );
+  }
+
+  private waitForSolver() {
+    this.reading.unsubscribe();
+    this.reading = this.api.call('calculations.solver').subscribe({
+      next: (solver) => {
+        this.solver.set(solver);
+        this.plan();
+      },
+      error: () => this.plan(),
+    });
   }
 
   private follow() {
@@ -216,7 +235,8 @@ export class CalculationStore {
         this.misses = 0;
         this.hasNoNews.set(false);
         this.last.set(last);
-        this.plan();
+        if (last && isUnderWay(last)) this.plan();
+        else this.waitForSolver();
       },
       error: () => {
         this.misses += 1;

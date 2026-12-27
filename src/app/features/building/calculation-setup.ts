@@ -131,8 +131,11 @@ export class CalculationSetup {
     return offered.includes(USUAL_SECONDS) ? USUAL_SECONDS : offered.at(-1)!;
   });
 
+  private readonly keptLevels = computed(() => this.store.solver()?.levels, {
+    equal: (one, other) => JSON.stringify(one) === JSON.stringify(other),
+  });
   protected readonly levels = linkedSignal<Levels>(
-    () => this.store.solver()?.levels ?? levelsOf('balanced'),
+    () => this.keptLevels() ?? levelsOf('balanced'),
   );
   protected readonly preset = computed(() => findPreset(this.levels()));
   protected readonly presetText = computed(
@@ -178,10 +181,10 @@ export class CalculationSetup {
   });
 
   constructor() {
+    const canAsk = computed(() => this.store.solver()?.problem === null);
     effect(() => {
       const keeps = this.keeps();
-      const canAsk = this.store.solver()?.problem === null;
-      if (canAsk) untracked(() => this.store.verify(keeps));
+      if (canAsk()) untracked(() => this.store.verify(keeps));
     });
   }
 
@@ -200,6 +203,7 @@ export class CalculationSetup {
 
   protected retry() {
     this.store.load();
+    this.store.verify(this.keeps());
   }
 
   protected start() {

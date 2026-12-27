@@ -66,7 +66,11 @@
   @case ("failed") {
     <ae-outcome
       outcome="failed"
-      heading="Le calcul s’est arrêté avant la fin"
+      [heading]="
+        last().failure === 'INTERRUPTED'
+          ? 'Le calcul a été arrêté avant une première grille'
+          : 'Le calcul s’est arrêté avant la fin'
+      "
       text="Ce n’est pas un résultat : on ne sait pas si une grille existe. Votre brouillon n’a pas changé."
     >
       <p class="ae-ui">{{ failure() }}</p>
@@ -89,7 +93,7 @@
       outcome="partial"
       [heading]="
         kind() === 'stopped'
-          ? 'Vous avez arrêté le calcul, la grille n’est pas complète'
+          ? 'Le calcul s’est arrêté, la grille n’est pas complète'
           : 'Le temps est écoulé, la grille n’est pas complète'
       "
       text="Une grille complète existe peut-être : le calcul ne l’a pas trouvée, il n’a pas prouvé le contraire."

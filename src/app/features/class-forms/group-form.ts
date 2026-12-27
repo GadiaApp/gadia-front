@@ -153,6 +153,23 @@ export interface SavedGroup {
             [(chosen)]="heads"
           />
         }
+        @if (asksSize()) {
+          <ae-field
+            label="Effectif prévu, facultatif"
+            help="Utile avant les inscriptions : le calcul automatique choisit des salles assez grandes. Dès qu’un élève est inscrit, Gadia compte les inscrits."
+            [error]="wrongSize()"
+          >
+            <input
+              #count
+              aeInput
+              inputmode="numeric"
+              autocomplete="off"
+              class="max-w-[8rem]"
+              [value]="size()"
+              (input)="size.set(count.value)"
+            />
+          </ae-field>
+        }
         @if (group()) {
           <ae-checkbox
             label="Ne pas montrer ce nom sur les écrans"
@@ -221,6 +238,25 @@ export class GroupForm {
   protected readonly isHidden = linkedSignal(
     () => this.group()?.isHiddenOnDisplays ?? false,
   );
+
+  /** Only useful before the enrolments: afterwards, pupils are counted */
+  protected readonly asksSize = computed(() => {
+    const group = this.group();
+    return !!group && (!group.pupils.length || group.plannedSize !== null);
+  });
+  protected readonly size = linkedSignal(() =>
+    String(this.group()?.plannedSize ?? ''),
+  );
+  private readonly plannedSize = computed(() => {
+    const text = this.size().trim();
+    return text ? Number(text) : null;
+  });
+  protected readonly wrongSize = computed(() => {
+    const size = this.plannedSize();
+    const isRight =
+      size === null || (Number.isInteger(size) && size >= 1 && size <= 1000);
+    return isRight ? '' : 'Donnez un nombre entre 1 et 1000.';
+  });
   private readonly read = signal<Levels>([]);
   protected readonly known = computed(() => this.levels() ?? this.read());
 
@@ -245,6 +281,7 @@ export class GroupForm {
   });
   protected readonly missing = computed(() => {
     if (!this.name().trim()) return 'Donnez un nom.';
+    if (this.wrongSize()) return 'Corrigez l’effectif prévu.';
     return this.twin() ? 'Ce nom est déjà pris.' : '';
   });
 
@@ -292,6 +329,9 @@ export class GroupForm {
       ...(levelId !== (group.level?.id ?? '') && { levelId: levelId || null }),
       ...(this.isHidden() !== group.isHiddenOnDisplays && {
         isHiddenOnDisplays: this.isHidden(),
+      }),
+      ...(this.plannedSize() !== group.plannedSize && {
+        plannedSize: this.plannedSize(),
       }),
     };
     const calls: Observable<null>[] = [];

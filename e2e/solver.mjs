@@ -1,0 +1,276 @@
+import { createServer } from "node:http";
+import { gunzipSync } from "node:zlib";
+
+/**
+ * Stands for the solver, which is a separate service: it only speaks its protocol. It gives the
+ * first free place to what has none, or pushes a few lessons: enough for a small gap. A test posts to /mode what
+ * the next calculations do: "complete", "impossible", or "long" until somebody stops it.
+ */
+
+const CAPABILITIES = {
+  engineVersion: "0.0.0",
+  protocolVersions: ["1.0"],
+  kinds: ["timetable"],
+  preferences: [
+    { code: "profile_gaps", weight: 10 },
+    { code: "teacher_gaps", weight: 4 },
+    { code: "teacher_days", weight: 4 },
+    { code: "previous_changes", weight: 4 },
+  ],
+  limits: {
+    calculationSeconds: 1800,
+    repairMilliseconds: 3000,
+    requestBytes: 5_000_000,
+    decompressedBytes: 20_000_000,
+    sessions: 5000,
+    teachers: 1000,
+    groups: 2000,
+    profiles: 5000,
+    rooms: 1000,
+    keptCalculations: 5,
+  },
+};
+
+const MOST_PUSHES = 2;
+
+const calculations = new Map();
+let mode = "complete";
+
+function listOwners({ teacherIds, groupIds }, { profiles }) {
+  const pupils = profiles.filter((one) =>
+    one.groupIds.some((id) => groupIds.includes(id)),
+  );
+  return [...teacherIds, ...pupils.map(({ id }) => id)];
+}
+
+const listKeys = (owners, { dayId, firstSlot, weekIds }, slotCount) =>
+  owners.flatMap((owner) =>
+    weekIds.flatMap((week) =>
+      Array.from(
+        { length: slotCount },
+        (_, index) => `${owner} ${week} ${dayId} ${firstSlot + index}`,
+      ),
+    ),
+  );
+
+function listClosed({ teachers, groups, rooms, profiles, cycle }, pastSlots) {
+  const closed = new Set(
+    pastSlots.flatMap(({ dayId, slots }) =>
+      slots.map((slot) => `${dayId} ${slot}`),
+    ),
+  );
+  for (const { id, unavailable } of [...teachers, ...groups, ...rooms]) {
+    const owners = [
+      id,
+      ...profiles
+        .filter(({ groupIds }) => groupIds.includes(id))
+        .map((profile) => profile.id),
+    ];
+    for (const { dayId, slots } of unavailable)
+      for (const slot of slots)
+        for (const owner of owners)
+          for (const week of cycle)
+            closed.add(`${owner} ${week.id} ${dayId} ${slot}`);
+  }
+  return closed;
+}
+
+function* listPlaces({ days, cycle, rooms }, session) {
+  const { slotCount, frequency, roomTypeId } = session;
+  const weeks =
+    frequency.kind === "everyWeek"
+      ? [cycle.map(({ id }) => id)]
+      : frequency.weekIds.map((id) => [id]);
+  const roomIds = roomTypeId
+    ? rooms
+        .filter(({ typeIds }) => typeIds.includes(roomTypeId))
+        .map(({ id }) => id)
+    : [null];
+  for (const { id: dayId, slots } of days)
+    for (
+      let firstSlot = 0;
+      firstSlot + slotCount <= slots.length;
+      firstSlot++
+    ) {
+      const used = slots.slice(firstSlot, firstSlot + slotCount - 1);
+      if (used.some(({ breakAfter }) => breakAfter)) continue;
+      for (const weekIds of weeks)
+        for (const roomId of roomIds)
+          yield { dayId, firstSlot, weekIds, roomId };
+    }
+}
+
+/**
+ * Keeps what has a place, and gives one to the others: the first free one, or that of
+ * lessons that can go elsewhere.
+ */
+function complete(problem, kept, pastSlots = []) {
+  const closed = listClosed(problem, pastSlots);
+  const sessions = new Map(problem.sessions.map((one) => [one.id, one]));
+  const locked = new Set(problem.locks.map(({ sessionId }) => sessionId));
+  const placed = new Map();
+  const taken = new Map();
+  const keysOf = (id, place) => {
+    const { slotCount, ...session } = sessions.get(id);
+    const owners = listOwners(session, problem);
+    const present = place.roomId ? [...owners, place.roomId] : owners;
+    return listKeys(present, place, slotCount);
+  };
+  const add = (id, place) => {
+    placed.set(id, place);
+    for (const key of keysOf(id, place)) taken.set(key, id);
+  };
+  const remove = (id) => {
+    for (const key of keysOf(id, placed.get(id))) taken.delete(key);
+    placed.delete(id);
+  };
+  const isOpen = (id, place) =>
+    !keysOf(id, place).some((key) => closed.has(key)) &&
+    !Array.from({ length: sessions.get(id).slotCount }).some((_, index) =>
+      closed.has(`${place.dayId} ${place.firstSlot + index}`),
+    );
+  const listBlockers = (id, place) =>
+    new Set(
+      keysOf(id, place)
+        .filter((key) => taken.has(key))
+        .map((key) => taken.get(key)),
+    );
+  const settle = (id, pushes, moving = new Set()) => {
+    const places = [...listPlaces(problem, sessions.get(id))]
+      .filter((place) => isOpen(id, place))
+      .map((place) => ({ place, blockers: [...listBlockers(id, place)] }))
+      .filter(({ blockers }) =>
+        blockers.every((one) => !locked.has(one) && !moving.has(one)),
+      )
+      .sort((one, other) => one.blockers.length - other.blockers.length);
+    for (const { place, blockers } of places) {
+      if (blockers.length > pushes) return false;
+      const before = blockers.map((one) => [one, placed.get(one)]);
+      const history = new Map(placed);
+      blockers.forEach(remove);
+      add(id, place);
+      const together = new Set([...moving, id]);
+      const isDone = before.every(([one]) =>
+        settle(one, pushes - blockers.length, together),
+      );
+      if (isDone) return true;
+      restore(history);
+    }
+    return false;
+  };
+  const restore = (history) => {
+    for (const [id, place] of placed) if (history.get(id) !== place) remove(id);
+    for (const [id, place] of history) if (!placed.has(id)) add(id, place);
+  };
+
+  for (const { sessionId, ...place } of kept) add(sessionId, place);
+  const left = problem.sessions.filter(({ id }) => !placed.has(id));
+  const added = left.filter(({ id }) => settle(id, MOST_PUSHES));
+  const placements = [...placed].map(([sessionId, place]) => ({
+    sessionId,
+    ...place,
+  }));
+  return { placements, added, isWhole: added.length === left.length };
+}
+
+function solve({ mode: asked, problem, previousTimetable }) {
+  if (asked === "impossible") {
+    const { sessions, teachers } = problem;
+    const [teacher] = teachers;
+    const own = sessions.filter(({ teacherIds }) =>
+      teacherIds.includes(teacher.id),
+    );
+    return {
+      outcome: "impossible",
+      placements: [],
+      explanations: [
+        {
+          code: "teacher_overloaded",
+          proven: true,
+          sessionIds: own.map(({ id }) => id),
+          resourceIds: [teacher.id],
+          rules: [],
+          values: { required: 21, available: 18 },
+        },
+      ],
+    };
+  }
+  const { placements, isWhole } = complete(problem, previousTimetable);
+  const isComplete = asked === "complete" && isWhole;
+  return {
+    outcome: isComplete ? "complete" : "undecided",
+    placements: asked === "long" ? problem.locks : placements,
+    explanations: [],
+  };
+}
+
+function repair({ problem, currentTimetable, pastSlots }) {
+  const { placements, added, isWhole } = complete(
+    problem,
+    currentTimetable,
+    pastSlots,
+  );
+  if (mode === "impossible" || !isWhole || !added.length)
+    return { outcome: "notFoundInTime", proposals: [] };
+  const before = new Map(currentTimetable.map((one) => [one.sessionId, one]));
+  const moved = placements.filter(({ sessionId, dayId, firstSlot, roomId }) => {
+    const old = before.get(sessionId);
+    const isSame =
+      old?.dayId === dayId &&
+      old.firstSlot === firstSlot &&
+      (old.roomId ?? null) === (roomId ?? null);
+    return !isSame;
+  });
+  const movedSessionIds = moved.map(({ sessionId }) => sessionId);
+  return {
+    outcome: "found",
+    proposals: [{ movedSessionIds, placements: moved, scoreChange: 0 }],
+  };
+}
+
+function answer(method, path, text) {
+  if (path === "/mode") {
+    mode = text;
+    return [204];
+  }
+  if (path === "/v1/capabilities") return [200, CAPABILITIES];
+  if (path === "/v1/checks") return [200, { explanations: [] }];
+  if (path === "/v1/repairs") return [200, repair(JSON.parse(text))];
+  if (path === "/v1/calculations") {
+    const { id, problem, previousTimetable } = JSON.parse(text);
+    calculations.set(id, {
+      mode,
+      problem,
+      previousTimetable,
+      isOver: mode !== "long",
+    });
+    return [202, { id }];
+  }
+  const [, , , id, action] = path.split("/");
+  const known = calculations.get(id);
+  if (!known) return [404, { code: "not_found", errors: [] }];
+  if (method === "DELETE") {
+    calculations.delete(id);
+    return [204];
+  }
+  if (action === "stop") {
+    known.isOver = true;
+    return [200, { id }];
+  }
+  if (action === "result") return [200, solve(known)];
+  const status = known.isOver ? "finished" : "running";
+  const best = { unplacedCount: 3 };
+  return [200, { id, revision: 1, status, stage: "placing", best }];
+}
+
+createServer(async (request, response) => {
+  const parts = [];
+  for await (const part of request) parts.push(part);
+  const raw = Buffer.concat(parts);
+  const isPacked = request.headers["content-encoding"] === "gzip";
+  const text = (isPacked ? gunzipSync(raw) : raw).toString("utf8");
+  const [status, body] = answer(request.method, request.url, text);
+  response
+    .writeHead(status, { "content-type": "application/json" })
+    .end(body && JSON.stringify(body));
+}).listen(Number(process.argv[2]), "127.0.0.1");
