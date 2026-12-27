@@ -6,12 +6,21 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { EMPTY, Observable, catchError, exhaustMap, map, tap } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  catchError,
+  exhaustMap,
+  firstValueFrom,
+  map,
+  tap,
+} from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from './api-client';
 import { Api } from './api.types';
 import { BrowserPage } from './browser-page';
 import { EXPIRED_KEY, RETURN_KEY, returnAddressFrom } from './return-address';
+import { KeptRollCalls } from './kept-roll-calls';
 import { SharedComputer } from './shared-computer';
 
 type OpenSession = Response<'sign_in.show'>;
@@ -24,6 +33,8 @@ const IDLE_CHECK_MS = 30_000;
 export interface SessionNews {
   login: string | null;
 }
+
+const dayOfDevice = () => new Date().toLocaleDateString('sv');
 
 const nameOf = (session: OpenSession | null) =>
   session?.step === 'done' ? session.login : (session?.step ?? null);
@@ -38,6 +49,7 @@ export class Session {
   private readonly page = inject(BrowserPage);
   private readonly router = inject(Router);
   private readonly shared = inject(SharedComputer);
+  private readonly kept = inject(KeptRollCalls);
   private readonly channel = new BroadcastChannel(CHANNEL_NAME);
 
   private readonly current = signal<OpenSession | null>(null);
@@ -54,6 +66,11 @@ export class Session {
     'loading' | 'ready' | 'unavailable' | 'leaving'
   >('loading');
   readonly state = this.progress.asReadonly();
+
+  private readonly offline = signal(false);
+
+  /** The server did not answer at the start: the person only has the roll calls of the day */
+  readonly isOffline = this.offline.asReadonly();
 
   constructor() {
     const ended = this.api.signedOut.subscribe(() => this.expire());
@@ -111,9 +128,43 @@ export class Session {
         this.current.set(account);
         this.progress.set('ready');
       },
-      error: ({ code }: ApiFailure) =>
-        this.progress.set(code === 'E_SIGNED_OUT' ? 'ready' : 'unavailable'),
+      error: ({ code }: ApiFailure) => {
+        if (code === 'E_SIGNED_OUT') {
+          this.forgetRollCalls();
+          this.progress.set('ready');
+        } else if (this.kept.hasOwner()) void this.startOffline();
+        else this.progress.set('unavailable');
+      },
     });
+  }
+
+  /**
+   * Opens the roll calls that this device has kept today, with nothing else. The server still
+   * checks who sends them.
+   */
+  private async startOffline() {
+    const day = await this.kept.dayOf(dayOfDevice()).catch(() => null);
+    if (day) {
+      this.offline.set(true);
+      this.current.set({ ...day.account, actions: ['attendance.call'] });
+    }
+    this.progress.set(day ? 'ready' : 'unavailable');
+  }
+
+  /** Asks again who is signed in, after a start without the server */
+  async reconnect() {
+    const former = this.account();
+    const session = await firstValueFrom(this.api.call('sign_in.show')).catch(
+      () => null,
+    );
+    if (!session) return;
+    if (nameOf(session) !== former?.login) return this.startAgain();
+    this.current.set(session);
+    this.offline.set(false);
+  }
+
+  private forgetRollCalls() {
+    void this.kept.clean(null, dayOfDevice()).catch(() => undefined);
   }
 
   signIn(input: Api['sign_in.sign_in']['body']): Observable<void> {
@@ -149,7 +200,14 @@ export class Session {
   }
 
   private open(answer: Observable<OpenSession>, isShared: boolean) {
-    return this.keep(answer.pipe(tap(() => this.shared.start(isShared))));
+    return this.keep(
+      answer.pipe(
+        tap(() => {
+          if (isShared) this.forgetRollCalls();
+          this.shared.start(isShared);
+        }),
+      ),
+    );
   }
 
   private keep(answer: Observable<OpenSession>): Observable<void> {
@@ -182,6 +240,7 @@ export class Session {
   }
 
   private leave(address: string) {
+    this.forgetRollCalls();
     this.shared.stop();
     this.hide(address);
   }

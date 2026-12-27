@@ -48,10 +48,16 @@ export const refuse = (router: Router) =>
 
 /**
  * Opens a page to those who can do the action written in the data of its route, or one of them.
+ * Without the server, only the roll calls open.
  */
-export const abilityGuard: CanActivateFn = ({ data }) =>
-  inject(Abilities).canAny(data['action'] as Action | Action[]) ||
-  refuse(inject(Router));
+export const abilityGuard: CanActivateFn = ({ data }) => {
+  if (inject(Abilities).canAny(data['action'] as Action | Action[]))
+    return true;
+  const router = inject(Router);
+  return inject(Session).isOffline()
+    ? router.parseUrl('/appel')
+    : refuse(router);
+};
 
 export const loanGuard: CanActivateFn = () =>
   inject(Abilities).canLend() || refuse(inject(Router));

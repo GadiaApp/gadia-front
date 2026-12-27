@@ -16,7 +16,12 @@ import {
 
 import { ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
+import { BrowserPage } from '@core/browser-page';
+import { RollCallSync } from '@core/roll-call-sync';
 import { Session } from '@core/session';
+
+const NOT_SENT =
+  'Un appel n’est pas encore parti. Si vous vous déconnectez, il partira seulement quand vous vous reconnecterez sur cet appareil. Se déconnecter ?';
 
 /**
  * What the person can do for themselves, behind their initials.
@@ -46,6 +51,8 @@ import { Session } from '@core/session';
 export class PersonMenu {
   private readonly session = inject(Session);
   private readonly toaster = inject(AeToaster);
+  private readonly sync = inject(RollCallSync);
+  private readonly page = inject(BrowserPage);
   private isLeaving = false;
 
   protected readonly name = computed(() => {
@@ -56,6 +63,16 @@ export class PersonMenu {
   protected signOut() {
     if (this.isLeaving) return;
     this.isLeaving = true;
+    void this.leave();
+  }
+
+  /** A roll call that has not left yet stays on the device, for this person only */
+  private async leave() {
+    if (this.sync.waiting() > 0) await this.sync.flush();
+    if (this.sync.waiting() > 0 && !this.page.ask(NOT_SENT)) {
+      this.isLeaving = false;
+      return;
+    }
     this.session.signOut().subscribe({
       error: (failure: ApiFailure) => {
         this.isLeaving = false;

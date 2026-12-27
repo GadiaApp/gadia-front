@@ -1,9 +1,16 @@
 import {
+  describeOutcome,
+  Noted,
+  PRESENT,
+  Pupil,
+  receiveHere,
+  RollCall,
+} from '@core/roll-call-content';
+import {
   arrange,
   checkDelays,
   countPupils,
   describeExit,
-  describeOutcome,
   doubtful,
   Draft,
   entriesOf,
@@ -11,11 +18,8 @@ import {
   lateNow,
   lessonsAround,
   LessonToCall,
-  Noted,
   noteDown,
-  PRESENT,
-  Pupil,
-  RollCall,
+  openAt,
   summarize,
 } from './roll-call-list';
 
@@ -213,6 +217,60 @@ describe('List of a roll call', () => {
     expect(describeOutcome({ kept: ['Bo'], ignored: [] }, all)).toContain(
       'a noté Bo Martin pendant votre appel',
     );
+  });
+
+  describe('without a network', () => {
+    const author = { id: 'me', firstName: 'Zoé', lastName: 'Roy' };
+    const send = (content: RollCall, draft: Draft) => ({
+      id: 'sending',
+      deviceTime: '2027-03-09T09:14:00.000Z',
+      pupils: entriesOf(content, draft),
+    });
+
+    it('goes on as if the server had answered', () => {
+      const all = [
+        pupil('Ada'),
+        pupil('Bo'),
+        pupil('Di', { isRelative: true }),
+      ];
+      const content = rollCall(all);
+      const draft = noteDown(NONE, all[1], ABSENT);
+      const next = receiveHere(content, send(content, draft), author);
+      expect(next.rollCall).toEqual({
+        isFinished: true,
+        finishedAt: '2027-03-09T09:14:00.000Z',
+        finishedBy: author,
+        updatedAt: '2027-03-09T09:14:00.000Z',
+      });
+      const states = next.pupils.map(({ attendance }) => attendance?.state);
+      expect(states).toEqual(['present', 'absent', undefined]);
+      expect(entriesOf(next, NONE)).toEqual([]);
+    });
+
+    it('gives a correction the version of the list before it', () => {
+      const all = [
+        pupil('Ada'),
+        pupil('Bo', { attendance: known({ version: 2, state: 'late' }) }),
+        pupil('Cy', { attendance: known({ version: 4 }) }),
+      ];
+      const content = rollCall(all);
+      const first = noteDown(NONE, all[1], ABSENT);
+      const next = receiveHere(content, send(content, first), author);
+      const versions = next.pupils.map(({ attendance }) => attendance!.version);
+      expect(versions).toEqual([1, 3, 4]);
+      const correction = noteDown(NONE, next.pupils[0], ABSENT);
+      expect(entriesOf(next, correction)).toEqual([
+        { pupilId: 'Ada', ...ABSENT, seen: 1 },
+      ]);
+    });
+
+    it('opens a list read before the lesson at its hour only', () => {
+      const content = { ...rollCall([]), canWrite: false };
+      const at = (minute: number, day = lesson.date) =>
+        openAt(content, { day, minute }).canWrite;
+      expect([at(604), at(605), at(700)]).toEqual([false, true, true]);
+      expect(at(605, '2027-03-10')).toBeFalse();
+    });
   });
 
   it('finds the lesson being given, and the one after', () => {

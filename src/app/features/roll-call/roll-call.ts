@@ -10,6 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
   AeActions,
@@ -27,11 +28,21 @@ import {
   AeSummaryBar,
   AttendanceStatus,
 } from '@gadia/aether-ui/attendance';
-import { Subscription } from 'rxjs';
+import { firstValueFrom, from } from 'rxjs';
 
-import { Api } from '@core/api.types';
+import {
+  describeOutcome,
+  Noted,
+  PRESENT,
+  Pupil,
+  RollCall,
+  Sending,
+} from '@core/roll-call-content';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
+import { KeptLesson, KeptRollCalls, readHere } from '@core/kept-roll-calls';
+import { RollCallSync } from '@core/roll-call-sync';
+import { Session } from '@core/session';
 import { UnsavedWork } from '@core/unsaved-work';
 import { injectChange } from '@shared/change';
 import { PageLayout } from '@shared/page-layout';
@@ -47,7 +58,6 @@ import {
   countPupils,
   describeExit,
   describeLesson,
-  describeOutcome,
   doubtful,
   Draft,
   entriesOf,
@@ -55,19 +65,22 @@ import {
   hintOf,
   lateNow,
   noteDown,
-  Noted,
+  openAt,
   notedOf,
-  PRESENT,
-  Pupil,
-  RollCall,
   statusOf,
   summarize,
 } from './roll-call-list';
 import { RollCallReport } from './roll-call-report';
 
-type Body = Api['roll_calls.finish']['body'];
-
 const NOTHING: Draft = new Map();
+
+/** After this time, the person is told that the list waits on the device */
+const PATIENCE_MS = 3_000;
+
+const WAITS_HERE =
+  'Votre appel est enregistré sur cet appareil. Il partira au retour du réseau.';
+const NEEDS_NETWORK =
+  'Le serveur ne répond pas. Cet ordinateur est partagé : il ne garde aucun appel. Laissez cette page ouverte et réessayez, ou prévenez la vie scolaire.';
 
 const STATE_NAMES: Record<Noted['state'], string> = {
   present: 'présent',
@@ -104,6 +117,9 @@ const STATE_NAMES: Record<Noted['state'], string> = {
 })
 export class RollCallPage {
   private readonly api = inject(ApiClient);
+  private readonly session = inject(Session);
+  private readonly kept = inject(KeptRollCalls);
+  private readonly sync = inject(RollCallSync);
   private readonly toaster = inject(AeToaster);
   private readonly work = inject(UnsavedWork);
   protected readonly change = injectChange();
@@ -164,30 +180,48 @@ export class RollCallPage {
       : 'Rien n’a changé';
   });
 
+  /** The list waits on this device */
+  protected readonly isWaiting = signal(false);
+
+  /** The server did not answer: the list is the one kept today on this device */
+  protected readonly isFromDevice = signal(false);
+
+  /** Null until the browser has answered. A shared computer keeps nothing. */
+  private readonly canKeep = signal<boolean | null>(null);
+
   /**
    * The same content keeps its identifier: sending it again, when the answer was lost, writes
    * nothing twice.
    */
   private last: { content: string; id: string } | null = null;
-  private pending = Subscription.EMPTY;
+
+  /** Only the last reading counts */
+  private reading = 0;
 
   constructor() {
-    effect((onCleanup) => {
+    effect(() => {
       this.id();
       untracked(() => {
         this.shown.set(null);
+        this.draft.set(NOTHING);
+        this.isCorrecting.set(false);
         this.load();
       });
-      onCleanup(() => this.pending.unsubscribe());
     });
-    effect(() => this.work.exists.set(this.draft().size > 0));
+    effect(() => {
+      const isLost = this.draft().size > 0 && this.canKeep() === false;
+      this.work.exists.set(isLost);
+    });
+    effect(() => {
+      const [draft, isCorrecting] = [this.draft(), this.isCorrecting()];
+      const content = untracked(this.shown);
+      if (content) void this.keepDraft(content.lesson.id, draft, isCorrecting);
+    });
+    this.sync.received.pipe(takeUntilDestroyed()).subscribe(({ lesson }) => {
+      if (lesson.id === this.id() && !this.isBusy()) this.load();
+    });
     const comeBack = () => {
-      const isBusy =
-        this.draft().size > 0 ||
-        this.opened() ||
-        this.toCheck() ||
-        this.change.sending();
-      if (document.visibilityState === 'visible' && !isBusy) this.load();
+      if (document.visibilityState === 'visible' && !this.isBusy()) this.load();
     };
     document.addEventListener('visibilitychange', comeBack);
     inject(DestroyRef).onDestroy(() => {
@@ -197,19 +231,89 @@ export class RollCallPage {
     });
   }
 
+  /** Nothing moves under the finger of somebody who is working */
+  private isBusy() {
+    return (
+      this.draft().size > 0 ||
+      this.isCorrecting() ||
+      !!this.opened() ||
+      !!this.toCheck() ||
+      this.change.sending()
+    );
+  }
+
   protected load() {
-    this.pending.unsubscribe();
+    const turn = ++this.reading;
     this.problem.set('');
-    this.pending = this.api
-      .call('roll_calls.show', { params: { id: this.id() } })
-      .subscribe({
-        next: (content) => {
-          this.draft.set(NOTHING);
-          this.shown.set(content);
-        },
-        error: (failure: ApiFailure) =>
-          this.problem.set(describeFailure(failure)),
-      });
+    void this.read(this.id(), () => turn === this.reading);
+  }
+
+  /** What waits here is newer than the answer of the server */
+  private async read(id: string, isCurrent: () => boolean) {
+    const canKeep = await this.kept.canKeep();
+    const lesson = await this.kept.lesson(this.login(), id);
+    if (!isCurrent()) return;
+    this.canKeep.set(canKeep);
+    if (lesson?.waiting.length) {
+      const content = readHere(lesson);
+      if (content) this.show(content, lesson);
+      else this.problem.set(WAITS_HERE);
+      void this.sync.flush();
+      return;
+    }
+    if (lesson?.refusal)
+      this.change.problem.set(
+        describeFailure(new ApiFailure('refused', lesson.refusal)),
+      );
+    try {
+      const content = await firstValueFrom(
+        this.api.call('roll_calls.show', { params: { id } }),
+      );
+      await this.sync.keep(content);
+      if (isCurrent()) this.show(content, lesson);
+    } catch (error) {
+      const failure = error as ApiFailure;
+      if (!isCurrent()) return;
+      if (failure.kind === 'unreachable' && lesson?.content)
+        this.show(lesson.content, lesson, true);
+      else this.problem.set(describeFailure(failure));
+    }
+  }
+
+  /**
+   * Takes back what was being noted here before the application was closed. A colleague may have
+   * finished the roll call meanwhile: only a correction goes on then.
+   */
+  private show(
+    content: RollCall,
+    lesson: KeptLesson | null,
+    isFromDevice = false,
+  ) {
+    const isWaiting = !!lesson?.waiting.length;
+    const isFinished = content.rollCall?.isFinished ?? false;
+    const isCorrecting = isFinished && !!lesson?.isCorrecting;
+    const ids = new Set(content.pupils.map(({ id }) => id));
+    const goesOn = !!lesson && isFinished === lesson.isCorrecting;
+    this.draft.set(
+      goesOn ? new Map(lesson.draft.filter(([id]) => ids.has(id))) : NOTHING,
+    );
+    this.isWaiting.set(isWaiting);
+    this.isFromDevice.set(isFromDevice);
+    this.isCorrecting.set(isCorrecting);
+    const now = momentOf(new Date());
+    this.shown.set(isWaiting || isFromDevice ? openAt(content, now) : content);
+  }
+
+  private async keepDraft(id: string, draft: Draft, isCorrecting: boolean) {
+    await this.kept.change(
+      this.login(),
+      id,
+      (lesson) => lesson && { ...lesson, draft: [...draft], isCorrecting },
+    );
+  }
+
+  private login() {
+    return this.session.account()?.login ?? '';
   }
 
   protected notedOf(pupil: Pupil) {
@@ -294,22 +398,48 @@ export class RollCallPage {
     const wrong = checkDelays(this.shown()!, this.draft());
     this.change.problem.set(wrong);
     if (wrong) return;
-    const body: Body = {
+    const body: Sending = {
       id: this.sendingIdOf(pupils),
       deviceTime: new Date().toISOString(),
       pupils,
     };
+    const content = this.shown()!;
+    if (this.canKeep()) {
+      this.change.send(from(this.sendFromHere(content, body)), () =>
+        this.readAgain(),
+      );
+      return;
+    }
     this.change.send(
       this.api.call('roll_calls.finish', { params: { id: this.id() }, body }),
       (outcome) => {
-        const text = describeOutcome(outcome, this.shown()?.pupils ?? []);
+        const text = describeOutcome(outcome, content.pupils);
         if (text) this.toaster.show(text, { tone: 'warning' });
-        this.draft.set(NOTHING);
-        this.isCorrecting.set(false);
-        this.shown.set(null);
-        this.load();
+        this.readAgain();
       },
+      (failure) =>
+        failure.kind === 'unreachable'
+          ? NEEDS_NETWORK
+          : describeFailure(failure),
     );
+  }
+
+  /** Written here first. With a network, the answer comes before the person sees that it waits. */
+  private async sendFromHere(content: RollCall, body: Sending) {
+    await this.sync.add(content, body);
+    const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
+    await Promise.race([this.sync.flush(), patience]);
+  }
+
+  protected sendNow() {
+    this.change.send(from(this.sync.retry()), () => this.load());
+  }
+
+  private readAgain() {
+    this.shown.set(null);
+    this.draft.set(NOTHING);
+    this.isCorrecting.set(false);
+    this.load();
   }
 
   private note(pupil: Pupil, noted: Noted) {
@@ -333,7 +463,7 @@ export class RollCallPage {
     for (const { id } of this.toaster.toasts()) this.toaster.dismiss(id);
   }
 
-  private sendingIdOf(pupils: Body['pupils']) {
+  private sendingIdOf(pupils: Sending['pupils']) {
     const content = JSON.stringify([this.id(), pupils]);
     if (this.last?.content !== content)
       this.last = { content, id: crypto.randomUUID() };

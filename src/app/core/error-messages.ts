@@ -106,6 +106,8 @@ const TEXTS: Record<string, string> = {
     'Vous ne suivez pas tous les élèves de ce cours : le professeur termine l’appel.',
   E_ATTENDANCE_INVALID:
     'Un retard ou une sortie dépasse la durée du cours. Corrigez-le, puis réessayez.',
+  E_ROLL_CALL_FINISHED:
+    'L’appel de ce cours est déjà fait, et sa journée est finie : seule la vie scolaire peut le corriger.',
   E_SENDING_KNOWN: 'Cet envoi a déjà servi. Rechargez la page.',
   E_NOTHING_TO_RESTORE: 'Ce cours est déjà normal.',
   E_ABSENCE_NOT_FOUND: 'Cette absence n’existe plus. Rechargez la page.',

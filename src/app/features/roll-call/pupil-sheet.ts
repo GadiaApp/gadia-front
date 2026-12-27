@@ -16,18 +16,11 @@ import {
   ChoiceOption,
 } from '@gadia/aether-ui';
 
+import { Noted, PRESENT, Pupil, RollCall } from '@core/roll-call-content';
 import { nameOf } from '@shared/person-name';
 
 import { writeMinute } from '../timetable/schedule';
-import {
-  EXIT_PLACES,
-  ExitPlace,
-  Noted,
-  PRESENT,
-  Pupil,
-  RollCall,
-  withinLesson,
-} from './roll-call-list';
+import { EXIT_PLACES, ExitPlace, withinLesson } from './roll-call-list';
 
 const PLACES: ChoiceOption<ExitPlace>[] = [
   { value: 'school_life', label: EXIT_PLACES.school_life, icon: 'buildings' },

@@ -315,6 +315,9 @@ function readFailure(error: unknown): ApiFailure {
   );
 }
 
+/** The service worker leaves such a call to the browser: no answer goes through it */
+const OUTSIDE_WORKER = { 'ngsw-bypass': 'true' };
+
 /**
  * The only way to talk to the API.
  */
@@ -356,6 +359,7 @@ export class ApiClient {
       .request<Answer<Response<Name>> | null>(method, url, {
         body,
         params: search,
+        headers: OUTSIDE_WORKER,
         observe: 'response',
       })
       .pipe(

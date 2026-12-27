@@ -13,6 +13,9 @@ const TIME_ZONE = 'Europe/Paris';
 process.env['TZ'] = TIME_ZONE;
 
 /**
+ * Without the service worker, that only the tests without a network need: it would hide the
+ * requests of the pages.
+ *
  * Chromium on the computer of a developer. The CI adds the two others, with E2E_ALL=1.
  */
 export default defineConfig({
@@ -26,6 +29,7 @@ export default defineConfig({
     locale: 'fr-FR',
     timezoneId: TIME_ZONE,
     trace: 'retain-on-failure',
+    serviceWorkers: 'block',
   },
   projects: [
     {

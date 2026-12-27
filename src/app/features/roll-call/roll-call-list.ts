@@ -1,41 +1,32 @@
 import type { AttendanceStatus } from '@gadia/aether-ui/attendance';
 
-import { Api } from '@core/api.types';
 import { Response } from '@core/api-client';
+import {
+  isSame,
+  knownOf,
+  Noted,
+  PRESENT,
+  Pupil,
+  PupilEntry,
+  RollCall,
+} from '@core/roll-call-content';
 import { formatShortDay } from '@shared/dates';
 import { nameOf } from '@shared/person-name';
 import { counted, listed, ofName } from '@shared/texts';
 
 import { Moment, writeMinute } from '../timetable/schedule';
 
-export type RollCall = Response<'roll_calls.show'>;
-export type Pupil = RollCall['pupils'][number];
 export type LessonToCall = Response<'roll_calls.today'>['lessons'][number];
 type Lesson = Pick<
   RollCall['lesson'],
   'subject' | 'groups' | 'rooms' | 'startMinute' | 'replacedTeachers'
 >;
 type Hours = Pick<RollCall['lesson'], 'startMinute' | 'endMinute'>;
-type Entry = Api['roll_calls.finish']['body']['pupils'][number];
-type Attendance = NonNullable<Pupil['attendance']>;
-export type Exit = NonNullable<Attendance['exit']>;
+export type Exit = NonNullable<Noted['exit']>;
 export type ExitPlace = Exit['to'];
-
-/** What the person has chosen for a pupil. A delay being typed has no minutes yet. */
-export interface Noted {
-  state: Attendance['state'];
-  lateMinutes: number | null;
-  exit: Exit | null;
-}
 
 /** By pupil: only what differs from what the server knows, or from "present" */
 export type Draft = ReadonlyMap<string, Noted>;
-
-export const PRESENT: Noted = {
-  state: 'present',
-  lateMinutes: null,
-  exit: null,
-};
 
 export const EXIT_PLACES: Record<ExitPlace, string> = {
   school_life: 'Vie scolaire',
@@ -52,24 +43,8 @@ const STATUSES = {
 
 export const statusOf = ({ state }: Noted): AttendanceStatus => STATUSES[state];
 
-export const knownOf = ({ attendance }: Pupil): Noted =>
-  attendance
-    ? {
-        state: attendance.state,
-        lateMinutes: attendance.lateMinutes,
-        exit: attendance.exit,
-      }
-    : PRESENT;
-
 export const notedOf = (pupil: Pupil, draft: Draft): Noted =>
   draft.get(pupil.id) ?? knownOf(pupil);
-
-const isSame = (one: Noted, other: Noted) =>
-  one.state === other.state &&
-  one.lateMinutes === other.lateMinutes &&
-  one.exit?.to === other.exit?.to &&
-  one.exit?.minute === other.exit?.minute &&
-  one.exit?.returnMinute === other.exit?.returnMinute;
 
 /** Coming back to what the server knows leaves nothing to save */
 export function noteDown(draft: Draft, pupil: Pupil, noted: Noted): Draft {
@@ -227,7 +202,7 @@ export function summarize({
 export function entriesOf(
   { rollCall, pupils }: RollCall,
   draft: Draft,
-): Entry[] {
+): PupilEntry[] {
   return pupils
     .filter(
       (pupil) =>
@@ -240,6 +215,16 @@ export function entriesOf(
       seen: pupil.attendance?.version ?? 0,
     }));
 }
+
+/** A list read before the lesson opens at its hour, even without the server */
+export const openAt = (
+  content: RollCall,
+  { day, minute }: Moment,
+): RollCall => {
+  const { date, isCancelled, startMinute } = content.lesson;
+  const canWrite = !isCancelled && date === day && minute >= startMinute;
+  return { ...content, canWrite };
+};
 
 /** What is wrong in the delays, or nothing */
 export function checkDelays({ lesson, pupils }: RollCall, draft: Draft) {
@@ -258,23 +243,6 @@ export function checkDelays({ lesson, pupils }: RollCall, draft: Draft) {
   return wrong
     ? `Le retard ${ofName(nameOf(wrong))} doit durer de 1 à ${most} minutes.`
     : '';
-}
-
-/** What became of a sending, when a colleague has written meanwhile */
-export function describeOutcome(
-  { kept, ignored }: Response<'roll_calls.finish'>,
-  pupils: Pupil[],
-) {
-  const namesOf = (ids: string[]) =>
-    listed(pupils.filter(({ id }) => ids.includes(id)).map(nameOf));
-  const [keptNames, ignoredNames] = [namesOf(kept), namesOf(ignored)];
-  return [
-    keptNames &&
-      `Quelqu’un d’autre a noté ${keptNames} pendant votre appel. Sa note est gardée : corrigez-la si besoin.`,
-    ignoredNames && `${ignoredNames} : pas dans ce cours. Rien n’est noté.`,
-  ]
-    .filter(Boolean)
-    .join(' ');
 }
 
 export const groupsOf = ({ groups }: Pick<Lesson, 'groups'>) =>
