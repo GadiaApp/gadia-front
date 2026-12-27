@@ -9,7 +9,14 @@ import {
   signal,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { AeBanner, AeButton, AeField, AeInput, AeLink } from '@gadia/aether-ui';
+import {
+  AeBanner,
+  AeButton,
+  AeField,
+  AeInput,
+  AeLink,
+  injectFocus,
+} from '@gadia/aether-ui';
 import { Observable } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
@@ -18,7 +25,6 @@ import { Proof } from '@core/proof';
 import { SchoolYear } from '@core/school-years';
 import { GroupChoice, GroupSelect } from '@features/class-forms/group-select';
 import { dayWithin, formatDay, today } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 import { nameOf } from '@shared/person-name';
 
 type Namesake = Response<'enrolments.create'>['namesakes'][number];

@@ -74,7 +74,7 @@
           >
             <ng-template aeCell="name" let-pupil>
               @if (canOpenPeople()) {
-                <a class="gadia-name" [routerLink]="['/personnes', pupil.id]">{{
+                <a aeLink asTitle [routerLink]="['/personnes', pupil.id]">{{
                   listedName(pupil)
                 }}</a>
               } @else if (canCall()) {
@@ -100,9 +100,9 @@
             }}</ng-template>
           </ae-data-table>
         } @else {
-          <ul class="ae-card ae-card--flush gadia-lines" aria-label="Élèves">
+          <ul aeLines aria-label="Élèves">
             @for (pupil of shown.pupils; track pupil.id) {
-              <li class="gadia-line">
+              <li aeLine>
                 @if (canEnrol()) {
                   <ae-checkbox
                     [aria-label]="'Sélectionner ' + listedName(pupil)"
@@ -110,13 +110,11 @@
                     (valueChange)="toggle(pupil.id, $event)"
                   />
                 }
-                <span class="gadia-line__text">
+                <span aeLineText>
                   @if (canOpenPeople()) {
-                    <a
-                      class="gadia-name"
-                      [routerLink]="['/personnes', pupil.id]"
-                      >{{ listedName(pupil) }}</a
-                    >
+                    <a aeLink asTitle [routerLink]="['/personnes', pupil.id]">{{
+                      listedName(pupil)
+                    }}</a>
                   } @else if (canCall()) {
                     <button
                       aeLink
@@ -153,12 +151,8 @@
             [rows]="shown.courses"
           >
             <ng-template aeCell="subject" let-course>
-              <span
-                [class]="
-                  'flex items-center gap-2.5 subject-' + course.subject.colour
-                "
-              >
-                <span class="gadia-subject" aria-hidden="true"></span>
+              <span class="flex items-center gap-2.5">
+                <ae-subject-mark [color]="course.subject.colour" />
                 <strong>{{ course.subject.name }}</strong>
               </span>
             </ng-template>
@@ -179,14 +173,11 @@
             /></ng-template>
           </ae-data-table>
         } @else {
-          <ul
-            class="ae-card ae-card--flush gadia-lines"
-            aria-label="Enseignements"
-          >
+          <ul aeLines aria-label="Enseignements">
             @for (course of shown.courses; track course.id) {
-              <li [class]="'gadia-line subject-' + course.subject.colour">
-                <span class="gadia-subject" aria-hidden="true"></span>
-                <span class="gadia-line__text">
+              <li aeLine>
+                <ae-subject-mark [color]="course.subject.colour" />
+                <span aeLineText>
                   <strong
                     >{{ course.subject.name
                     }}{{

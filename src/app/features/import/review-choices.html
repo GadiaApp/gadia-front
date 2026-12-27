@@ -8,7 +8,7 @@
 <ng-template #persons let-items>
   @for (item of items; track item.key) {
     @let choice = choiceOf(item);
-    <article class="ae-card gadia-choice" [class.is-open]="!choice">
+    <article class="ae-card gap-3" [class.ae-card--warning]="!choice">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="ae-subheading">
           {{ item.label }} : est-ce la même personne ?
@@ -99,7 +99,7 @@
   @for (item of items; track item.key) {
     @let field = item.values.field ?? "";
     @let isFile = choiceOf(item) === "file";
-    <article class="ae-card gadia-choice">
+    <article class="ae-card gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="ae-subheading">
           {{ item.label }}, {{ nameChanged(field) }} : quelle valeur garder ?

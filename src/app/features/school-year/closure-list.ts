@@ -14,13 +14,13 @@ import {
   AeIconButton,
   AeInlineQuestion,
   AeInput,
+  injectFocus,
+  isWideScreen,
 } from '@gadia/aether-ui';
 
 import { ApiClient } from '@core/api-client';
 import { injectChange } from '@shared/change';
 import { dayWithin, formatShortDay, Period } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
-import { isWideScreen } from '@shared/wide-screen';
 
 import { Closure, CLOSURE_KINDS, describeDays } from './calendar';
 import { OfficialClosures } from './official-closures';

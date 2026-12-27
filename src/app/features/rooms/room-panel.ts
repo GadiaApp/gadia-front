@@ -18,12 +18,12 @@ import {
   AeInlineQuestion,
   AeInput,
   AeModal,
+  injectFocus,
 } from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
-import { injectFocus } from '@shared/focus';
 
 import {
   findTwin,
@@ -131,33 +131,16 @@ import {
               </button>
             </ae-banner>
           } @else if (question() === 'close') {
-            <div
-              class="gadia-close-question"
-              role="group"
-              [attr.aria-label]="'Mettre « ' + one.name + ' » hors service ?'"
-            >
-              <p class="ae-ui ae-strong">
-                Mettre « {{ one.name }} » hors service ?
-              </p>
-              <p class="ae-ui">
-                Elle ne sera plus proposée pour un nouveau cours. Les cours déjà
-                placés y restent : déplacez-les si besoin.
-              </p>
-              <div class="flex flex-wrap gap-2">
-                <button aeButton size="sm" (click)="question.set(null)">
-                  Garder en service
-                </button>
-                <button
-                  aeButton
-                  size="sm"
-                  variant="primary"
-                  [loading]="change.sending()"
-                  (click)="setActive(one, false)"
-                >
-                  Mettre hors service
-                </button>
-              </div>
-            </div>
+            <ae-inline-question
+              tone="warning"
+              question="Mettre « {{ one.name }} » hors service ?"
+              detail="Elle ne sera plus proposée pour un nouveau cours. Les cours déjà placés y restent : déplacez-les si besoin."
+              action="Mettre hors service"
+              keep="Garder en service"
+              [sending]="change.sending()"
+              (kept)="question.set(null)"
+              (confirmed)="setActive(one, false)"
+            />
           } @else if (question() === 'delete') {
             <ae-inline-question
               question="Supprimer « {{ one.name }} » ?"
@@ -236,7 +219,7 @@ export class RoomPanel {
   protected ask(question: 'close' | 'delete') {
     this.change.problem.set('');
     this.question.set(question);
-    this.focus('.gadia-close-question, ae-inline-question');
+    this.focus('ae-inline-question');
   }
 
   protected save() {

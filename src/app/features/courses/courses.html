@@ -79,13 +79,10 @@
         /></ng-template>
       </ae-data-table>
     } @else {
-      <ul
-        class="ae-card ae-card--flush gadia-lines"
-        [attr.aria-label]="subject.name"
-      >
+      <ul aeLines [attr.aria-label]="subject.name">
         @for (course of subject.courses; track course.id) {
-          <li class="gadia-line">
-            <span class="gadia-line__text">
+          <li aeLine>
+            <span aeLineText>
               <strong>{{ describeGroups(course) }}</strong>
               <span class="ae-ui"
                 ><gadia-course-teachers [course]="course" [year]="year()"
@@ -127,7 +124,7 @@
         <select
           #viewField
           aeInput
-          class="gadia-filter gadia-filter--whole"
+          filter="whole"
           aria-label="Professeurs"
           (change)="filter(viewField.value)"
         >
@@ -159,12 +156,10 @@
           [rows]="shown()"
         >
           <ng-template aeCell="name" let-subject
-            ><span
-              [class]="'flex items-center gap-2.5 subject-' + subject.colour"
-            >
-              <span class="gadia-subject" aria-hidden="true"></span
-              ><a
-                class="gadia-name"
+            ><span class="flex items-center gap-2.5">
+              <ae-subject-mark [color]="subject.colour" /><a
+                aeLink
+                asTitle
                 [routerLink]="[]"
                 [queryParams]="{ matiere: subject.id }"
                 queryParamsHandling="merge"
@@ -174,21 +169,22 @@
           >
           <ng-template aeCell="missing" let-subject>
             @if (subject.missing; as total) {
-              <span class="gadia-warning"
-                ><ae-icon name="warning" />{{ counted(total, "enseignement") }}
-                sans professeur</span
+              <ae-warning
+                >{{ counted(total, "enseignement") }} sans
+                professeur</ae-warning
               >
             }
           </ng-template>
         </ae-data-table>
       } @else {
-        <ul class="ae-card ae-card--flush gadia-lines" aria-label="Matières">
+        <ul aeLines aria-label="Matières">
           @for (subject of shown(); track subject.id) {
-            <li [class]="'gadia-line subject-' + subject.colour">
-              <span class="gadia-subject" aria-hidden="true"></span>
-              <span class="gadia-line__text">
+            <li aeLine>
+              <ae-subject-mark [color]="subject.colour" />
+              <span aeLineText>
                 <a
-                  class="gadia-name"
+                  aeLink
+                  asTitle
                   [routerLink]="[]"
                   [queryParams]="{ matiere: subject.id }"
                   queryParamsHandling="merge"
@@ -197,11 +193,9 @@
                 <span class="ae-small ae-muted">{{ subject.places }}</span>
                 <span class="ae-ui">{{ subject.teachers }}</span>
                 @if (subject.missing; as total) {
-                  <span class="gadia-warning"
-                    ><ae-icon name="warning" />{{
-                      counted(total, "enseignement")
-                    }}
-                    sans professeur</span
+                  <ae-warning
+                    >{{ counted(total, "enseignement") }} sans
+                    professeur</ae-warning
                   >
                 }
               </span>

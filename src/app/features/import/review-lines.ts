@@ -4,7 +4,7 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { AeIcon } from '@gadia/aether-ui';
+import { AeAccordionItem } from '@gadia/aether-ui';
 
 import { ShownImport } from './import-texts';
 import { ItemPages } from './item-pages';
@@ -22,16 +22,13 @@ import {
  */
 @Component({
   selector: 'gadia-review-lines',
-  imports: [AeIcon, ReviewList],
+  imports: [AeAccordionItem, ReviewList],
   template: `
-    <details #details (toggle)="open(details.open)">
-      <summary class="ae-ui ae-strong gadia-summary">
-        <ae-icon name="caret-right" size="sm" />{{ heading() }}
-      </summary>
+    <ae-accordion-item [heading]="heading()" (openChange)="open($event)">
       @if (isOpened()) {
-        <gadia-review-list class="px-4 pb-4" [list]="list" [lines]="lines" />
+        <gadia-review-list [list]="list" [lines]="lines" />
       }
-    </details>
+    </ae-accordion-item>
     <ng-template #lines let-items>
       <ul class="flex flex-col gap-2.5 pl-6">
         @for (item of items; track item.key) {

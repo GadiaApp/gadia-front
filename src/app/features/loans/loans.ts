@@ -10,16 +10,19 @@ import {
   AeBanner,
   AeButton,
   AeFooter,
+  AeLine,
+  AeLines,
+  AeLineText,
   AeModal,
   AeSkeletonRows,
   AeToaster,
+  injectFocus,
 } from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { ACTION_NAMES } from '@shared/actions';
 import { formatPeriod, today } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 
@@ -38,6 +41,9 @@ type Loan = Response<'delegations.index'>['given'][number];
     AeBanner,
     AeButton,
     AeFooter,
+    AeLine,
+    AeLines,
+    AeLineText,
     AeModal,
     AeSkeletonRows,
     LoanForm,
@@ -79,10 +85,10 @@ type Loan = Response<'delegations.index'>['given'][number];
             [attr.aria-labelledby]="side.key"
           >
             <h2 class="ae-heading" [id]="side.key">{{ side.heading }}</h2>
-            <ul class="ae-card ae-card--flush gadia-rows">
+            <ul aeLines layout="roomy">
               @for (loan of all[side.key]; track loan.id) {
-                <li>
-                  <div class="gadia-rows__text">
+                <li aeLine>
+                  <div aeLineText>
                     <p class="flex flex-wrap items-center gap-2">
                       <strong>{{ nameOf(loan.person) }}</strong>
                       @if (loan.from > day) {
@@ -111,7 +117,7 @@ type Loan = Response<'delegations.index'>['given'][number];
                   }
                 </li>
               } @empty {
-                <li class="ae-muted">{{ side.empty }}</li>
+                <li aeLine class="ae-muted">{{ side.empty }}</li>
               }
             </ul>
           </section>

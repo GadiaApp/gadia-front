@@ -24,6 +24,7 @@ import {
   AePageSection,
   AeSkeletonRows,
   AeToaster,
+  injectFocus,
 } from '@gadia/aether-ui';
 import { finalize, Observable } from 'rxjs';
 
@@ -32,7 +33,6 @@ import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { School } from '@core/school';
 import { formatMoment } from '@shared/dates';
-import { injectFocus } from '@shared/focus';
 
 const WRONG_ADDRESS = 'Cette adresse e-mail est incorrecte.';
 

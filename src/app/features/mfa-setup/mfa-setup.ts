@@ -18,6 +18,7 @@ import {
   AeField,
   AeLink,
   AeSkeletonRows,
+  injectFocus,
 } from '@gadia/aether-ui';
 import { finalize, Observable, tap } from 'rxjs';
 
@@ -29,7 +30,6 @@ import { readReturnAddress } from '@core/return-address';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
 import { BackupCodes } from '@shared/backup-codes';
-import { injectFocus } from '@shared/focus';
 
 import { QrCode } from './qr-code';
 

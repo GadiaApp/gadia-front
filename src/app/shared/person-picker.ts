@@ -17,11 +17,11 @@ import {
   AeField,
   AeInput,
   AeSearchField,
+  injectFocus,
 } from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
-import { injectFocus } from '@shared/focus';
 import { listedName, nameOf } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
 

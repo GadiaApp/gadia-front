@@ -9,7 +9,14 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { AeBanner, AeButton, AeField, AeIcon, AeInput } from '@gadia/aether-ui';
+import {
+  AeBanner,
+  AeButton,
+  AeEffects,
+  AeField,
+  AeInput,
+  IconName,
+} from '@gadia/aether-ui';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { Proof } from '@core/proof';
@@ -36,7 +43,7 @@ const CROWDED_BY = 3;
  */
 @Component({
   selector: 'gadia-change-class',
-  imports: [AeBanner, AeButton, AeField, AeIcon, AeInput, GroupSelect],
+  imports: [AeBanner, AeButton, AeEffects, AeField, AeInput, GroupSelect],
   template: `
     <form
       class="flex flex-col gap-4"
@@ -90,14 +97,7 @@ const CROWDED_BY = 3;
         </ae-banner>
       }
       @if (effects(); as lines) {
-        <section class="gadia-effects ae-ui" role="status">
-          <p class="ae-strong">Ce qui va changer</p>
-          <ul class="flex flex-col gap-2.5">
-            <li><ae-icon name="sign-out" />{{ lines.leaving }}</li>
-            <li><ae-icon name="eye-slash" />{{ lines.teachers }}</li>
-            <li><ae-icon name="users-three" />{{ lines.groups }}</li>
-          </ul>
-        </section>
+        <ae-effects heading="Ce qui va changer" [effects]="lines" />
       }
       <div class="flex flex-wrap justify-end gap-3">
         <button aeButton type="button" (click)="closed.emit()">Annuler</button>
@@ -158,15 +158,24 @@ export class ChangeClass {
       ),
     );
     const kept = `${groups.size > 1 ? 'leurs groupes' : 'le groupe'} ${listed([...groups])}`;
-    return {
-      leaving: `${isOne ? `${first.firstName} quitte` : `Ces ${pupils.length} élèves quittent`} la ${this.from().name} le ${date}.`,
-      teachers: isOne
-        ? `Ses professeurs actuels ne verront plus son dossier. Ceux de la ${target.name} le verront.`
-        : `Leurs professeurs actuels ne verront plus leurs dossiers. Ceux de la ${target.name} les verront.`,
-      groups: groups.size
-        ? `${isOne ? `${first.firstName} garde` : 'Ils gardent'} ${isOne ? kept.replace('leurs', 'ses') : kept}.`
-        : 'Aucun groupe n’est concerné.',
-    };
+    return [
+      {
+        icon: 'sign-out',
+        text: `${isOne ? `${first.firstName} quitte` : `Ces ${pupils.length} élèves quittent`} la ${this.from().name} le ${date}.`,
+      },
+      {
+        icon: 'eye-slash',
+        text: isOne
+          ? `Ses professeurs actuels ne verront plus son dossier. Ceux de la ${target.name} le verront.`
+          : `Leurs professeurs actuels ne verront plus leurs dossiers. Ceux de la ${target.name} les verront.`,
+      },
+      {
+        icon: 'users-three',
+        text: groups.size
+          ? `${isOne ? `${first.firstName} garde` : 'Ils gardent'} ${isOne ? kept.replace('leurs', 'ses') : kept}.`
+          : 'Aucun groupe n’est concerné.',
+      },
+    ] satisfies { icon: IconName; text: string }[];
   });
 
   protected submit() {

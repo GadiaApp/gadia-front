@@ -15,7 +15,7 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
-import { AeAppearance, AeToasterOutlet } from '@gadia/aether-ui';
+import { AeAppearance, AeToasterOutlet, injectFocus } from '@gadia/aether-ui';
 
 import { Abilities, Action, refuse } from '@core/abilities';
 import { BRAND } from '@core/brand';
@@ -23,7 +23,6 @@ import { School } from '@core/school';
 import { Session } from '@core/session';
 import { PageDown } from '@features/page-down/page-down';
 import { ServerDown } from '@features/server-down/server-down';
-import { injectFocus } from '@shared/focus';
 import { ProofDialog } from '@shared/proof-dialog';
 
 @Component({

@@ -20,13 +20,18 @@ import {
   AeCheckbox,
   AeDataTable,
   AeEmptyState,
+  AeLine,
+  AeLines,
+  AeLineText,
+  AeLink,
   AeModal,
   AeSkeletonRows,
+  AeSubjectMark,
   AeTabPanel,
   AeTabs,
   AeToaster,
+  isWideScreen,
   TableColumn,
-  AeLink,
 } from '@gadia/aether-ui';
 import { Subscription } from 'rxjs';
 
@@ -44,7 +49,6 @@ import { ExtraColumns, ListExport } from '@shared/list-export';
 import { PageLayout } from '@shared/page-layout';
 import { listedName, nameOf } from '@shared/person-name';
 import { counted, formatHours, listed } from '@shared/texts';
-import { isWideScreen } from '@shared/wide-screen';
 import { YearStrip } from '@shared/year-strip';
 
 import { ChangeClass } from '../class-forms/change-class';
@@ -94,9 +98,13 @@ type Task =
     AeCheckbox,
     AeDataTable,
     AeEmptyState,
+    AeLine,
+    AeLines,
+    AeLineText,
     AeLink,
     AeModal,
     AeSkeletonRows,
+    AeSubjectMark,
     AeTabPanel,
     AeTabs,
     ChangeClass,

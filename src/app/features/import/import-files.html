@@ -24,16 +24,16 @@
     <h2 class="ae-heading">
       {{ counted(total, "fichier refusé", "fichiers refusés") }}
     </h2>
-    <ul class="ae-card ae-card--flush gadia-rows gadia-rows--refused">
+    <ul aeLines layout="roomy" tone="danger">
       @for (one of refusals(); track one.file) {
-        <li>
+        <li aeLine>
           <ae-icon
             name="x-circle"
             weight="fill"
             size="lg"
             class="text-danger"
           />
-          <div class="gadia-rows__text">
+          <div aeLineText>
             <span class="ae-ui ae-strong">{{ one.heading }}</span>
             <span class="ae-ui ae-muted">{{ one.advice }}</span>
             <span class="ae-small ae-muted">{{ one.file }}</span>
@@ -54,16 +54,16 @@
 @if (lines().length) {
   <section class="flex flex-col gap-2">
     <h2 class="ae-heading">Fichiers reçus</h2>
-    <ul class="ae-card ae-card--flush gadia-rows" aria-label="Fichiers reçus">
+    <ul aeLines layout="roomy" aria-label="Fichiers reçus">
       @for (one of lines(); track one.id ?? one.name) {
-        <li>
+        <li aeLine>
           <ae-icon
             size="lg"
             [name]="one.id ? 'check-circle' : 'warning-circle'"
             [weight]="one.id ? 'fill' : 'regular'"
             [class]="one.id ? 'text-success' : 'text-warning'"
           />
-          <div class="gadia-rows__text">
+          <div aeLineText>
             <span class="ae-ui ae-strong">{{ one.name }}</span>
             <span class="ae-small ae-muted">{{ one.detail }}</span>
           </div>

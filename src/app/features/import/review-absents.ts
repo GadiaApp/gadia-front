@@ -6,7 +6,14 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { AeButton, AeIcon, AeInput } from '@gadia/aether-ui';
+import {
+  AeButton,
+  AeIcon,
+  AeInput,
+  AeLine,
+  AeLines,
+  AeLineText,
+} from '@gadia/aether-ui';
 
 import { dayWithin, formatShortDay, Period } from '@shared/dates';
 import { counted } from '@shared/texts';
@@ -26,7 +33,7 @@ const MANY = 10;
  */
 @Component({
   selector: 'gadia-review-absents',
-  imports: [AeButton, AeIcon, AeInput, ReviewList],
+  imports: [AeButton, AeIcon, AeInput, AeLine, AeLines, AeLineText, ReviewList],
   template: `
     <div class="flex flex-col gap-0.5">
       <h2 class="ae-heading">{{ heading() }}</h2>
@@ -44,14 +51,14 @@ const MANY = 10;
       </div>
     }
     <ng-template #lines let-items>
-      <ul class="ae-card ae-card--flush gadia-rows">
+      <ul aeLines layout="roomy">
         @for (
           item of isFolded() ? items.slice(0, few) : items;
           track item.key
         ) {
           @let until = lastDayOf(item);
-          <li>
-            <div class="gadia-rows__text">
+          <li aeLine>
+            <div aeLineText>
               <span class="ae-ui ae-strong">{{ describe(item) }}</span>
               @if (item.values.leftOn; as day) {
                 <span class="ae-small ae-muted"
