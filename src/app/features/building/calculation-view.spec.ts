@@ -1,5 +1,5 @@
 import { Calculation } from './calculation-texts';
-import { durationsUpTo, stepsOf, viewOf } from './calculation-view';
+import { durationsUpTo, outcomeOf, stepsOf, viewOf } from './calculation-view';
 
 const calculation = (more: Partial<Calculation>) =>
   ({ state: 'running', stage: null, ...more }) as Calculation;
@@ -31,6 +31,24 @@ describe('The page of a calculation', () => {
   it('waits before the first news', () => {
     expect(stepsOf(calculation({ state: 'waiting' })).current).toBe(0);
     expect(stepsOf(calculation({})).current).toBe(0);
+  });
+
+  it('never takes an answer for another', () => {
+    const ended = (more: Partial<Calculation>) =>
+      outcomeOf(
+        calculation({
+          state: 'finished',
+          startedAt: '2027-03-01T08:00:00Z',
+          endedAt: '2027-03-01T08:10:00Z',
+          maxSeconds: 600,
+          ...more,
+        }),
+      );
+    expect(ended({ outcome: 'complete' })).toBe('complete');
+    expect(ended({ outcome: 'impossible' })).toBe('impossible');
+    expect(ended({ outcome: 'undecided' })).toBe('late');
+    expect(ended({ outcome: 'undecided', maxSeconds: 1800 })).toBe('stopped');
+    expect(ended({ state: 'failed', outcome: null })).toBe('failed');
   });
 
   it('offers no longer than what the service accepts', () => {

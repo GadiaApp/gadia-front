@@ -10,8 +10,6 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  AeActions,
-  AeBanner,
   AeButton,
   AeField,
   AeIcon,
@@ -65,8 +63,6 @@ const IMPORTANCES: Importance[] = [
 @Component({
   selector: 'gadia-calculation-setup',
   imports: [
-    AeActions,
-    AeBanner,
     AeButton,
     AeCheckStep,
     AeField,

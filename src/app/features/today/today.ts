@@ -9,7 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   AeActions,
   AeBanner,
@@ -98,6 +98,7 @@ interface Panel {
     OutingDrawer,
     PageLayout,
     ReplaceDrawer,
+    RouterLink,
   ],
   templateUrl: './today.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -150,6 +151,10 @@ export class Today {
   protected readonly seenAt = computed(() => {
     const shownAt = this.shownAt();
     return shownAt ? writeMoment(shownAt, this.now()) : undefined;
+  });
+  protected readonly canRepair = computed(() => {
+    const day = this.shown();
+    return !!day?.canRepair && day.pending.some(({ hasBegun }) => !hasBegun);
   });
   protected readonly pendingTitle = computed(
     () =>

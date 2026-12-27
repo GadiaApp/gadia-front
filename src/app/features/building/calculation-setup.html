@@ -74,7 +74,7 @@
       />
       <ae-field
         label="Durée maximale"
-        hint="Le calcul peut finir plus tôt."
+        help="Le calcul peut finir plus tôt."
         class="max-w-[16rem]"
       >
         <select #duration aeInput (change)="maxSeconds.set(+duration.value)">
@@ -169,17 +169,17 @@
       <h2 class="ae-h3">Lancer</h2>
       <ul class="ae-ui flex flex-col gap-2">
         <li class="flex items-center gap-2.5">
-          <ae-icon size="sm" name="plus-circle" />{{ waitingText() }}
+          <ae-icon size="sm" name="plus" />{{ waitingText() }}
         </li>
         <li class="flex items-center gap-2.5">
           <ae-icon size="sm" name="lock-simple" />{{ keptText() }}
         </li>
         <li class="flex items-center gap-2.5">
-          <ae-icon size="sm" name="timer" />{{ writeDuration(maxSeconds()) }}
+          <ae-icon size="sm" name="clock" />{{ writeDuration(maxSeconds()) }}
           au plus
         </li>
         <li class="flex items-center gap-2.5">
-          <ae-icon size="sm" name="sliders-horizontal" />Préférences :
+          <ae-icon size="sm" name="sliders" />Préférences :
           {{ presetText() }}
         </li>
       </ul>

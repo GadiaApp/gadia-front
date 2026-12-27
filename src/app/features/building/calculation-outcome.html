@@ -1,0 +1,145 @@
+@switch (kind()) {
+  @case ("complete") {
+    <ae-outcome
+      outcome="complete"
+      heading="Une grille complète est trouvée"
+      text="Toutes les séances envoyées ont une place. C’est une proposition : votre brouillon n’a pas changé."
+    >
+      @if (last().leftOut.length) {
+        <p class="ae-ui">
+          Le calcul ne connaît pas toutes les règles de l’établissement. La
+          comparaison montre celles qui ne sont pas respectées.
+        </p>
+      }
+      <ng-container aeActions>
+        <a
+          aeButton
+          variant="primary"
+          routerLink="/emploi-du-temps/construire/calcul/comparer"
+          queryParamsHandling="preserve"
+          >Comparer avec la grille actuelle</a
+        >
+        <button aeButton (click)="settingsAsked.emit()">
+          Changer les réglages
+        </button>
+        <button aeButton variant="quiet" (click)="isRemoving.set(true)">
+          Abandonner
+        </button>
+      </ng-container>
+    </ae-outcome>
+  }
+  @case ("impossible") {
+    <ae-outcome
+      outcome="impossible"
+      heading="Aucune grille complète n’existe"
+      text="Avec ces séances et ces règles, c’est prouvé : chercher plus longtemps ne changera rien. Il faut assouplir quelque chose."
+    >
+      @if (causes().length) {
+        <h3 class="ae-h3">Ce qui bloque</h3>
+        <ng-container [ngTemplateOutlet]="reasons" />
+        <p class="ae-small ae-muted">
+          Une fois ce point corrigé, un autre peut apparaître.
+        </p>
+      }
+      <ng-container aeActions>
+        <button aeButton variant="primary" (click)="settingsAsked.emit()">
+          Revenir aux réglages
+        </button>
+        @if (last().canBeAccepted) {
+          <a
+            aeButton
+            routerLink="/emploi-du-temps/construire/calcul/comparer"
+            queryParamsHandling="preserve"
+            >Voir la grille partielle</a
+          >
+        }
+        <a
+          aeButton
+          variant="quiet"
+          routerLink="/emploi-du-temps/construire"
+          queryParamsHandling="preserve"
+          >Placer à la main</a
+        >
+      </ng-container>
+    </ae-outcome>
+  }
+  @case ("failed") {
+    <ae-outcome
+      outcome="failed"
+      heading="Le calcul s’est arrêté avant la fin"
+      text="Ce n’est pas un résultat : on ne sait pas si une grille existe. Votre brouillon n’a pas changé."
+    >
+      <p class="ae-ui">{{ failure() }}</p>
+      <ng-container aeActions>
+        <button aeButton variant="primary" (click)="settingsAsked.emit()">
+          Revenir aux réglages
+        </button>
+        <a
+          aeButton
+          variant="quiet"
+          routerLink="/emploi-du-temps/construire"
+          queryParamsHandling="preserve"
+          >Placer à la main</a
+        >
+      </ng-container>
+    </ae-outcome>
+  }
+  @default {
+    <ae-outcome
+      outcome="partial"
+      [heading]="
+        kind() === 'stopped'
+          ? 'Vous avez arrêté le calcul, la grille n’est pas complète'
+          : 'Le temps est écoulé, la grille n’est pas complète'
+      "
+      text="Une grille complète existe peut-être : le calcul ne l’a pas trouvée, il n’a pas prouvé le contraire."
+    >
+      @if (unplacedText()) {
+        <p class="ae-ui">{{ unplacedText() }}</p>
+      }
+      @if (causes().length) {
+        <h3 class="ae-h3">Ce qui a posé problème</h3>
+        <ng-container [ngTemplateOutlet]="reasons" />
+      }
+      <ng-container aeActions>
+        <button aeButton variant="primary" (click)="settingsAsked.emit()">
+          Chercher plus longtemps
+        </button>
+        @if (last().canBeAccepted) {
+          <a
+            aeButton
+            routerLink="/emploi-du-temps/construire/calcul/comparer"
+            queryParamsHandling="preserve"
+            >Comparer la grille partielle</a
+          >
+        }
+        <button aeButton variant="quiet" (click)="isRemoving.set(true)">
+          Abandonner
+        </button>
+      </ng-container>
+    </ae-outcome>
+  }
+}
+@if (isRemoving()) {
+  <ae-inline-question
+    question="Abandonner cette grille ?"
+    detail="Elle sera effacée. Votre brouillon ne change pas."
+    tone="danger"
+    action="Abandonner"
+    [sending]="store.sending()"
+    (kept)="isRemoving.set(false)"
+    (confirmed)="remove()"
+  />
+}
+<ng-template #reasons>
+  <ul class="flex flex-col gap-3">
+    @for (one of causes(); track $index) {
+      <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <strong class="ae-ui min-w-0 flex-[1_1_18rem]">{{ one.text }}</strong>
+        <a aeButton size="sm" [routerLink]="fixLinks[one.link].path">{{
+          fixLinks[one.link].label
+        }}</a>
+      </li>
+    }
+  </ul>
+</ng-template>

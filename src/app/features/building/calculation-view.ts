@@ -11,6 +11,22 @@ export function viewOf(last: Calculation | null): CalculationView {
   return isUnderWay(last) ? 'progress' : 'outcome';
 }
 
+export type OutcomeKind =
+  | 'complete'
+  | 'impossible'
+  | 'stopped'
+  | 'late'
+  | 'failed';
+
+/** Without an answer, it ends early only when somebody stops it */
+export function outcomeOf(calculation: Calculation): OutcomeKind {
+  const { state, outcome, startedAt, endedAt, maxSeconds } = calculation;
+  if (state === 'failed') return 'failed';
+  if (outcome === 'complete' || outcome === 'impossible') return outcome;
+  const lasted = Date.parse(endedAt ?? startedAt) - Date.parse(startedAt);
+  return lasted < maxSeconds * 1000 ? 'stopped' : 'late';
+}
+
 /** The search for causes is only shown while it goes on: it is often skipped */
 export function stepsOf({ stage }: Calculation) {
   const shown = STAGES.filter(

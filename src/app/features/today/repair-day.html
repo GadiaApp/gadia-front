@@ -1,0 +1,168 @@
+<gadia-page-layout compact>
+  <div class="flex flex-col gap-0.5">
+    <ae-breadcrumbs [items]="path()" />
+    <h1 class="ae-pagehead__title">Proposer d’autres heures</h1>
+    <p class="ae-ui ae-muted">{{ dayText() }}</p>
+  </div>
+  @if (problem() || change.problem(); as text) {
+    <ae-banner tone="danger">
+      {{ text }}
+      @if (!isReady()) {
+        <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+      }
+    </ae-banner>
+  }
+  @if (isReady() && !(canRepair() && lessons().length)) {
+    <div class="ae-card">
+      <ae-empty-state
+        icon="check-circle"
+        [heading]="
+          canRepair()
+            ? 'Aucun cours à déplacer ce jour-là'
+            : 'Le calcul automatique n’est pas réglé'
+        "
+      >
+        <a
+          aeActions
+          aeButton
+          routerLink="/emploi-du-temps/aujourd-hui"
+          queryParamsHandling="preserve"
+          >Revenir à la journée</a
+        >
+      </ae-empty-state>
+    </div>
+  } @else if (isReady()) {
+    <section
+      class="ae-card flex flex-col gap-4 p-5"
+      aria-labelledby="choices-title"
+    >
+      <div>
+        <h2 id="choices-title" class="ae-h3">Quels cours peuvent bouger ?</h2>
+        <p class="ae-ui ae-muted">
+          Gadia cherche dans toute cette semaine. Les cours passés ne bougent
+          plus, et l’emploi du temps de l’année ne change pas.
+        </p>
+      </div>
+      <div
+        role="group"
+        aria-label="Cours qui cherchent une autre heure"
+        class="flex flex-col gap-2"
+      >
+        @for (lesson of lessons(); track lesson.id) {
+          <ae-checkbox
+            [label]="lesson.text"
+            [value]="askedIds().includes(lesson.id)"
+            (valueChange)="toggle(lesson.id, $event)"
+          />
+        }
+      </div>
+      <ae-radio-group
+        label="Ce qui peut bouger aussi"
+        [options]="scopes"
+        [value]="scope()"
+        (valueChange)="choose($event)"
+      />
+      <div class="flex flex-wrap gap-2">
+        <button
+          aeButton
+          [variant]="found() ? 'secondary' : 'primary'"
+          [disabled]="!askedIds().length"
+          [loading]="isSearching()"
+          (click)="search()"
+        >
+          {{ found() ? "Chercher à nouveau" : "Chercher des propositions" }}
+        </button>
+        <button aeButton variant="quiet" (click)="leave()">
+          Régler à la main
+        </button>
+      </div>
+    </section>
+    @if (isStale()) {
+      <ae-banner tone="warning" heading="Ces propositions ne sont plus à jour">
+        Quelqu’un a changé la semaine entre-temps. Rien n’a été déplacé.
+        <button aeActions aeButton size="sm" (click)="search()">
+          Chercher à nouveau
+        </button>
+      </ae-banner>
+    } @else if (found(); as proposals) {
+      @if (proposals.length) {
+        <section
+          class="ae-card flex flex-col gap-4 p-5"
+          aria-labelledby="found-title"
+        >
+          <h2 id="found-title" class="ae-h3" role="status">
+            {{ counted(proposals.length, "proposition") }}
+          </h2>
+          <ae-radio-group
+            label="Propositions"
+            layout="cards"
+            [options]="options()"
+            [value]="chosenIndex()"
+            (valueChange)="chosenIndex.set($event ?? 0)"
+          />
+          <ul class="flex flex-col">
+            @for (line of lines(); track line.id) {
+              <li
+                class="flex flex-col border-t border-border py-2.5 first:border-t-0"
+              >
+                <strong class="ae-ui">{{ line.name }}</strong>
+                <span class="ae-ui ae-muted"
+                  >{{ line.before }} → {{ line.after }}</span
+                >
+              </li>
+            }
+          </ul>
+          <ae-notify-block
+            [people]="people()"
+            [seenAt]="seenAt()"
+            [(urgent)]="isUrgent"
+          />
+          @if (isLate()) {
+            <ae-banner tone="warning">
+              Les familles verront ce changement après le début d’un des cours.
+            </ae-banner>
+          }
+          <div class="flex flex-wrap gap-2">
+            <button
+              aeButton
+              variant="primary"
+              [loading]="change.sending()"
+              (click)="accept()"
+            >
+              Accepter cette proposition
+            </button>
+            <button aeButton variant="quiet" (click)="leave()">
+              Aucune, régler à la main
+            </button>
+          </div>
+        </section>
+      } @else {
+        <div class="ae-card">
+          <ae-empty-state
+            icon="magnifying-glass"
+            heading="Rien trouvé en quelques secondes"
+          >
+            Une solution existe peut-être. Vous pouvez trouver un remplaçant ou
+            annuler un cours depuis la journée{{
+              scope() === "wholeSchool"
+                ? "."
+                : ", ou chercher dans toute l’école."
+            }}
+            <ng-container aeActions>
+              <button aeButton variant="primary" (click)="leave()">
+                Remplacer ou annuler
+              </button>
+              @if (scope() !== "wholeSchool") {
+                <button aeButton (click)="widen()">
+                  Chercher dans toute l’école
+                </button>
+              }
+            </ng-container>
+          </ae-empty-state>
+        </div>
+      }
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows />
+  }
+</gadia-page-layout>

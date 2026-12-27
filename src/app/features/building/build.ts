@@ -11,6 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import {
   AeActions,
@@ -67,6 +68,7 @@ import {
   WeekOwner,
   writePlace,
 } from './draft-texts';
+import { RepairDrawer, RepairMove } from './repair-drawer';
 import { VersionsDrawer } from './versions-drawer';
 
 const VIEWS = [
@@ -105,6 +107,7 @@ const HOUR = { mouse: 76, finger: 112 };
     AeTag,
     AeTimetable,
     PageLayout,
+    RepairDrawer,
     RouterLink,
     VersionsDrawer,
     YearSelect,
@@ -144,6 +147,15 @@ export class Build {
   protected readonly versions = this.list.versions;
   protected readonly draft = this.list.draft;
   protected readonly isListOpen = signal(false);
+
+  /** Without a solver, nothing here speaks of a calculation */
+  protected readonly hasSolver = signal(false);
+  protected readonly isRepairing = signal(false);
+  protected readonly canRepair = computed(
+    () =>
+      this.hasSolver() &&
+      (this.conflicts().length > 0 || this.waitingCount() > 0),
+  );
 
   protected readonly by = computed(() =>
     this.par() && this.par()! in KINDS ? this.par()! : 'classe',
@@ -333,6 +345,13 @@ export class Build {
 
   constructor() {
     this.list.follow(this.annee, this.version);
+    this.api
+      .call('calculations.solver')
+      .pipe(takeUntilDestroyed())
+      .subscribe({
+        next: ({ isSet }) => this.hasSolver.set(isSet),
+        error: () => this.hasSolver.set(false),
+      });
     effect(() => {
       const [draft, year] = [this.draft(), this.year()];
       if (draft && year) untracked(() => this.store.open(draft.id, year.id));
@@ -408,6 +427,15 @@ export class Build {
     this.store.move(
       positions,
       `Séance placée ${describePlace(place).replace(/^./, (first) => first.toLowerCase())}.`,
+    );
+  }
+
+  /** The moves of the solver, sent as any other: they can be undone */
+  protected repair(moves: RepairMove[]) {
+    this.store.move(
+      moves.map(({ id, place, roomIds }) => ({ id, place, roomIds })),
+      'Proposition appliquée.',
+      () => this.isRepairing.set(false),
     );
   }
 

@@ -95,7 +95,7 @@ const SHOWN_BESTS = 5;
             >
             <button
               aeButton
-              icon="stop-circle"
+              icon="hand-palm"
               [disabled]="last.state === 'stopping'"
               [loading]="store.sending()"
               (click)="store.stop()"
