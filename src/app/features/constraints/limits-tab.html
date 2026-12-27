@@ -1,0 +1,132 @@
+<ae-segmented-control
+  class="self-start"
+  label="Pour"
+  [options]="audiences"
+  [value]="audience()"
+  (valueChange)="chooseAudience($event)"
+/>
+<p class="ae-ui ae-muted">
+  Un champ vide ne limite rien. Une exception remplace la valeur de l’école pour
+  une personne ou une classe.
+</p>
+<gadia-broken-lessons [codes]="codes" />
+<section class="ae-card gap-0 p-0" aria-label="Limites de l’école">
+  <ul>
+    @for (row of rows(); track row.kind) {
+      <li
+        class="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-border px-5 py-3.5 first:border-t-0"
+      >
+        <strong class="ae-ui flex-[1_1_15rem]" [id]="'limit-' + row.kind">{{
+          row.label
+        }}</strong>
+        <div class="flex flex-[1_1_21.5rem] flex-wrap items-center gap-2">
+          @if (row.unit === "time") {
+            <input
+              #time
+              aeInput
+              type="time"
+              class="w-32"
+              [attr.aria-label]="row.label"
+              [disabled]="!canChange()"
+              [value]="row.text"
+              (input)="write(row.kind, { text: time.value })"
+            />
+          } @else {
+            <input
+              #number
+              aeInput
+              type="text"
+              inputmode="decimal"
+              class="w-20"
+              [attr.aria-label]="row.label"
+              [attr.aria-invalid]="row.isWrong || null"
+              [disabled]="!canChange()"
+              [value]="row.text"
+              (input)="write(row.kind, { text: number.value })"
+            />
+            <span class="ae-small ae-muted w-24">{{
+              row.unit === "hours" ? "heures" : "demi-journées"
+            }}</span>
+          }
+          @if (row.text) {
+            <select
+              #degree
+              aeInput
+              class="w-36"
+              [attr.aria-label]="'Degré : ' + row.label"
+              [disabled]="!canChange()"
+              (change)="write(row.kind, { degree: degree.value })"
+            >
+              @for (one of degrees; track one.value) {
+                <option
+                  [value]="one.value"
+                  [selected]="one.value === row.degree"
+                >
+                  {{ one.label }}
+                </option>
+              }
+            </select>
+          } @else {
+            <span class="ae-small ae-muted">Sans limite</span>
+          }
+        </div>
+        <div class="ae-ui flex-[1_1_12rem]">
+          @for (exception of row.exceptions; track exception.text) {
+            <p>
+              @for (target of exception.targets; track target.id) {
+                @if (canChange()) {
+                  <button
+                    type="button"
+                    class="ae-link"
+                    (click)="editing.set({ target })"
+                  >
+                    {{ target.name }}</button
+                  >{{ $last ? "" : ", " }}
+                } @else {
+                  {{ target.name }}{{ $last ? "" : ", " }}
+                }
+              }
+              <span class="ae-muted">: {{ exception.text }}</span>
+            </p>
+          } @empty {
+            <span class="ae-muted">Aucune exception</span>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+</section>
+@if (canChange()) {
+  <div class="flex flex-col items-start gap-3">
+    @if (problem()) {
+      <ae-banner tone="danger">{{ problem() }}</ae-banner>
+    }
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        aeButton
+        variant="primary"
+        [disabled]="!isChanged() || !!missing()"
+        [loading]="sending()"
+        (click)="save()"
+      >
+        Enregistrer les limites
+      </button>
+      @if (isChanged()) {
+        <button aeButton variant="quiet" (click)="reset()">
+          Annuler les changements
+        </button>
+      }
+      <button aeButton icon="plus" (click)="editing.set({ target: null })">
+        Ajouter une exception
+      </button>
+      <p role="status" class="ae-ui">{{ missing() }}</p>
+    </div>
+  </div>
+}
+@if (editing(); as open) {
+  <gadia-limits-drawer
+    [audience]="audience()"
+    [target]="open.target"
+    (closed)="editing.set(null)"
+  />
+}

@@ -1,0 +1,110 @@
+<ae-modal
+  placement="side"
+  heading="Ajouter une règle"
+  description="Entre les matières d’une même classe."
+  [open]="true"
+  (openChange)="$event || closed.emit()"
+>
+  <div class="flex flex-col gap-5">
+    <ae-field label="Règle">
+      <select #kinds aeInput (change)="chooseKind(kinds.value)">
+        @for (one of this.kinds; track one.value) {
+          <option [value]="one.value" [selected]="one.value === kind()">
+            {{ one.label }}
+          </option>
+        }
+      </select>
+    </ae-field>
+    @if (isPerDay()) {
+      @if (kind() !== "lifted") {
+        <ae-field
+          [label]="kind() === 'lessons' ? 'Nombre de cours' : 'Nombre d’heures'"
+          [error]="
+            isCountWrong() ? 'Donnez un nombre plus grand que zéro.' : null
+          "
+        >
+          <input
+            #many
+            aeInput
+            type="text"
+            inputmode="decimal"
+            [value]="count()"
+            (input)="count.set(many.value)"
+          />
+        </ae-field>
+      }
+      <ae-field label="Pour">
+        <select #group aeInput (change)="groupId.set(group.value)">
+          <option value="" [selected]="!groupId()">
+            {{
+              kind() === "lifted" ? "Choisir une classe" : "Toutes les classes"
+            }}
+          </option>
+          @for (one of classes(); track one.id) {
+            <option [value]="one.id" [selected]="one.id === groupId()">
+              {{ one.name }}
+            </option>
+          }
+        </select>
+      </ae-field>
+      <gadia-target-picker
+        label="Matières"
+        searchLabel="Chercher une matière"
+        [targets]="subjectChoices()"
+        [(chosen)]="subjectIds"
+      />
+    } @else {
+      <ae-field [label]="isOrdered() ? 'D’abord' : 'Première matière'">
+        <select #first aeInput (change)="firstId.set(first.value)">
+          <option value="">Choisir une matière</option>
+          @for (one of subjects(); track one.id) {
+            <option [value]="one.id">{{ one.name }}</option>
+          }
+        </select>
+      </ae-field>
+      <ae-field
+        [label]="isOrdered() ? 'Puis' : 'Deuxième matière'"
+        [error]="
+          firstId() && firstId() === secondId()
+            ? 'Choisissez deux matières différentes.'
+            : null
+        "
+      >
+        <select #second aeInput (change)="secondId.set(second.value)">
+          <option value="">Choisir une matière</option>
+          @for (one of subjects(); track one.id) {
+            <option [value]="one.id">{{ one.name }}</option>
+          }
+        </select>
+      </ae-field>
+    }
+    @if (kind() !== "lifted") {
+      <ae-field label="Degré">
+        <select #degrees aeInput (change)="degree.set(degrees.value)">
+          @for (one of this.degrees; track one.value) {
+            <option [value]="one.value" [selected]="one.value === degree()">
+              {{ one.label }}
+            </option>
+          }
+        </select>
+      </ae-field>
+    }
+  </div>
+  <div aeFooter class="flex flex-col gap-3">
+    @if (problem()) {
+      <ae-banner tone="danger">{{ problem() }}</ae-banner>
+    }
+    <div class="flex flex-wrap gap-2">
+      <button
+        aeButton
+        variant="primary"
+        [disabled]="!isReady()"
+        [loading]="sending()"
+        (click)="add()"
+      >
+        Ajouter
+      </button>
+      <button aeButton variant="quiet" (click)="closed.emit()">Annuler</button>
+    </div>
+  </div>
+</ae-modal>
