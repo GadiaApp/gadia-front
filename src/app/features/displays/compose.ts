@@ -47,6 +47,7 @@ import { Session } from '@core/session';
 import { UnsavedWork } from '@core/unsaved-work';
 import { DisplayPageView } from '@features/display/display-page';
 import { hourOf, schoolTime, titleDay } from '@features/display/display-texts';
+import { ACADEMIES } from '@features/school-year/academies';
 import { describeDoor } from '@features/display/door-state';
 import { ShownPage } from '@features/display/shown-pages';
 import { injectChange } from '@shared/change';
@@ -93,6 +94,28 @@ const KIND_GROUPS: { label: string; kinds: ChosenKind[] }[] = [
     kinds: ['messages', 'next_dates', 'image', 'absent_teachers'],
   },
 ];
+
+const THEMES: { value: Display['theme']; label: string }[] = [
+  { value: 'light', label: 'Toujours claires' },
+  { value: 'dark', label: 'Toujours sombres' },
+  { value: 'sun', label: 'Sombres quand il fait nuit' },
+  { value: 'hours', label: 'Sombres entre deux heures' },
+];
+const [DARK_FROM, DARK_UNTIL] = [18 * 60, 8 * 60];
+
+function findMissingTheme({
+  theme,
+  darkFromMinute: from,
+  darkUntilMinute: until,
+  academy,
+}: Pick<Display, 'theme' | 'darkFromMinute' | 'darkUntilMinute' | 'academy'>) {
+  if (theme === 'sun' && !academy)
+    return 'Choisissez l’académie, pour l’heure du coucher du soleil.';
+  if (theme !== 'hours') return '';
+  if (from === null || until === null)
+    return 'Choisissez les heures des couleurs sombres.';
+  return from === until ? 'Les couleurs sombres doivent durer un moment.' : '';
+}
 
 const MOMENTS: { value: Moment; label: string }[] = [
   { value: 'always', label: 'Tout le temps' },
@@ -248,6 +271,8 @@ export class Compose {
       return 'Choisissez l’heure où l’écran s’allume et celle où il s’éteint.';
     if (from !== null && until !== null && from >= until)
       return 'L’écran doit s’éteindre après s’être allumé.';
+    const reasonOfTheme = findMissingTheme(values);
+    if (reasonOfTheme) return reasonOfTheme;
     const pages = this.pages();
     const index = pages.findIndex((page) => findMissing(page));
     if (index < 0) return '';
@@ -271,11 +296,16 @@ export class Compose {
   });
 
   protected readonly seconds = SECONDS;
+  protected readonly themes = THEMES;
+  protected readonly academies = Object.entries(ACADEMIES);
   protected readonly secondsOf = secondsOf;
   protected readonly moments = MOMENTS;
   protected readonly nameOfPanel = nameOfPanel;
   protected readonly readTime = readTime;
   protected readonly writeTime = writeTime;
+
+  /** The academy of another display is surely the right one */
+  private knownAcademy: Display['academy'] = null;
 
   private pending = Subscription.EMPTY;
   private drawing = Subscription.EMPTY;
@@ -316,6 +346,8 @@ export class Compose {
       sites: this.api.call('sites.index'),
     }).subscribe({
       next: ({ displays, rooms, sites }) => {
+        this.knownAcademy =
+          displays.find(({ academy }) => academy !== null)?.academy ?? null;
         this.rooms.set(rooms);
         this.sites.set(sites);
         const found = displays.find(({ id }) => id === this.id());
@@ -334,6 +366,9 @@ export class Compose {
       roomId,
       orientation,
       theme,
+      darkFromMinute,
+      darkUntilMinute,
+      academy,
       isStill,
       showsTeachers,
       onFromMinute,
@@ -346,6 +381,9 @@ export class Compose {
       roomId,
       orientation,
       theme,
+      darkFromMinute,
+      darkUntilMinute,
+      academy,
       isStill,
       showsTeachers,
       onFromMinute,
@@ -375,6 +413,21 @@ export class Compose {
 
   protected set(values: Partial<NonNullable<ReturnType<typeof this.values>>>) {
     this.values.update((former) => former && { ...former, ...values });
+  }
+
+  /** Each way to choose the colours only has its own settings */
+  protected chooseTheme(theme: string) {
+    const isHours = theme === 'hours';
+    this.set({
+      theme: theme as Display['theme'],
+      darkFromMinute: isHours ? DARK_FROM : null,
+      darkUntilMinute: isHours ? DARK_UNTIL : null,
+      academy: theme === 'sun' ? this.knownAcademy : null,
+    });
+  }
+
+  protected chooseAcademy(academy: string) {
+    this.set({ academy: (academy || null) as Display['academy'] });
   }
 
   protected reorder(strip: StripPage[]) {

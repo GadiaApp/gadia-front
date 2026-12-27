@@ -37,6 +37,9 @@ const DISPLAY = {
   ...TARGET,
   roomId: null,
   theme: 'light',
+  darkFromMinute: null,
+  darkUntilMinute: null,
+  academy: null,
   isStill: false,
   showsTeachers: false,
   onFromMinute: null,
@@ -174,6 +177,36 @@ describe('Displays', () => {
     const { body } = app.http.expectOne('/api/displays/d1').request;
     expect(body.version).toBe(3);
     expect(body.pages).toEqual([{ ...PAGE, panels }]);
+  });
+
+  it('chooses when the colours are dark, and forgets the other settings', async () => {
+    await open('/ecrans/d1');
+    const other = { ...DISPLAY, id: 'd2', theme: 'sun', academy: 'lyon' };
+    await app.answer('/api/displays', [DISPLAY, other]);
+    await app.answer('/api/rooms', []);
+    await app.answer('/api/sites', []);
+    const choose = async (label: string, value: string) => {
+      const field = app.field(label);
+      field.value = value;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+      await app.settle();
+    };
+    await choose('Couleurs', 'hours');
+    app.type('Jusqu’à', '18:00');
+    await app.settle();
+    expect(app.text()).toContain('doivent durer un moment');
+    await choose('Couleurs', 'sun');
+    expect(app.field('Académie').value).toBe('lyon');
+    await app.click('Enregistrer');
+    const { body } = app.http.expectOne('/api/displays/d1').request;
+    expect(body).toEqual(
+      jasmine.objectContaining({
+        theme: 'sun',
+        academy: 'lyon',
+        darkFromMinute: null,
+        darkUntilMinute: null,
+      }),
+    );
   });
 
   it('never offers the absent teachers to an administrator', async () => {

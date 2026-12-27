@@ -67,7 +67,12 @@ describe('Texts of a display', () => {
     };
     const rows = (movedOn: string) =>
       changeRowsOf(
-        { id: 'n', kind: 'day_changes', changes: [{ ...change, movedOn }] },
+        {
+          id: 'n',
+          kind: 'day_changes',
+          hasLessonsLeft: true,
+          changes: [{ ...change, movedOn }],
+        },
         NOW,
         TODAY,
       )[0];

@@ -65,6 +65,7 @@ const SAMPLES: Record<ChosenKind, object> = {
     ],
   },
   day_changes: {
+    hasLessonsLeft: true,
     changes: [
       { change: 'cancelled', rooms: [] },
       { change: 'room', rooms: ['A105'] },
