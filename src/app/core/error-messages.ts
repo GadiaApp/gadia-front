@@ -90,6 +90,10 @@ const TEXTS: Record<string, string> = {
     'Une de ces séances est verrouillée. Déverrouillez-la d’abord.',
   E_NOT_PLACED: 'Placez cette séance avant de la verrouiller.',
   E_TOO_MANY_LESSONS: 'Cet emploi du temps a déjà trop de séances.',
+  E_INVALID_SLOTS:
+    'Deux horaires du même jour se chevauchent. Corrigez leurs heures.',
+  E_HOURS_USED_BY_LESSONS:
+    'Des emplois du temps se servent des anciens horaires. Demandez à une personne qui les construit de faire ce changement.',
   E_INVALID_RULE:
     'Ce lien contredit un autre lien, ou relie deux fois la même séance.',
   E_TIMETABLE_OVER:

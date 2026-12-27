@@ -36,6 +36,7 @@ import {
 } from '@gadia/aether-ui/timetable';
 import { forkJoin, of } from 'rxjs';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { PageLayout } from '@shared/page-layout';
@@ -118,6 +119,10 @@ export class Build {
   private readonly toaster = inject(AeToaster);
   protected readonly list = inject(DraftList);
   protected readonly store = inject(DraftStore);
+  private readonly abilities = inject(Abilities);
+  protected readonly canSetHours = computed(() =>
+    this.abilities.can('structure.manage'),
+  );
   protected readonly views = VIEWS;
   protected readonly hourHeight = matchMedia('(pointer: coarse)').matches
     ? HOUR.finger

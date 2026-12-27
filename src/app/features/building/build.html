@@ -67,7 +67,21 @@
   } @else if (store.book() && !hasSlots()) {
     <div class="ae-card">
       <ae-empty-state icon="clock" heading="Aucun horaire">
-        Donnez d’abord les horaires des cours de cette année.
+        @if (canSetHours()) {
+          Donnez d’abord les heures de cours de cette année.
+        } @else {
+          La direction doit d’abord donner les heures de cours de cette année.
+        }
+        @if (canSetHours()) {
+          <a
+            aeActions
+            aeButton
+            variant="primary"
+            routerLink="/emploi-du-temps/horaires"
+            [queryParams]="{ annee: annee() }"
+            >Donner les horaires</a
+          >
+        }
       </ae-empty-state>
     </div>
   } @else if (store.book()) {

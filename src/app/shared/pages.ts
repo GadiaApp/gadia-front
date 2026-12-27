@@ -77,6 +77,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('timetable.build'),
   },
   {
+    address: '/emploi-du-temps/horaires',
+    group: 'Emploi du temps',
+    icon: 'clock',
+    label: 'Horaires',
+    detail: 'Donnez les heures de cours, et les semaines A et B.',
+    button: 'Voir les horaires',
+    isOpen: (abilities) => abilities.can('structure.manage'),
+  },
+  {
     address: '/classes',
     group: 'Établissement',
     icon: 'chalkboard-teacher',
