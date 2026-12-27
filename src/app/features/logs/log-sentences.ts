@@ -84,6 +84,18 @@ function readAlert(text: string): Record<string, unknown> | null {
 const writeValue = (value: unknown) =>
   `« ${Array.isArray(value) ? value.join(', ') : (value ?? '')} »`;
 
+const POWERS: Record<string, string> = {
+  on: 'Écrans allumés à la main',
+  off: 'Écrans éteints à la main',
+  auto: 'Écrans rendus à leurs horaires',
+};
+
+/** The API writes "off → Hall, Annexe" */
+function describePowerChange(detail: string | null) {
+  const [power, names] = (detail ?? '').split(' → ');
+  return `${POWERS[power] ?? 'Écrans modifiés'} : ${names}`;
+}
+
 /**
  * Former and new values of an alert, only for what is different. The API writes both, in JSON,
  * around an arrow.
@@ -161,12 +173,17 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
     detail === 'image'
       ? 'Image ajoutée pour les écrans'
       : `Écran « ${detail} » modifié`,
+  display_switched: (_name, detail) => describePowerChange(detail),
   display_removed: (_name, detail) => `Écran « ${detail} » retiré`,
   display_message_written: (_name, detail) =>
     `Message « ${detail} » écrit pour les écrans`,
   display_message_stopped: (_name, detail) =>
     `Message « ${detail} » arrêté sur les écrans`,
   alert_started: (_name, detail) => `Alerte « ${detail} » déclenchée`,
+  alert_replaced: (_name, detail) => {
+    const [former, next] = (detail ?? '').split(' → ');
+    return `Alerte « ${former} » remplacée par « ${next} »`;
+  },
   alert_ended: (_name, detail) => `Alerte « ${detail} » terminée`,
   alert_model_changed: (_name, detail) => describeAlertChange(detail),
 };

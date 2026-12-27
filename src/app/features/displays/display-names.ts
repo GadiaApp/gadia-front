@@ -52,7 +52,8 @@ export function describePage({
 }
 
 /** "Bâtiment B, 2e étage. 2 panneaux : cours par salle, messages" */
-export function describeDisplay({ place, kind, pages }: Display) {
+export function describeDisplay(display: Display) {
+  const { place, kind, pages } = display;
   const kinds = [
     ...new Set(pages.flatMap(({ panels }) => panels.map((one) => one.kind))),
   ];
@@ -63,7 +64,17 @@ export function describeDisplay({ place, kind, pages }: Display) {
       : pages.length > 1
         ? `${counted(pages.length, 'page')} à la suite : ${names}`
         : `${counted(pages[0]?.panels.length ?? 0, 'panneau', 'panneaux')} : ${names}`;
-  return [place, content].filter(Boolean).join('. ');
+  return [place, content, describePower(display)].filter(Boolean).join('. ');
+}
+
+/** "Éteint : établissement fermé", or nothing for a display that is on as usual */
+export function describePower({ power }: Pick<Display, 'power'>) {
+  if (power.reason === 'manual')
+    return power.isOff
+      ? 'Éteint à la main jusqu’à minuit'
+      : 'Allumé à la main jusqu’à minuit';
+  if (power.reason === 'closed') return 'Éteint : établissement fermé';
+  return power.isOff ? 'Éteint à cette heure' : '';
 }
 
 export function describeLastSeen({
@@ -99,13 +110,13 @@ export function describeMessage(
   return `${PLACES[place]}. ${where}. ${when}`;
 }
 
-/** Displays that are off at this hour never show an urgent message sent now */
+/** Displays that are off never show an urgent message sent now */
 export function describeOff(chosen: Pick<Target, 'isOff'>[]) {
   const off = chosen.filter(({ isOff }) => isOff).length;
   if (!off) return '';
   return off > 1
-    ? `${off} écrans sont éteints à cette heure : ils ne le montreront pas.`
-    : 'Un écran est éteint à cette heure : il ne le montrera pas.';
+    ? `${off} écrans sont éteints en ce moment : ils ne le montreront pas.`
+    : 'Un écran est éteint en ce moment : il ne le montrera pas.';
 }
 
 /** "3 écrans le montreront tout de suite. L’écran hors ligne le recevra à son retour." */

@@ -46,6 +46,7 @@ const DISPLAY = {
   onUntilMinute: null,
   version: 3,
   pages: [PAGE],
+  power: { isOff: false, reason: null },
 };
 const PREVIEW = {
   zone: 'Europe/Paris',
@@ -82,6 +83,7 @@ const RUNNING = {
     { displayId: 'd1', shownAt: '2026-12-01T08:00:05.000Z' },
     { displayId: 'd2', shownAt: null },
   ],
+  keepingIds: [],
 };
 
 describe('Displays', () => {
@@ -237,13 +239,56 @@ describe('Displays', () => {
     await app.settle();
     await app.click('Déclencher l’alerte');
     const started = app.http.expectOne(({ method }) => method === 'POST');
-    expect(started.request.body).toEqual({ modelId: 'm1' });
+    expect(started.request.body).toEqual({ modelId: 'm1', replaces: null });
     started.flush({ success: true, data: { id: 'a1' } });
     await app.settle();
     await app.answer('/api/alerts', { ...state, running: RUNNING });
     expect(app.text()).toContain('1 écran sur 2 montre l’alerte');
     expect(app.text()).toContain('Annexe');
     expect(app.text()).toContain('Prévenez cet endroit autrement.');
+  });
+
+  it('goes from an alert to another one, on every display of the first', async () => {
+    await open('/ecrans/alerte', ['alert.start'], ['school_life']);
+    const model = (kind: string, name: string) => ({
+      ...MODEL,
+      id: kind,
+      kind,
+      name,
+      displayIds: ['d1'],
+    });
+    const models = [
+      MODEL,
+      model('shelter', 'Se mettre à l’abri'),
+      model('drill', 'Exercice'),
+    ];
+    const state = { running: RUNNING, displays: [TARGET, OFFLINE], models };
+    await app.answer('/api/alerts', state);
+    expect(() => app.button('Préparer : Évacuer')).toThrow();
+    expect(() => app.button('Préparer : Exercice')).toThrow();
+    await app.click('Préparer : Se mettre à l’abri');
+    expect(app.text()).toContain('2 écrans vont montrer ce message');
+    await app.click('Je ne peux pas garder un bouton appuyé');
+    app.type('Écrivez ALERTE pour confirmer', 'ALERTE');
+    await app.settle();
+    await app.click('Déclencher l’alerte');
+    const { request } = app.http.expectOne(({ method }) => method === 'POST');
+    expect(request.body).toEqual({ modelId: 'shelter', replaces: 'a1' });
+  });
+
+  it('turns the displays on and off by hand', async () => {
+    await open('/ecrans', ['display.manage']);
+    const closed = {
+      ...DISPLAY,
+      id: 'd2',
+      name: 'Annexe',
+      power: { isOff: true, reason: 'closed' },
+    };
+    await app.answer('/api/displays', [DISPLAY, closed]);
+    expect(app.text()).toContain('Éteint : établissement fermé');
+    await app.click('Allumer Annexe');
+    const { request } = app.http.expectOne('/api/displays/power');
+    expect(request.body).toEqual({ displayIds: ['d2'], power: 'on' });
   });
 
   it('tells the school life that only the management ends an alert', async () => {

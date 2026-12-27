@@ -131,6 +131,7 @@ const TEXTS: Record<string, string> = {
   E_DISPLAY_IMAGE_SIZE: 'Cette image est trop lourde : 5 Mo au plus.',
   E_ALERT_RUNNING:
     'Une alerte est en cours. Il faut y mettre fin avant de continuer.',
+  E_ALERT_DRILL_REFUSED: 'Un exercice ne peut pas remplacer une vraie alerte.',
   E_ALERT_NOT_FOUND: 'Cette alerte est déjà terminée, ou n’existe plus.',
   E_ALERT_WITHOUT_DISPLAY:
     'Aucun écran n’est choisi pour cette alerte. La direction doit d’abord la régler.',

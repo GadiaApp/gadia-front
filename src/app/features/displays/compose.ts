@@ -179,7 +179,7 @@ export class Compose {
   protected readonly selected = signal<string | undefined>(undefined);
   protected readonly values = signal<Omit<
     Display,
-    'id' | 'kind' | 'version' | 'pages' | 'isOnline' | 'lastSeenAt'
+    'id' | 'kind' | 'version' | 'pages' | 'isOnline' | 'lastSeenAt' | 'power'
   > | null>(null);
   private readonly saved = signal('');
   protected readonly isRemoving = signal(false);
