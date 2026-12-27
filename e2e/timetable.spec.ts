@@ -37,6 +37,30 @@ test('shows the lessons of a pupil, then those of the next day', async ({
   }
 });
 
+test('gives the lessons to a calendar, until the address is removed', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/emploi-du-temps');
+  await signIn(page, await activeLogin(request, 'lea.martin'));
+  await page.getByRole('button', { name: 'Dans mon agenda' }).click();
+  const panel = page.getByRole('dialog', { name: 'Dans mon agenda' });
+  await panel.getByRole('button', { name: /^Créer/ }).click();
+  const field = panel.getByRole('textbox', { name: /^Adresse à donner/ });
+  const address = await field.inputValue();
+  await checkScreen(page);
+  const calendar = await request.get(address);
+  expect(calendar.headers()['content-type']).toContain('text/calendar');
+  expect((await calendar.text()).split('BEGIN:VEVENT').length).toBeGreaterThan(
+    20,
+  );
+  await panel.getByRole('button', { name: 'Supprimer l’adresse' }).click();
+  await expect(
+    panel.getByRole('button', { name: 'Créer l’adresse' }),
+  ).toBeVisible();
+  expect((await request.get(address)).status()).toBe(404);
+});
+
 test('lets a parent who teaches choose whose lessons to see', async ({
   page,
   request,

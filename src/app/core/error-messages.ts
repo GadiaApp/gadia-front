@@ -32,6 +32,8 @@ const TEXTS: Record<string, string> = {
     'C’est le dernier administrateur : nommez-en un autre avant de continuer.',
   E_LINK_OVERLAP:
     'Cette personne est déjà responsable, ou un changement est déjà prévu plus tard.',
+  E_CALENDAR_NOT_FOUND:
+    'Cette adresse n’existe plus, ou cet emploi du temps n’est plus le vôtre.',
   E_LINK_NOT_FOUND: 'Cette personne n’est plus responsable de cet élève.',
   E_LINK_SELF: 'Un élève ne peut pas être son propre responsable.',
   E_LINK_DATES: 'Cette date est déjà passée.',
