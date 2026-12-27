@@ -1,0 +1,234 @@
+<gadia-page-layout compact>
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Vue d’ensemble</h1>
+      <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ period() }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        aeIconButton
+        outlined
+        icon="caret-left"
+        label="Semaine précédente"
+        (click)="moveWeek(-1)"
+      ></button>
+      <button aeButton [disabled]="isThisWeek()" (click)="goToday()">
+        Cette semaine
+      </button>
+      <button
+        aeIconButton
+        outlined
+        icon="caret-right"
+        label="Semaine suivante"
+        (click)="moveWeek(1)"
+      ></button>
+      @if (known()?.schedule?.lessons?.length) {
+        <button aeButton icon="printer" (click)="page.print()">Imprimer</button>
+      }
+    </div>
+  </div>
+  <div class="flex flex-wrap items-center gap-2.5">
+    <ae-segmented-control
+      label="Une ligne par"
+      [options]="kinds"
+      [value]="by()"
+      (valueChange)="choose({ par: $event === 'classe' ? null : $event })"
+    />
+    <ae-segmented-control
+      label="Période"
+      [options]="views"
+      [value]="isWeek() ? 'semaine' : 'jour'"
+      (valueChange)="choose({ vue: $event === 'jour' ? null : $event })"
+    />
+    @if (!isWeek() && dates().length) {
+      <select
+        #dayField
+        aeInput
+        filter
+        aria-label="Choisir un jour"
+        (change)="goTo(dayField.value)"
+      >
+        @for (date of dates(); track date) {
+          <option [value]="date" [selected]="date === day()">
+            {{ fullDay(date) }}
+          </option>
+        }
+      </select>
+    }
+  </div>
+  @if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (empty(); as nothing) {
+    <div class="ae-card">
+      <ae-empty-state icon="calendar-blank" [heading]="nothing.heading">
+        {{ nothing.text }}
+        @if (nothing.next) {
+          <button aeActions aeButton (click)="goTo(nothing.next)">
+            Voir la semaine de la reprise
+          </button>
+        }
+      </ae-empty-state>
+    </div>
+  } @else if (known()) {
+    <search class="flex flex-wrap items-center gap-2.5">
+      <ae-search-field
+        class="min-w-0 flex-[1_1_220px] md:max-w-[320px]"
+        [label]="lines().search"
+        [placeholder]="lines().search"
+        [value]="search()"
+        (valueChange)="search.set($event ?? '')"
+      />
+      @switch (lines().kind) {
+        @case ("group") {
+          @if (levels().length > 1) {
+            <select
+              #levelField
+              aeInput
+              filter
+              aria-label="Niveau"
+              (change)="levelId.set(levelField.value)"
+            >
+              <option value="">Tous les niveaux</option>
+              @for (level of levels(); track level.id) {
+                <option [value]="level.id" [selected]="level.id === levelId()">
+                  {{ level.name }}
+                </option>
+              }
+            </select>
+          }
+        }
+        @case ("teacher") {
+          <select
+            #subjectField
+            aeInput
+            filter
+            aria-label="Matière"
+            (change)="subjectId.set(subjectField.value)"
+          >
+            <option value="">Toutes les matières</option>
+            @for (subject of subjects(); track subject.id) {
+              <option
+                [value]="subject.id"
+                [selected]="subject.id === subjectId()"
+              >
+                {{ subject.name }}
+              </option>
+            }
+          </select>
+        }
+        @case ("room") {
+          <select
+            #typeField
+            aeInput
+            filter
+            aria-label="Type de salle"
+            (change)="typeId.set(typeField.value)"
+          >
+            <option value="">Tous les types</option>
+            @for (type of types(); track type.id) {
+              <option [value]="type.id" [selected]="type.id === typeId()">
+                {{ type.name }}
+              </option>
+            }
+          </select>
+        }
+      }
+      @if (!isWeek()) {
+        <select
+          #hourField
+          aeInput
+          filter
+          aria-label="Libre à"
+          (change)="chooseHour(hourField.value)"
+        >
+          <option value="" [selected]="hour() === null">Libre à…</option>
+          @for (one of hours(); track $index) {
+            <option [value]="$index" [selected]="$index === hour()">
+              Libre à {{ one }}
+            </option>
+          }
+        </select>
+      }
+      @if (hour() !== null) {
+        <ae-checkbox
+          label="Voir seulement les libres"
+          [value]="onlyFree()"
+          (valueChange)="onlyFree.set($event)"
+        />
+      }
+    </search>
+    <p role="status" class="ae-ui ae-strong flex items-center gap-1.5">
+      @if (freeText()) {
+        <ae-icon size="sm" weight="fill" name="check-circle" />{{ freeText() }}
+      }
+    </p>
+    @if (!rows().length) {
+      <div class="ae-card">
+        <ae-empty-state icon="magnifying-glass" [heading]="lines().none">
+          Vérifiez l’orthographe, ou effacez la recherche et les filtres.
+          <button aeActions aeButton (click)="clear()">
+            Effacer la recherche
+          </button>
+        </ae-empty-state>
+      </div>
+    } @else {
+      @if (isWeek()) {
+        <ae-overview-week
+          opensRows
+          [label]="'Vue d’ensemble, ' + period()"
+          [rowLabel]="lines().label"
+          [days]="weekDays()"
+          [rows]="rows()"
+          (rowChosen)="open($event)"
+        />
+      } @else {
+        <ae-overview-table
+          readOnly
+          opensRows
+          [label]="'Vue d’ensemble, ' + period()"
+          [rowLabel]="lines().label"
+          [hours]="hours()"
+          [rows]="rows()"
+          [(freeAt)]="freeAt"
+          (rowChosen)="open($event)"
+        />
+      }
+      <p class="ae-small ae-muted">
+        {{ counted(rows().length, lines().one) }}. Choisissez un nom pour ouvrir
+        ou imprimer son emploi du temps{{
+          isWeek() ? "." : ", ou une heure pour voir qui est libre."
+        }}
+      </p>
+      <section class="hidden print:block" data-print>
+        <ae-print-sheet
+          landscape
+          [heading]="period()"
+          [subtitle]="printedDetail()"
+          [printedOn]="printedOn()"
+        >
+          @if (isWeek()) {
+            <ae-overview-week
+              [label]="period()"
+              [rowLabel]="lines().label"
+              [days]="weekDays()"
+              [rows]="rows()"
+            />
+          } @else {
+            <ae-overview-sheet
+              [label]="period()"
+              [rowLabel]="lines().label"
+              [hours]="hours()"
+              [rows]="rows()"
+            />
+          }
+        </ae-print-sheet>
+      </section>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="10" />
+  }
+</gadia-page-layout>

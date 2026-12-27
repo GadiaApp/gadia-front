@@ -1,0 +1,170 @@
+@if (readBefore(); as moment) {
+  <ae-banner tone="warning" heading="Hors connexion">
+    Mis à jour {{ moment }}. Un changement récent peut manquer.
+  </ae-banner>
+}
+<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+  <div class="flex min-w-0 flex-col gap-0.5">
+    <h1 class="ae-pagehead__title">{{ title() }}</h1>
+    <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ subtitle() }}</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    @if (isWide()) {
+      <button
+        aeIconButton
+        outlined
+        icon="caret-left"
+        label="Semaine précédente"
+        (click)="moveWeek(-1)"
+      ></button>
+      <button aeButton [disabled]="isThisWeek()" (click)="goToday()">
+        Cette semaine
+      </button>
+      <button
+        aeIconButton
+        outlined
+        icon="caret-right"
+        label="Semaine suivante"
+        (click)="moveWeek(1)"
+      ></button>
+      @if (schedule()?.lessons?.length) {
+        <button aeButton icon="printer" (click)="page.print()">Imprimer</button>
+      }
+    } @else if (day() !== now().day) {
+      <button aeButton (click)="goToday()">Aujourd’hui</button>
+    }
+  </div>
+</div>
+@if (problem()) {
+  <ae-banner tone="danger">
+    {{ problem() }}
+    <button aeActions aeButton size="sm" (click)="reload()">Réessayer</button>
+  </ae-banner>
+}
+@if (own() && changes().length) {
+  @if (isWide()) {
+    <section class="ae-card flex flex-col gap-3" aria-labelledby="changes">
+      <h2 id="changes" class="ae-subheading">
+        {{ counted(changes().length, "changement") }} dans les 7 prochains jours
+      </h2>
+      <ul class="grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-4">
+        @for (change of changes(); track change.id) {
+          <li class="flex min-w-0 flex-col">
+            <span class="ae-small ae-muted ae-num">{{ change.when }}</span>
+            <span class="ae-ui">{{ change.subject }}</span>
+            <strong class="ae-ui flex items-center gap-1.5">
+              <ae-icon
+                size="sm"
+                weight="bold"
+                [name]="changeIcons[change.change].icon"
+              />{{ change.text }}
+            </strong>
+          </li>
+        }
+      </ul>
+    </section>
+  } @else {
+    <ae-change-list [changes]="changes()" (chosen)="openChange($event)" />
+  }
+}
+@if (schedule()) {
+  @if (!isWide()) {
+    <ae-day-nav (moved)="moveDay($event)">
+      <ae-day-picker
+        [days]="pickerDays()"
+        [today]="todayIndex()"
+        [chosen]="chosenIndex()"
+        (chosenChange)="chooseDay($event)"
+      />
+    </ae-day-nav>
+  }
+  @if (empty(); as nothing) {
+    <div class="ae-card">
+      <ae-empty-state [icon]="nothing.icon" [heading]="nothing.heading">
+        {{ nothing.text }}
+        @if (nothing.next && isWide()) {
+          <button aeActions aeButton (click)="dayChange.emit(nothing.next.day)">
+            Voir la semaine de la reprise
+          </button>
+        }
+      </ae-empty-state>
+    </div>
+    @if (nothing.next; as next) {
+      <section class="flex flex-col gap-2" aria-labelledby="next">
+        <h2 id="next" class="ae-subheading">Prochain cours</h2>
+        <div class="ae-card flex-row items-center justify-between gap-4">
+          <div class="flex min-w-0 flex-col">
+            <strong class="ae-ui">{{ next.when }}</strong>
+            <span class="ae-body">{{ next.subject }}</span>
+            @if (next.detail) {
+              <span class="ae-small ae-muted">{{ next.detail }}</span>
+            }
+          </div>
+          @if (next.room) {
+            <strong class="ae-title"
+              ><span class="ae-sr">Salle </span>{{ next.room }}</strong
+            >
+          }
+        </div>
+      </section>
+    }
+  } @else if (isWide() && week()) {
+    <ae-schedule-week
+      [label]="heading() + ', ' + weekName()"
+      [days]="week()!.days"
+      [lessons]="week()!.lessons"
+      [slots]="week()!.slots"
+      [breaks]="week()!.breaks"
+      [closed]="week()!.closed"
+      [today]="week()!.today"
+    />
+  } @else {
+    <div class="flex flex-col gap-2.5" aeSwipe (swiped)="moveDay($event)">
+      @for (line of lines(); track $index) {
+        @if (line.kind === "lesson") {
+          <ae-lesson-row
+            [subject]="line.lesson.subject"
+            [code]="line.lesson.code"
+            [color]="line.lesson.color"
+            [from]="line.lesson.from"
+            [to]="line.lesson.to"
+            [room]="line.lesson.room"
+            [teacher]="line.lesson.detail"
+            [change]="line.lesson.change"
+            [changeText]="line.lesson.changeText"
+            [moment]="line.lesson.moment"
+            [startsIn]="startsIn()"
+          />
+        } @else {
+          <ae-lesson-pause
+            [from]="line.pause.from"
+            [to]="line.pause.to"
+            [meal]="line.pause.isMeal"
+          />
+        }
+      }
+    </div>
+  }
+} @else if (!problem()) {
+  <ae-skeleton-rows [rows]="8" />
+}
+@if (printed(); as sheet) {
+  <section class="hidden print:block" data-print>
+    <ae-print-sheet
+      landscape
+      [heading]="owner().name"
+      [subtitle]="sheet.subtitle"
+      [printedOn]="printedOn()"
+    >
+      <ae-schedule-week
+        [label]="owner().name"
+        [days]="sheet.days"
+        [lessons]="sheet.lessons"
+        [slots]="sheet.slots"
+        [breaks]="sheet.breaks"
+        [closed]="sheet.closed"
+        [hourHeight]="sheet.hourHeight"
+      />
+    </ae-print-sheet>
+  </section>
+}

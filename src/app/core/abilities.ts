@@ -21,8 +21,17 @@ export class Abilities {
   /** Only those who work at the school lend and borrow rights */
   readonly canLend = computed(() => this.session.account()?.canLend ?? false);
 
+  /** Somebody who has lessons, as a pupil or as a teacher */
+  readonly hasLessons = computed(() => this.hasRole('pupil', 'teacher'));
+  readonly hasChildren = computed(() => this.hasRole('guardian'));
+
   can(action: Action): boolean {
     return this.actions().has(action);
+  }
+
+  private hasRole(...asked: SignedInAccount['roles']) {
+    const roles = this.session.account()?.roles ?? [];
+    return asked.some((role) => roles.includes(role));
   }
 }
 

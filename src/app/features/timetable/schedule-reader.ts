@@ -1,0 +1,38 @@
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+import { ApiClient } from '@core/api-client';
+
+import { OwnerKind, Schedule } from './schedule';
+
+export interface Owner {
+  kind: OwnerKind;
+  id: string;
+
+  /** "2de B", "Hélène Faure" */
+  name: string;
+}
+
+/** Reads the published lessons of somebody, of a class or of a room. */
+@Injectable({ providedIn: 'root' })
+export class ScheduleReader {
+  private readonly api = inject(ApiClient);
+
+  read(
+    { kind, id }: Pick<Owner, 'kind' | 'id'>,
+    from: string,
+    to: string,
+  ): Observable<Schedule> {
+    const input = { params: { id }, query: { from, to } };
+    switch (kind) {
+      case 'pupil':
+        return this.api.call('schedules.pupil', input);
+      case 'group':
+        return this.api.call('schedules.group', input);
+      case 'teacher':
+        return this.api.call('schedules.teacher', input);
+      case 'room':
+        return this.api.call('schedules.room', input);
+    }
+  }
+}

@@ -19,5 +19,9 @@ export const ACTION_NAMES: Record<Action, string> = {
   'class.manage': 'Gérer les classes, les groupes et les enseignements',
   'structure.view': 'Voir l’année, les matières et les salles',
   'import.run': 'Importer des élèves, des professeurs et des classes',
+  'timetable.view':
+    'Voir l’emploi du temps des classes, des professeurs et des salles',
+  'timetable.build': 'Construire et publier l’emploi du temps',
+  'pupil.timetable': 'Voir l’emploi du temps des élèves',
   'structure.manage': 'Gérer l’année, les matières et les salles',
 };

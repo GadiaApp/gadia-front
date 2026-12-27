@@ -6,6 +6,7 @@ import { Abilities } from '@core/abilities';
  * Titles of the menu, in their order
  */
 export const PAGE_GROUPS = [
+  'Emploi du temps',
   'Établissement',
   'Personnes',
   'Administration',
@@ -29,6 +30,34 @@ export interface PageEntry {
 }
 
 export const SCHOOL_PAGES: PageEntry[] = [
+  {
+    address: '/emploi-du-temps',
+    group: 'Emploi du temps',
+    icon: 'calendar-blank',
+    label: 'Mon emploi du temps',
+    detail: 'Voyez vos cours, vos salles et les changements à venir.',
+    button: 'Voir ma semaine',
+    isOpen: (abilities) => abilities.hasLessons(),
+  },
+  {
+    address: '/emploi-du-temps',
+    group: 'Emploi du temps',
+    icon: 'calendar-blank',
+    label: 'Cours de mes enfants',
+    detail: 'Voyez leurs cours, leurs salles et les changements à venir.',
+    button: 'Voir la semaine',
+    isOpen: (abilities) => abilities.hasChildren() && !abilities.hasLessons(),
+  },
+  {
+    address: '/emploi-du-temps/ensemble',
+    group: 'Emploi du temps',
+    icon: 'rows',
+    label: 'Vue d’ensemble',
+    detail:
+      'Voyez les cours de chaque classe, professeur ou salle, et qui est libre.',
+    button: 'Voir tous les cours',
+    isOpen: (abilities) => abilities.can('timetable.view'),
+  },
   {
     address: '/classes',
     group: 'Établissement',

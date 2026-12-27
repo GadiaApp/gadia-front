@@ -119,7 +119,7 @@ type Task =
 })
 export class ClassSheet {
   private readonly api = inject(ApiClient);
-  private readonly abilities = inject(Abilities);
+  protected readonly abilities = inject(Abilities);
   private readonly router = inject(Router);
   private readonly years = inject(SchoolYears);
   private readonly toaster = inject(AeToaster);

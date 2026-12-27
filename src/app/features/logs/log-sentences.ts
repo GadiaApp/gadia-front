@@ -3,15 +3,11 @@ import { Response } from '@core/api-client';
 import { formatDay } from '@shared/dates';
 import { loggedName } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
-import { counted } from '@shared/texts';
+import { counted, ofName as of } from '@shared/texts';
 
 export type SecurityEvent = Response<'logs.security'>['events'][number];
 export type Access = Response<'logs.accesses'>['accesses'][number];
 export type Kind = SecurityEvent['kind'];
-
-/** "d’Enzo", "de Paul" */
-const of = (name: string) =>
-  /^[aeiouhàâäéèêëîïôöûü]/i.test(name) ? `d’${name}` : `de ${name}`;
 
 const inside = (person: Parameters<typeof loggedName>[0]) =>
   loggedName(person).replace(/^Une personne/, 'une personne');
@@ -142,6 +138,9 @@ const PARTS: Record<Action, string> = {
   'structure.view': 'l’année, les matières ou les salles',
   'import.run': 'les imports',
   'structure.manage': 'l’année, les matières ou les salles',
+  'timetable.view': 'l’emploi du temps',
+  'timetable.build': 'les contraintes de l’emploi du temps',
+  'pupil.timetable': 'l’emploi du temps',
 };
 
 const LISTS: Partial<Record<Action, string>> = {
@@ -153,12 +152,16 @@ const LISTS: Partial<Record<Action, string>> = {
 };
 
 function describeTarget(access: Access) {
-  const { action, targetKind, targetPerson, targetGroup, targetCourse } =
-    access;
+  const { action, targetKind, targetPerson } = access;
+  const { targetGroup, targetCourse, targetTimetable } = access;
   const part = PARTS[action];
   if (targetKind === 'alerts') return 'les alertes de l’accueil';
   if (targetKind === 'import') return 'un import de fichiers';
   if (targetKind === 'list') return LISTS[action] ?? 'une liste';
+  if (targetKind === 'timetable')
+    return targetTimetable
+      ? `l’emploi du temps « ${targetTimetable} »`
+      : 'un emploi du temps supprimé';
   if (targetKind === 'course')
     return targetCourse
       ? `l’enseignement ${targetCourse}`

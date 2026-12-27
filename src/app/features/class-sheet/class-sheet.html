@@ -10,6 +10,14 @@
         <p class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
       </div>
       <div class="flex flex-wrap gap-2.5">
+        @if (sheet() && abilities.can("timetable.view")) {
+          <a
+            aeButton
+            icon="calendar-blank"
+            [routerLink]="['/emploi-du-temps/classes', id()]"
+            >Emploi du temps</a
+          >
+        }
         @if (sheet()?.pupils?.length) {
           <button aeButton icon="printer" (click)="page.print()">
             Imprimer la liste

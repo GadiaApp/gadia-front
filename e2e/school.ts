@@ -192,7 +192,8 @@ const LARGEST_PICTURE = 32_767;
 
 /**
  * Checks what a machine can check: accessibility in both themes, nothing wider than the
- * smallest phone, and controls of 44 pixels for a finger.
+ * smallest phone, except in a table that scrolls by itself, and controls of 44 pixels for a
+ * finger.
  */
 export async function checkScreen(page: Page) {
   const size = page.viewportSize()!;
@@ -237,7 +238,14 @@ export async function checkScreen(page: Page) {
     const shown = [...document.querySelectorAll('body *')].filter((one) =>
       one.checkVisibility(),
     );
-    const isWide = (one: Element) => one.getBoundingClientRect().right > 320.5;
+    const scrolls = (one: Element): boolean => {
+      const parent = one.parentElement;
+      if (!parent) return false;
+      const isScrolled = /auto|scroll/.test(getComputedStyle(parent).overflowX);
+      return isScrolled || scrolls(parent);
+    };
+    const isWide = (one: Element) =>
+      one.getBoundingClientRect().right > 320.5 && !scrolls(one);
     const isSmall = (one: Element) => {
       const target = one.closest('label') ?? one;
       const { width, height } = target.getBoundingClientRect();

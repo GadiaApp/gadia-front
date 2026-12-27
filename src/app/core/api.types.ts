@@ -21,6 +21,7 @@ export interface ApiError {
     fields?: Array<{ field: string; rule: string; message: string }>
     needs?: 'code' | 'password'
     personId?: string
+    count?: number
   }
   requestId: string
 }
@@ -96,11 +97,14 @@ export interface Api {
             | 'pupil.guardians'
             | 'pupil.identity'
             | 'pupil.record'
+            | 'pupil.timetable'
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
+            | 'timetable.view'
           >
           canLend: boolean
         }
@@ -334,11 +338,14 @@ export interface Api {
         | 'pupil.guardians'
         | 'pupil.identity'
         | 'pupil.record'
+        | 'pupil.timetable'
         | 'rights.adjust'
         | 'school.update'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'timetable.build'
+        | 'timetable.view'
       >
       given: Array<{
         id: string
@@ -353,11 +360,14 @@ export interface Api {
           | 'pupil.guardians'
           | 'pupil.identity'
           | 'pupil.record'
+          | 'pupil.timetable'
           | 'rights.adjust'
           | 'school.update'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'timetable.build'
+          | 'timetable.view'
         >
         from: string
         until: string
@@ -375,11 +385,14 @@ export interface Api {
           | 'pupil.guardians'
           | 'pupil.identity'
           | 'pupil.record'
+          | 'pupil.timetable'
           | 'rights.adjust'
           | 'school.update'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'timetable.build'
+          | 'timetable.view'
         >
         from: string
         until: string
@@ -405,11 +418,14 @@ export interface Api {
         | 'pupil.guardians'
         | 'pupil.identity'
         | 'pupil.record'
+        | 'pupil.timetable'
         | 'rights.adjust'
         | 'school.update'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'timetable.build'
+        | 'timetable.view'
       >
     }
     response: { id: string }
@@ -1049,6 +1065,359 @@ export interface Api {
     body: {}
     response: { name: string; version: string }
   }
+  'lesson_places.exchanges': {
+    method: 'GET'
+    url: '/api/lessons/:id/exchanges'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      lessonId: string
+      state: 'discouraged' | 'free' | 'impossible'
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+    }>
+  }
+  'lesson_places.fillers': {
+    method: 'GET'
+    url: '/api/timetables/:id/fillers'
+    params: { id: string | number }
+    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
+    body: {}
+    response: Array<{
+      lessonId: string
+      state: 'discouraged' | 'free'
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+    }>
+  }
+  'lesson_places.issues': {
+    method: 'GET'
+    url: '/api/timetables/:id/issues'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      code:
+        | 'day_minutes'
+        | 'day_span'
+        | 'first_start'
+        | 'free_half_days'
+        | 'gap_before'
+        | 'gap_day'
+        | 'gap_half_day'
+        | 'gap_no_follow'
+        | 'gap_two_days'
+        | 'half_day_minutes'
+        | 'last_end'
+        | 'link_different_days'
+        | 'link_follow'
+        | 'link_no_follow'
+        | 'link_ordered'
+        | 'link_same_day'
+        | 'link_together'
+        | 'lunch'
+        | 'no_room_left'
+        | 'pupils_busy'
+        | 'room_busy'
+        | 'subject_day'
+        | 'teacher_busy'
+        | 'teacher_gone'
+        | 'travel'
+        | 'unavailable'
+        | 'worked_half_days'
+      level: 'conflict' | 'required' | 'wished'
+      targetId: string | null
+      lessonIds: Array<string>
+    }>
+  }
+  'lesson_places.link': {
+    method: 'POST'
+    url: '/api/timetables/:id/links'
+    params: { id: string | number }
+    query: {}
+    body: {
+      kind: 'different_days' | 'follow' | 'no_follow' | 'ordered' | 'same_day' | 'together'
+      isRequired: boolean | number | string
+      lessonIds: Array<string>
+    }
+    response: { id: string }
+  }
+  'lesson_places.move': {
+    method: 'POST'
+    url: '/api/timetables/:id/moves'
+    params: { id: string | number }
+    query: {}
+    body: {
+      moves: Array<{
+        roomIds?: Array<string> | null
+        id: string
+        version: number | string
+        place: {
+          week?: 'a' | 'b' | null
+          weekday: number | string
+          startMinute: number | string
+        } | null
+      }>
+    }
+    response: {
+      lessons: Array<{ id: string; version: number }>
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+    }
+  }
+  'lesson_places.places': {
+    method: 'GET'
+    url: '/api/lessons/:id/places'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      state: 'discouraged' | 'free' | 'impossible'
+      issues: Array<{
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+      week: 'a' | 'b' | null
+      weekday: number
+      startMinute: number
+      endMinute: number
+    }>
+  }
+  'lesson_places.rooms': {
+    method: 'GET'
+    url: '/api/lessons/:id/rooms'
+    params: { id: string | number }
+    query: { week?: 'a' | 'b' | null; weekday: number | string; startMinute: number | string }
+    body: {}
+    response: { roomIds: Array<string> }
+  }
+  'lesson_places.unlink': {
+    method: 'DELETE'
+    url: '/api/lesson-links/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'lessons.create': {
+    method: 'POST'
+    url: '/api/timetables/:id/lessons'
+    params: { id: string | number }
+    query: {}
+    body: {
+      lessons: Array<{
+        roomTypeId?: string | null
+        count: number | string
+        weeks: 'a' | 'all' | 'b' | 'either'
+        countedMinutes: number | string
+        slotCount: number | string
+      }>
+      courseIds: Array<string>
+    }
+    response: { added: number }
+  }
+  'lessons.index': {
+    method: 'GET'
+    url: '/api/timetables/:id/lessons'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      timetable: {
+        id: string
+        name: string
+        startsOn: string
+        endsOn: string
+        state: 'archived' | 'draft' | 'published'
+        version: number
+      }
+      lessons: Array<{
+        id: string
+        courseId: string
+        slotCount: number
+        countedMinutes: number
+        weeks: 'a' | 'all' | 'b' | 'either'
+        roomTypeId: string | null
+        weekday: number | null
+        startMinute: number | null
+        endMinute: number | null
+        placedWeek: 'a' | 'b' | null
+        isLocked: boolean
+        version: number
+        teacherIds: Array<string> | null
+        groupIds: Array<string> | null
+        roomIds: Array<string>
+      }>
+      links: Array<{
+        id: string
+        kind: 'different_days' | 'follow' | 'no_follow' | 'ordered' | 'same_day' | 'together'
+        isRequired: boolean
+        lessonIds: Array<string>
+      }>
+      courses: Array<{
+        id: string
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{
+          id: string
+          teacher: { id: string; firstName: string; lastName: string }
+          startsOn: string
+          endsOn: string | null
+        }>
+        weeklyMinutes: number | null
+        remainingMinutes: number | null
+      }>
+    }
+  }
+  'lessons.remove': {
+    method: 'POST'
+    url: '/api/timetables/:id/lessons/remove'
+    params: { id: string | number }
+    query: {}
+    body: { ids: Array<string> }
+    response: null
+  }
+  'lessons.update': {
+    method: 'PATCH'
+    url: '/api/lessons/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      weeks?: 'a' | 'all' | 'b' | 'either' | null
+      groupIds?: Array<string> | null
+      teacherIds?: Array<string> | null
+      countedMinutes?: number | string | null
+      slotCount?: number | string | null
+      roomTypeId?: string | null
+      isLocked?: boolean | number | string | null
+      roomIds?: Array<string> | null
+      version: number | string
+    }
+    response: { isUnplaced: boolean }
+  }
   'levels.create': {
     method: 'POST'
     url: '/api/levels'
@@ -1108,11 +1477,14 @@ export interface Api {
         | 'pupil.guardians'
         | 'pupil.identity'
         | 'pupil.record'
+        | 'pupil.timetable'
         | 'rights.adjust'
         | 'school.update'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
+        | 'timetable.build'
+        | 'timetable.view'
         | null
     }
     body: {}
@@ -1129,11 +1501,14 @@ export interface Api {
           | 'pupil.guardians'
           | 'pupil.identity'
           | 'pupil.record'
+          | 'pupil.timetable'
           | 'rights.adjust'
           | 'school.update'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
+          | 'timetable.build'
+          | 'timetable.view'
         person:
           | { id: string; firstName: null; lastName: null }
           | { id: string; firstName: string; lastName: string }
@@ -1153,6 +1528,7 @@ export interface Api {
           | 'pupil'
           | 'setting'
           | 'structure'
+          | 'timetable'
           | null
         targetPerson:
           | { id: string; firstName: null; lastName: null }
@@ -1160,6 +1536,7 @@ export interface Api {
           | null
         targetGroup: string | null
         targetCourse: string | null
+        targetTimetable: string | null
         isRefused: boolean
         isChange: boolean
         exportedRows: number | null
@@ -1469,11 +1846,14 @@ export interface Api {
             | 'pupil.guardians'
             | 'pupil.identity'
             | 'pupil.record'
+            | 'pupil.timetable'
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
+            | 'timetable.view'
           >
           canLend: boolean
         }
@@ -1589,6 +1969,103 @@ export interface Api {
       postalAddress?: string | null
       isContactConfidential?: boolean | number | string | null
     }
+    response: null
+  }
+  'publications.accept': {
+    method: 'POST'
+    url: '/api/timetables/:id/agreements'
+    params: { id: string | number }
+    query: {}
+    body: {
+      conflicts: Array<{
+        code: 'pupils_busy' | 'room_busy' | 'teacher_busy'
+        lessonIds: Array<string>
+        targetId: string | null
+      }>
+    }
+    response: null
+  }
+  'publications.check': {
+    method: 'GET'
+    url: '/api/timetables/:id/publication'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      digest: string
+      startsOn: string
+      endsOn: string
+      replaced: Array<{ id: string; name: string; endsOn: string | null }>
+      unplacedIds: Array<string>
+      issues: Array<{
+        agreement: { id: string; acceptedBy: string; acceptedAt: string } | null
+        code:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'gap_before'
+          | 'gap_day'
+          | 'gap_half_day'
+          | 'gap_no_follow'
+          | 'gap_two_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'link_different_days'
+          | 'link_follow'
+          | 'link_no_follow'
+          | 'link_ordered'
+          | 'link_same_day'
+          | 'link_together'
+          | 'lunch'
+          | 'no_room_left'
+          | 'pupils_busy'
+          | 'room_busy'
+          | 'subject_day'
+          | 'teacher_busy'
+          | 'teacher_gone'
+          | 'travel'
+          | 'unavailable'
+          | 'worked_half_days'
+        level: 'conflict' | 'required' | 'wished'
+        targetId: string | null
+        lessonIds: Array<string>
+      }>
+      lostChanges: Array<{
+        occurrenceId: string
+        courseId: string
+        heldOn: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        isMoved: boolean
+      }>
+      troubledChanges: Array<{
+        codes: Array<'pupils_busy' | 'room_busy' | 'teacher_busy'>
+        occurrenceId: string
+        courseId: string
+        heldOn: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        isMoved: boolean
+      }>
+    }
+  }
+  'publications.publish': {
+    method: 'POST'
+    url: '/api/timetables/:id/publication'
+    params: { id: string | number }
+    query: {}
+    body: { digest: string }
+    response: null
+  }
+  'publications.withdraw': {
+    method: 'DELETE'
+    url: '/api/conflict-agreements/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
     response: null
   }
   'pupils.show': {
@@ -1767,6 +2244,289 @@ export interface Api {
     }
     response: null
   }
+  'schedules.choices': {
+    method: 'GET'
+    url: '/api/schedules/choices'
+    params: {}
+    query: { day?: string | null }
+    body: {}
+    response: {
+      groups: Array<{ id: string; kind: 'class' | 'group'; name: string; classIds: Array<string> }>
+      teachers: Array<{ id: string; firstName: string; lastName: string }>
+      rooms: Array<{ id: string; name: string }>
+    }
+  }
+  'schedules.group': {
+    method: 'GET'
+    url: '/api/groups/:id/schedule'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      closures: Array<{
+        name: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+        startsOn: string
+        endsOn: string
+      }>
+      lessons: Array<{
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
+  'schedules.mine': {
+    method: 'GET'
+    url: '/api/schedules/mine'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      schedules: Array<{
+        className: string | null
+        id: string
+        firstName: string
+        lastName: string
+        kind: 'pupil' | 'teacher'
+      }>
+    }
+  }
+  'schedules.pupil': {
+    method: 'GET'
+    url: '/api/pupils/:id/schedule'
+    params: { id: string | number }
+    query: { from: string; to: string }
+    body: {}
+    response: {
+      closures: Array<{
+        name: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+        startsOn: string
+        endsOn: string
+      }>
+      lessons: Array<{
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
+  'schedules.room': {
+    method: 'GET'
+    url: '/api/rooms/:id/schedule'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      closures: Array<{
+        name: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+        startsOn: string
+        endsOn: string
+      }>
+      lessons: Array<{
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
+  'schedules.school': {
+    method: 'GET'
+    url: '/api/schedules'
+    params: {}
+    query: { from: string; to: string }
+    body: {}
+    response: {
+      closures: Array<{
+        name: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+        startsOn: string
+        endsOn: string
+      }>
+      lessons: Array<{
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
+  'schedules.teacher': {
+    method: 'GET'
+    url: '/api/teachers/:id/schedule'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      closures: Array<{
+        name: string
+        kind: 'bridge' | 'holidays' | 'public_holiday'
+        startsOn: string
+        endsOn: string
+      }>
+      lessons: Array<{
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      }>
+      next: {
+        id: string
+        date: string
+        startMinute: number
+        endMinute: number
+        isCancelled: boolean
+        hasOtherTeachers: boolean
+        hasOtherRooms: boolean
+        planned: { date: string; startMinute: number; endMinute: number } | null
+        subject: { id: string; name: string; shortName: string; colour: number }
+        groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
+        teachers: Array<{ id: string; firstName: string; lastName: string }>
+        rooms: Array<{ id: string; name: string }>
+      } | null
+      isPublished: boolean
+      weeks: Array<{ monday: string; kind: 'a' | 'b' }>
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
   'school.remove_logo': {
     method: 'DELETE'
     url: '/api/school/logo'
@@ -1798,6 +2558,68 @@ export interface Api {
     query: {}
     body: { name: string }
     response: null
+  }
+  'school_hours.propose_weeks': {
+    method: 'GET'
+    url: '/api/years/:id/week-proposal'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{ monday: string; kind: 'a' | 'b' | null; isOpen: boolean }>
+  }
+  'school_hours.slots': {
+    method: 'GET'
+    url: '/api/years/:id/slots'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      slots: Array<{
+        weekday: number
+        startMinute: number
+        endMinute: number
+        countedMinutes: number
+        hasBreakAfter: boolean
+      }>
+    }
+  }
+  'school_hours.update_slots': {
+    method: 'PUT'
+    url: '/api/years/:id/slots'
+    params: { id: string | number }
+    query: {}
+    body: {
+      acceptsUnplaced?: boolean | number | string | null
+      version: number | string
+      slots: Array<{
+        weekday: number | string
+        startMinute: number | string
+        endMinute: number | string
+        countedMinutes: number | string
+        hasBreakAfter: boolean | number | string
+      }>
+    }
+    response: { unplaced: number }
+  }
+  'school_hours.update_weeks': {
+    method: 'PUT'
+    url: '/api/years/:id/weeks'
+    params: { id: string | number }
+    query: {}
+    body: { weeks: Array<{ kind: 'a' | 'b'; monday: string }>; version: number | string }
+    response: null
+  }
+  'school_hours.weeks': {
+    method: 'GET'
+    url: '/api/years/:id/weeks'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      weeks: Array<{ monday: string; kind: 'a' | 'b' | null; isOpen: boolean }>
+    }
   }
   'school_years.create': {
     method: 'POST'
@@ -1891,11 +2713,14 @@ export interface Api {
             | 'pupil.guardians'
             | 'pupil.identity'
             | 'pupil.record'
+            | 'pupil.timetable'
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
+            | 'timetable.view'
           >
           canLend: boolean
         }
@@ -1927,11 +2752,14 @@ export interface Api {
             | 'pupil.guardians'
             | 'pupil.identity'
             | 'pupil.record'
+            | 'pupil.timetable'
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
+            | 'timetable.view'
           >
           canLend: boolean
         }
@@ -1963,11 +2791,14 @@ export interface Api {
             | 'pupil.guardians'
             | 'pupil.identity'
             | 'pupil.record'
+            | 'pupil.timetable'
             | 'rights.adjust'
             | 'school.update'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
+            | 'timetable.build'
+            | 'timetable.view'
           >
           canLend: boolean
         }
@@ -2214,6 +3045,192 @@ export interface Api {
       version: number | string
       terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
       levelIds: Array<string>
+    }
+    response: null
+  }
+  'timetable_rules.show': {
+    method: 'GET'
+    url: '/api/years/:id/rules'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      unavailabilities: Array<{
+        teacherId: string | null
+        groupId: string | null
+        roomId: string | null
+        weekday: number
+        startMinute: number
+        endMinute: number
+        weeks: 'a' | 'all' | 'b'
+        isRequired: boolean
+      }>
+      limits: Array<{
+        audience: 'class' | 'teacher'
+        teacherId: string | null
+        groupId: string | null
+        kind:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'worked_half_days'
+        value: number | null
+        isRequired: boolean
+      }>
+      subjectLimits: Array<{
+        subjectId: string
+        groupId: string | null
+        dayLessons: number | null
+        dayMinutes: number | null
+        isRequired: boolean
+      }>
+      gaps: Array<{
+        subjectId: string
+        otherSubjectId: string
+        kind: 'before' | 'day' | 'half_day' | 'no_follow' | 'two_days'
+        isRequired: boolean
+      }>
+      lunch: {
+        startMinute: number
+        endMinute: number
+        freeMinutes: number
+        isRequired: boolean
+      } | null
+      travels: Array<{ siteId: string; otherSiteId: string; minutes: number }>
+    }
+  }
+  'timetable_rules.update_hours': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/hours'
+    params: { id: string | number }
+    query: {}
+    body: {
+      kind: 'group' | 'room' | 'teacher'
+      hours: Array<{
+        weekday: number | string
+        weeks: 'a' | 'all' | 'b'
+        isRequired: boolean | number | string
+        startMinute: number | string
+        endMinute: number | string
+      }>
+      version: number | string
+      targetIds: Array<string>
+    }
+    response: { version: number }
+  }
+  'timetable_rules.update_limits': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/limits'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      audience: 'class' | 'teacher'
+      targetIds: Array<string>
+      limits: Array<{
+        value: number | string | null
+        kind:
+          | 'day_minutes'
+          | 'day_span'
+          | 'first_start'
+          | 'free_half_days'
+          | 'half_day_minutes'
+          | 'last_end'
+          | 'worked_half_days'
+        isRequired: boolean | number | string
+      }>
+    }
+    response: { version: number }
+  }
+  'timetable_rules.update_places': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/places'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      lunch: {
+        isRequired: boolean | number | string
+        startMinute: number | string
+        endMinute: number | string
+        freeMinutes: number | string
+      } | null
+      travels: Array<{ minutes: number | string; siteId: string; otherSiteId: string }>
+    }
+    response: { version: number }
+  }
+  'timetable_rules.update_subjects': {
+    method: 'PUT'
+    url: '/api/years/:id/rules/subjects'
+    params: { id: string | number }
+    query: {}
+    body: {
+      version: number | string
+      limits: Array<{
+        groupId: string | null
+        subjectId: string
+        isRequired: boolean | number | string
+        dayLessons: number | string | null
+        dayMinutes: number | string | null
+      }>
+      gaps: Array<{
+        kind: 'before' | 'day' | 'half_day' | 'no_follow' | 'two_days'
+        subjectId: string
+        isRequired: boolean | number | string
+        otherSubjectId: string
+      }>
+    }
+    response: { version: number }
+  }
+  'timetables.create': {
+    method: 'POST'
+    url: '/api/years/:id/timetables'
+    params: { id: string | number }
+    query: {}
+    body: { startsOn?: string | null; endsOn?: string | null; fromId?: string | null; name: string }
+    response: { id: string }
+  }
+  'timetables.index': {
+    method: 'GET'
+    url: '/api/years/:id/timetables'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: Array<{
+      publishedAt: string | null
+      publishedBy: { id: string; firstName: string; lastName: string }
+      lessonCount: number
+      unplacedCount: number
+      id: string
+      name: string
+      startsOn: string
+      endsOn: string
+      state: 'archived' | 'draft' | 'published'
+      version: number
+    }>
+  }
+  'timetables.remove': {
+    method: 'DELETE'
+    url: '/api/timetables/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'timetables.update': {
+    method: 'PATCH'
+    url: '/api/timetables/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      name?: string | null
+      startsOn?: string | null
+      endsOn?: string | null
+      version: number | string
     }
     response: null
   }
