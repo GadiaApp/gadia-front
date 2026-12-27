@@ -97,6 +97,36 @@ test('calculates a draft, compares, and makes another draft of it', async ({
   await expect(page.getByText(`${name}, calculé`).first()).toBeVisible();
 });
 
+test('repairs a draft from the list of its conflicts', async ({
+  page,
+  request,
+}, { project }) => {
+  test.setTimeout(60_000);
+  const name = `Réparation ${project.name}`;
+  await nextCalculation(request, 'complete');
+  await enter(page, request, '/emploi-du-temps/construire');
+  await page.getByRole('button', { name: 'Versions' }).click();
+  await page.getByLabel('Nom').fill(name);
+  await page.getByRole('button', { name: 'Créer ce brouillon' }).click();
+  await expect(page.getByText(`${name}, enregistré`)).toBeVisible();
+  await page
+    .getByRole('button', { name: /conflit/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Proposer une réparation' }).click();
+  const drawer = page.getByRole('dialog');
+  const choose = drawer.getByRole('button', {
+    name: 'Choisir cette proposition (1)',
+  });
+  await expect(choose).toBeVisible();
+  await checkScreen(page);
+  await choose.click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText('Proposition appliquée.')).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
+  await expect(page.getByText('Annulé.')).toBeVisible();
+});
+
 test('proposes other hours for the lessons of a day', async ({
   page,
   request,

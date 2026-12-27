@@ -76,7 +76,7 @@ export type RepairMove = Repair['proposals'][number]['moves'][number];
                     variant="primary"
                     class="self-start"
                     [loading]="sending()"
-                    [attr.aria-label]="'Choisir la ' + proposal.label"
+                    [attr.aria-label]="'Choisir cette ' + proposal.label"
                     (click)="chosen.emit(proposal.moves)"
                   >
                     Choisir cette proposition
@@ -141,7 +141,7 @@ export class RepairDrawer implements OnInit {
   protected readonly proposals = computed(() =>
     (this.found()?.proposals ?? []).map(({ moves, issues }, index) => ({
       moves,
-      label: `proposition ${index + 1}`,
+      label: `proposition (${index + 1})`,
       title: `Proposition ${index + 1} : ${counted(moves.length, 'séance change', 'séances changent')}`,
       issues: this.describeIssues(issues),
       lines: moves.map((move) => this.describeMove(move)),
