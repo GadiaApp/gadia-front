@@ -54,6 +54,15 @@ function describeTeaching(detail: string | null) {
   return ` : ${names}, ${period}`;
 }
 
+/** ": Anglais | 2de B, le 9 mars 2027", from "Anglais | 2de B | 2027-03-09" */
+function describeSubstitute(detail: string | null) {
+  if (!detail) return '';
+  const [, names, day] = new RegExp(`^(.*) \\| (${DAY})$`).exec(detail) ?? [];
+  return names && isRealDay(day)
+    ? ` : ${names}, le ${formatDay(day)}`
+    : ` : ${detail}`;
+}
+
 /**
  * What happened, about a person whose name is given. A kind added to the API does not compile
  * until it has a sentence here.
@@ -96,6 +105,8 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
     detail === 'logo'
       ? 'Logo de l’établissement changé'
       : 'Nom de l’établissement changé',
+  substitute_named: (name, detail) =>
+    `Remplacement confié à ${name}${describeSubstitute(detail)}`,
   teaching_given: (name, detail) =>
     `Enseignement donné à ${name}${describeTeaching(detail)}`,
   teaching_changed: (name, detail) =>
@@ -141,6 +152,8 @@ const PARTS: Record<Action, string> = {
   'timetable.view': 'l’emploi du temps',
   'timetable.build': 'les contraintes de l’emploi du temps',
   'pupil.timetable': 'l’emploi du temps',
+  'timetable.change': 'les cours du jour',
+  'absence.reason': 'le motif d’une absence',
 };
 
 const LISTS: Partial<Record<Action, string>> = {
@@ -156,6 +169,9 @@ function describeTarget(access: Access) {
   const { targetGroup, targetCourse, targetTimetable } = access;
   const part = PARTS[action];
   if (targetKind === 'alerts') return 'les alertes de l’accueil';
+  if (action === 'absence.reason') return part;
+  if (targetKind === 'absence') return 'une absence ou une sortie';
+  if (targetKind === 'lesson') return 'un cours du jour';
   if (targetKind === 'import') return 'un import de fichiers';
   if (targetKind === 'list') return LISTS[action] ?? 'une liste';
   if (targetKind === 'timetable')

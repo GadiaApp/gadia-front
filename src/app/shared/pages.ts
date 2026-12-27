@@ -49,6 +49,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.hasChildren() && !abilities.hasLessons(),
   },
   {
+    address: '/emploi-du-temps/aujourd-hui',
+    group: 'Emploi du temps',
+    icon: 'sun-horizon',
+    label: 'Aujourd’hui',
+    detail: 'Notez une absence, puis remplacez, annulez ou déplacez les cours.',
+    button: 'Voir la journée',
+    isOpen: (abilities) => abilities.can('timetable.change'),
+  },
+  {
     address: '/emploi-du-temps/ensemble',
     group: 'Emploi du temps',
     icon: 'rows',

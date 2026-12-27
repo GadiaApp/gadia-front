@@ -25,7 +25,7 @@ import {
   AeToaster,
   TableColumn,
 } from '@gadia/aether-ui';
-import { AeCheckStep } from '@gadia/aether-ui/timetable';
+import { AeCheckStep, AeNotifyBlock } from '@gadia/aether-ui/timetable';
 import { forkJoin, Observable } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
@@ -35,7 +35,12 @@ import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, listed } from '@shared/texts';
 
-import { fullDay, writeMinute } from '../timetable/schedule';
+import {
+  fullDay,
+  momentOf,
+  writeMinute,
+  writeMoment,
+} from '../timetable/schedule';
 import { DraftList } from './draft-list';
 import { DraftBook, writePlace } from './draft-texts';
 
@@ -83,6 +88,7 @@ const isAcceptable = (code: string): code is AcceptedCode =>
     AeEmptyState,
     AeField,
     AeInput,
+    AeNotifyBlock,
     AeSkeletonRows,
     PageLayout,
     RouterLink,
@@ -137,6 +143,13 @@ export class Publish {
     computation: () => false,
   });
   protected readonly isWhole = signal(false);
+
+  /** In the evening and at the weekend, families only see it the next working morning */
+  protected readonly isUrgent = signal(false);
+  protected readonly seenAt = computed(() => {
+    const shownAt = this.report()?.shownAt;
+    return shownAt ? writeMoment(shownAt, momentOf(new Date())) : undefined;
+  });
 
   protected readonly conflicts = computed(() =>
     (this.report()?.issues ?? []).filter(({ level }) => level === 'conflict'),
@@ -272,7 +285,7 @@ export class Publish {
     this.send(
       this.api.call('publications.publish', {
         params: { id: draft.id },
-        body: { digest: report.digest },
+        body: { digest: report.digest, isUrgent: this.isUrgent() },
       }),
       () => this.done.set({ name: draft.name, startsOn: report.startsOn }),
     );

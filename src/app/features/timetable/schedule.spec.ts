@@ -46,7 +46,9 @@ const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({
   subject: { id: 's1', name: 'Français', shortName: 'FR', colour: 2 },
   groups: [{ id: 'g1', kind: 'class', name: '2de B' }],
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
+  replacedTeachers: [],
   rooms: [{ id: 'r1', name: 'B204' }],
+  isAway: false,
   ...more,
 });
 
@@ -105,6 +107,8 @@ describe('A lesson', () => {
     expect(textOf(lesson('a', { hasOtherRooms: true }))).toBe(
       'Salle changée : B204',
     );
+    const away = lesson('a', { isAway: true });
+    expect(textOf(away)).toBe('Votre classe est en sortie');
     const replaced = lesson('a', { hasOtherTeachers: true });
     expect(textOf(replaced)).toBe('Remplacé par Hélène Faure');
     expect(textOf(replaced, 'teacher')).toBe('Remplacement');
@@ -246,6 +250,30 @@ describe('A day, on a phone', () => {
     const week = schedule({ lessons: own, next });
     expect(lessonAfter(week, '2027-03-09')?.id).toBe('b');
     expect(lessonAfter(week, '2027-03-13')?.id).toBe('later');
+  });
+
+  it('tells a teacher who gives the lesson instead', () => {
+    const given = lesson('a', {
+      hasOtherTeachers: true,
+      replacedTeachers: [{ id: 'me', firstName: 'Paul', lastName: 'Roy' }],
+    });
+    const at = { day: '2027-03-09', minute: 0 };
+    const textFor = (id: string) =>
+      listChanges([given], 'teacher', at, id)[0].text;
+    expect(textFor('me')).toBe('Cours donné par Hélène Faure');
+    expect(textFor('t1')).toBe('Remplacement');
+  });
+
+  it('leaves out the lessons of a class that is out', () => {
+    const own = [
+      lesson('a', { isAway: true }),
+      lesson('b', { startMinute: 605, endMinute: 660 }),
+    ];
+    const at = { day: '2027-03-09', minute: 400 };
+    expect(momentsOf(own, at).get('b')).toBe('next');
+    expect(plainText(describeHours(own, '2027-03-09'))).toBe(
+      'de 10 h 05 à 11 h',
+    );
   });
 
   it('only lists the changes to come', () => {

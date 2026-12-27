@@ -400,7 +400,10 @@ describe('Building a timetable', () => {
       const sent = app.http.expectOne(
         ({ url, method }) => url === CHECK && method === 'POST',
       );
-      expect(sent.request.body).toEqual({ digest: 'abc' });
+      expect(sent.request.body).toEqual({
+        digest: 'abc',
+        isUrgent: false,
+      });
       sent.flush({ success: true, data: null });
       await app.settle();
       expect(text()).toContain('Version 2 est publiée');

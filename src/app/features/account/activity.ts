@@ -60,6 +60,7 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
   right_returned: 'Droit rendu',
   setting_changed: 'Réglage modifié',
   school_changed: 'Nom ou logo de l’établissement modifié',
+  substitute_named: 'Remplacement confié',
   teaching_given: 'Enseignement donné',
   teaching_changed: 'Enseignement modifié',
   teaching_ended: 'Enseignement terminé',
