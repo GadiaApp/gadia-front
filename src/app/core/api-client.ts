@@ -293,6 +293,12 @@ export class ApiFailure extends Error {
   }
 }
 
+/** The API is stopped, or broken: what this device has kept can serve instead */
+export const isDown = ({ kind, code }: ApiFailure) =>
+  kind === 'unreachable' ||
+  code === 'E_UNAVAILABLE' ||
+  code === 'INTERNAL_SERVER_ERROR';
+
 /**
  * A proxy or another site can answer in place of the API: only its own shape is trusted.
  */

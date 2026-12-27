@@ -13,7 +13,7 @@ import {
   KeptRollCalls,
   readHere,
 } from './kept-roll-calls';
-import { PRESENT, RollCall } from './roll-call-content';
+import { describeOutcome, PRESENT, RollCall } from './roll-call-content';
 import { Received, RollCallSync } from './roll-call-sync';
 import { Session } from './session';
 import { SharedComputer } from './shared-computer';
@@ -90,6 +90,12 @@ describe('Roll calls on the device', () => {
       readAt: Date.now(),
     });
 
+  const until = async (isDone: () => boolean) => {
+    for (let count = 0; count < 100 && !isDone(); count++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(isDone()).toBeTrue();
+  };
+
   /** The answers come after some work of the browser */
   const requestTo = async (url: string) => {
     for (let count = 0; count < 100; count++) {
@@ -125,13 +131,42 @@ describe('Roll calls on the device', () => {
       expect(left.map(({ id }) => id)).toEqual(['new']);
     });
 
-    it('keeps a list that was not received, for seven days', async () => {
+    it('keeps a list that was not received, without any name', async () => {
       const waiting = [sendingOf('one')];
-      await put(lessonOf('waits', { day: dayAt(-7), waiting }));
-      await put(lessonOf('lost', { day: dayAt(-8), waiting }));
+      await put(lessonOf('waits', { day: dayAt(-1), waiting }));
       await kept.clean(ACCOUNT.login, TODAY);
-      const left = await kept.lessonsOf(ACCOUNT.login);
+      const [left] = await kept.lessonsOf(ACCOUNT.login);
+      expect([left.waiting.length, left.content]).toEqual([1, null]);
+    });
+
+    it('only forgets the old list of somebody else', async () => {
+      const waiting = [sendingOf('one')];
+      await put(lessonOf('mine', { day: dayAt(-30), waiting }));
+      await put(
+        lessonOf('waits', { login: 'bo.petit', day: dayAt(-7), waiting }),
+      );
+      await put(
+        lessonOf('lost', { login: 'bo.petit', day: dayAt(-8), waiting }),
+      );
+      await kept.clean(ACCOUNT.login, TODAY);
+      expect((await kept.lessonsOf(ACCOUNT.login)).length).toBe(1);
+      const left = await kept.lessonsOf('bo.petit');
       expect(left.map(({ id }) => id)).toEqual(['waits']);
+    });
+
+    it('opens again after the browser has closed the store', async () => {
+      await put(lessonOf('one'));
+      const base = await kept['open']();
+      base!.close();
+      expect(await kept.lesson(ACCOUNT.login, 'one')).not.toBeNull();
+      expect(await put(lessonOf('two'))).toBeTrue();
+    });
+
+    it('says when nothing can be written any more', async () => {
+      await put(lessonOf('one'));
+      spyOn(IDBObjectStore.prototype, 'put').and.throwError('Full');
+      expect(await put(lessonOf('two'))).toBeFalse();
+      expect(await kept.canKeep()).toBeFalse();
     });
 
     it('leaves no name to somebody else', async () => {
@@ -163,10 +198,16 @@ describe('Roll calls on the device', () => {
       await accept('/api/auth/session', ACCOUNT);
       TestBed.inject(Session).signOut().subscribe();
       await accept('/api/auth/logout', null);
-      expect(await kept.dayOf(TODAY)).toBeNull();
+      const left: number[] = [];
+      page.open.and.callFake(() => {
+        void kept
+          .lessonsOf(ACCOUNT.login)
+          .then(({ length }) => left.push(length));
+      });
+      await until(() => left.length > 0);
       expect(page.open).toHaveBeenCalledWith('/connexion');
-      await kept.clean(null, TODAY);
-      expect(await kept.lessonsOf(ACCOUNT.login)).toEqual([]);
+      expect(left).toEqual([0]);
+      expect(await kept.dayOf(TODAY)).toBeNull();
     });
   });
 
@@ -208,7 +249,103 @@ describe('Roll calls on the device', () => {
     });
   });
 
+  describe('a note of somebody else', () => {
+    const entry = (state: 'present' | 'absent', seen: number) => ({
+      ...PRESENT,
+      pupilId: 'lea',
+      state,
+      seen,
+    });
+    const listOf = (id: string, state: 'present' | 'absent', seen: number) => ({
+      body: {
+        id,
+        deviceTime: new Date().toISOString(),
+        pupils: [entry(state, seen)],
+      },
+      isTried: false,
+    });
+    const content = {
+      lesson: { id: 'lesson', date: TODAY, groups: [], subject: {} },
+      rollCall: null,
+      pupils: [
+        { id: 'lea', firstName: 'Léa', lastName: 'Martin', attendance: null },
+      ],
+    } as unknown as RollCall;
+
+    it('is never replaced by the correction that follows', async () => {
+      const first = { ...listOf('first', 'absent', 0), isTried: true };
+      const waiting = [first, listOf('second', 'present', 1)];
+      await put(lessonOf('lesson', { content, waiting }));
+      const { sync } = await signIn();
+      await accept(urlOf('lesson'), { kept: ['lea'], ignored: [] });
+      const request = await requestTo(urlOf('lesson'));
+      expect(request.request.body.pupils[0].seen).toBe(0);
+      const between = await kept.lesson(ACCOUNT.login, 'lesson');
+      expect(between!.content!.pupils[0].attendance).toBeNull();
+      request.flush({ success: true, data: { kept: ['lea'], ignored: [] } });
+      await sync.flush();
+    });
+
+    it('is told even when the names are gone', () => {
+      const text = describeOutcome({ kept: ['lea', 'nina'], ignored: [] }, []);
+      expect(text).toContain('2 élèves');
+    });
+
+    it('gives a refused list back to its author', async () => {
+      const waiting = [
+        { ...listOf('first', 'present', 0), isTried: true },
+        listOf('second', 'absent', 1),
+      ];
+      await put(lessonOf('lesson', { content, waiting }));
+      const { sync } = await signIn();
+      await refuse(urlOf('lesson'), 422, 'E_ATTENDANCE_INVALID');
+      await sync.flush();
+      await sync.keep(content);
+      const lesson = await kept.lesson(ACCOUNT.login, 'lesson');
+      expect(lesson!.refusal).toBe('E_ATTENDANCE_INVALID');
+      expect<unknown>(lesson!.draft).toEqual([
+        { pupilId: 'lea', noted: { ...PRESENT, state: 'absent' }, seen: 0 },
+      ]);
+    });
+  });
+
   describe('sending', () => {
+    it('tells who made the list', async () => {
+      await put(lessonOf('lesson', { waiting: [sendingOf('first')] }));
+      const { sync } = await signIn();
+      const request = await requestTo(urlOf('lesson'));
+      expect(request.request.body.login).toBe(ACCOUNT.login);
+      request.flush(
+        { success: false, error: { status: 409, code: 'E_OTHER_PERSON' } },
+        { status: 409, statusText: 'Refused' },
+      );
+      await accept('/api/auth/session', { ...ACCOUNT, login: 'bo.petit' });
+      await until(() => page.reload.calls.any());
+      await sync.flush();
+      const [left] = await kept.lessonsOf(ACCOUNT.login);
+      expect(left.waiting.length).toBe(1);
+    });
+
+    it('goes on with the other lists when one is stuck', async () => {
+      await put(lessonOf('a', { waiting: [sendingOf('first')] }));
+      await put(lessonOf('b', { waiting: [sendingOf('second')] }));
+      const { sync, received } = await signIn();
+      await refuse(urlOf('a'), 409, 'E_LESSON_NOT_BEGUN');
+      await accept(urlOf('b'), { kept: [], ignored: [] });
+      await until(() => received.length > 0 && sync.waiting() === 1);
+      expect(received[0].lesson.id).toBe('b');
+    });
+
+    it('removes the lists of yesterday from an application left open', async () => {
+      await signIn();
+      await until(() => TestBed.inject(RollCallSync)['cleanedOn'] === TODAY);
+      await put(lessonOf('old', { day: dayAt(-1) }));
+      TestBed.inject(RollCallSync)['cleanedOn'] = dayAt(-1);
+      document.dispatchEvent(new Event('visibilitychange'));
+      await until(() => TestBed.inject(RollCallSync)['cleanedOn'] === TODAY);
+      expect(await kept.lessonsOf(ACCOUNT.login)).toEqual([]);
+    });
+
     it('sends what waits, in order, once somebody is signed in', async () => {
       const waiting = [sendingOf('first'), sendingOf('second')];
       await put(lessonOf('lesson', { waiting }));
@@ -306,11 +443,13 @@ describe('Roll calls on the device', () => {
 
     it('opens nothing the next day', async () => {
       await keepDay(dayAt(-1));
+      await put(lessonOf('old', { day: dayAt(-1) }));
       TestBed.inject(Session).load();
       await cut();
       const session = await stateOf('unavailable');
       expect(session.state()).toBe('unavailable');
       expect(session.account()).toBeNull();
+      expect(await kept.lessonsOf(ACCOUNT.login)).toEqual([]);
     });
 
     it('gives the rights back once the server answers', async () => {

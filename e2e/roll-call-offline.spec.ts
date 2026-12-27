@@ -176,7 +176,9 @@ test('keeps nothing on a shared computer, and says so', async ({
     (route) => route.abort(),
   );
   await finish(page);
-  await expect(page.getByText(/Cet ordinateur est partagé/)).toBeVisible();
+  await expect(
+    page.getByText(/cet appareil ne garde aucun appel/),
+  ).toBeVisible();
   await expect(rowOf(page, 0)).toBeVisible();
   expect(await readKept(page)).toBe('[]');
 });

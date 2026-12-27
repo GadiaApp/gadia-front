@@ -68,7 +68,7 @@ export class PersonMenu {
 
   /** A roll call that has not left yet stays on the device, for this person only */
   private async leave() {
-    if (this.sync.waiting() > 0) await this.sync.flush();
+    if (this.sync.waiting() > 0) await this.sync.flush().catch(() => undefined);
     if (this.sync.waiting() > 0 && !this.page.ask(NOT_SENT)) {
       this.isLeaving = false;
       return;

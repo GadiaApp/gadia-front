@@ -37,8 +37,9 @@ import {
   Pupil,
   RollCall,
   Sending,
+  versionOf,
 } from '@core/roll-call-content';
-import { ApiClient, ApiFailure } from '@core/api-client';
+import { ApiClient, ApiFailure, isDown } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { KeptLesson, KeptRollCalls, readHere } from '@core/kept-roll-calls';
 import { RollCallSync } from '@core/roll-call-sync';
@@ -80,7 +81,7 @@ const PATIENCE_MS = 3_000;
 const WAITS_HERE =
   'Votre appel est enregistré sur cet appareil. Il partira au retour du réseau.';
 const NEEDS_NETWORK =
-  'Le serveur ne répond pas. Cet ordinateur est partagé : il ne garde aucun appel. Laissez cette page ouverte et réessayez, ou prévenez la vie scolaire.';
+  'Le serveur ne répond pas, et cet appareil ne garde aucun appel. Laissez cette page ouverte et réessayez, ou prévenez la vie scolaire.';
 
 const STATE_NAMES: Record<Noted['state'], string> = {
   present: 'présent',
@@ -186,6 +187,9 @@ export class RollCallPage {
   /** The server did not answer: the list is the one kept today on this device */
   protected readonly isFromDevice = signal(false);
 
+  /** Day of the device when the list was read: it is never for the next one */
+  private readOn = '';
+
   /** Null until the browser has answered. A shared computer keeps nothing. */
   private readonly canKeep = signal<boolean | null>(null);
 
@@ -201,12 +205,7 @@ export class RollCallPage {
   constructor() {
     effect(() => {
       this.id();
-      untracked(() => {
-        this.shown.set(null);
-        this.draft.set(NOTHING);
-        this.isCorrecting.set(false);
-        this.load();
-      });
+      untracked(() => this.readAgain());
     });
     effect(() => {
       const isLost = this.draft().size > 0 && this.canKeep() === false;
@@ -215,13 +214,15 @@ export class RollCallPage {
     effect(() => {
       const [draft, isCorrecting] = [this.draft(), this.isCorrecting()];
       const content = untracked(this.shown);
-      if (content) void this.keepDraft(content.lesson.id, draft, isCorrecting);
+      if (content) void this.keepDraft(content, draft, isCorrecting);
     });
     this.sync.received.pipe(takeUntilDestroyed()).subscribe(({ lesson }) => {
       if (lesson.id === this.id() && !this.isBusy()) this.load();
     });
     const comeBack = () => {
-      if (document.visibilityState === 'visible' && !this.isBusy()) this.load();
+      if (document.visibilityState !== 'visible') return;
+      if (this.isOfAnotherDay()) this.readAgain();
+      else if (!this.isBusy()) this.load();
     };
     document.addEventListener('visibilitychange', comeBack);
     inject(DestroyRef).onDestroy(() => {
@@ -229,6 +230,11 @@ export class RollCallPage {
       this.silence();
       this.work.exists.set(false);
     });
+  }
+
+  /** A page left open would note the pupils of today in the lesson of yesterday */
+  private isOfAnotherDay() {
+    return !!this.shown() && this.readOn !== momentOf(new Date()).day;
   }
 
   /** Nothing moves under the finger of somebody who is working */
@@ -245,18 +251,20 @@ export class RollCallPage {
   protected load() {
     const turn = ++this.reading;
     this.problem.set('');
-    void this.read(this.id(), () => turn === this.reading);
+    const isCurrent = () =>
+      turn === this.reading && !(this.shown() && this.isBusy());
+    void this.read(this.id(), isCurrent);
   }
 
   /** What waits here is newer than the answer of the server */
   private async read(id: string, isCurrent: () => boolean) {
-    const canKeep = await this.kept.canKeep();
+    const { day } = momentOf(new Date());
     const lesson = await this.kept.lesson(this.login(), id);
     if (!isCurrent()) return;
-    this.canKeep.set(canKeep);
     if (lesson?.waiting.length) {
       const content = readHere(lesson);
-      if (content) this.show(content, lesson);
+      this.canKeep.set(true);
+      if (content && lesson.day === day) this.show(content, lesson);
       else this.problem.set(WAITS_HERE);
       void this.sync.flush();
       return;
@@ -269,20 +277,25 @@ export class RollCallPage {
       const content = await firstValueFrom(
         this.api.call('roll_calls.show', { params: { id } }),
       );
-      await this.sync.keep(content);
+      this.canKeep.set(await this.sync.keep(content));
       if (isCurrent()) this.show(content, lesson);
     } catch (error) {
       const failure = error as ApiFailure;
       if (!isCurrent()) return;
-      if (failure.kind === 'unreachable' && lesson?.content)
+      if (isDown(failure) && lesson?.content && lesson.day === day) {
+        this.canKeep.set(true);
         this.show(lesson.content, lesson, true);
-      else this.problem.set(describeFailure(failure));
+        return;
+      }
+      if (!isDown(failure)) this.shown.set(null);
+      this.problem.set(describeFailure(failure));
     }
   }
 
   /**
    * Takes back what was being noted here before the application was closed. A colleague may have
-   * finished the roll call meanwhile: only a correction goes on then.
+   * finished the roll call meanwhile: only a correction goes on then. What the page already shows
+   * needs nothing back.
    */
   private show(
     content: RollCall,
@@ -291,24 +304,50 @@ export class RollCallPage {
   ) {
     const isWaiting = !!lesson?.waiting.length;
     const isFinished = content.rollCall?.isFinished ?? false;
-    const isCorrecting = isFinished && !!lesson?.isCorrecting;
-    const ids = new Set(content.pupils.map(({ id }) => id));
-    const goesOn = !!lesson && isFinished === lesson.isCorrecting;
-    this.draft.set(
-      goesOn ? new Map(lesson.draft.filter(([id]) => ids.has(id))) : NOTHING,
-    );
+    const now = momentOf(new Date());
+    if (!this.shown() && lesson && isFinished === lesson.isCorrecting) {
+      this.isCorrecting.set(isFinished);
+      this.draft.set(this.takeBack(content, lesson));
+    }
+    this.readOn = now.day;
     this.isWaiting.set(isWaiting);
     this.isFromDevice.set(isFromDevice);
-    this.isCorrecting.set(isCorrecting);
-    const now = momentOf(new Date());
     this.shown.set(isWaiting || isFromDevice ? openAt(content, now) : content);
   }
 
-  private async keepDraft(id: string, draft: Draft, isCorrecting: boolean) {
+  /** Only what still stands on the note that the person had seen */
+  private takeBack(content: RollCall, { draft }: KeptLesson): Draft {
+    const notes = new Map(draft.map((note) => [note.pupilId, note]));
+    const mine = content.pupils.filter(({ id }) => notes.has(id));
+    const isStanding = (pupil: Pupil) =>
+      notes.get(pupil.id)!.seen === versionOf(pupil);
+    const changed = mine.filter((pupil) => !isStanding(pupil));
+    if (changed.length)
+      this.toaster.show(
+        `Quelqu’un d’autre a noté ${listed(changed.map(nameOf))} depuis. Sa note est gardée : corrigez-la si besoin.`,
+        { tone: 'warning' },
+      );
+    return new Map(
+      mine.filter(isStanding).map(({ id }) => [id, notes.get(id)!.noted]),
+    );
+  }
+
+  private async keepDraft(
+    { lesson: { id }, pupils }: RollCall,
+    chosen: Draft,
+    isCorrecting: boolean,
+  ) {
+    const draft = pupils
+      .filter((pupil) => chosen.has(pupil.id))
+      .map((pupil) => ({
+        pupilId: pupil.id,
+        noted: chosen.get(pupil.id)!,
+        seen: versionOf(pupil),
+      }));
     await this.kept.change(
       this.login(),
       id,
-      (lesson) => lesson && { ...lesson, draft: [...draft], isCorrecting },
+      (lesson) => lesson && { ...lesson, draft, isCorrecting },
     );
   }
 
@@ -382,6 +421,7 @@ export class RollCallPage {
   }
 
   protected askToFinish() {
+    if (this.isOfAnotherDay()) return this.readAgain();
     const content = this.shown()!;
     const wrong = checkDelays(content, this.draft());
     this.change.problem.set(wrong);
@@ -392,6 +432,7 @@ export class RollCallPage {
   }
 
   protected finish() {
+    if (this.isOfAnotherDay()) return this.readAgain();
     const pupils = this.entries();
     this.toCheck.set(null);
     this.silence();
@@ -404,19 +445,9 @@ export class RollCallPage {
       pupils,
     };
     const content = this.shown()!;
-    if (this.canKeep()) {
-      this.change.send(from(this.sendFromHere(content, body)), () =>
-        this.readAgain(),
-      );
-      return;
-    }
     this.change.send(
-      this.api.call('roll_calls.finish', { params: { id: this.id() }, body }),
-      (outcome) => {
-        const text = describeOutcome(outcome, content.pupils);
-        if (text) this.toaster.show(text, { tone: 'warning' });
-        this.readAgain();
-      },
+      from(this.deliver(content, body)),
+      () => this.readAgain(),
       (failure) =>
         failure.kind === 'unreachable'
           ? NEEDS_NETWORK
@@ -424,11 +455,24 @@ export class RollCallPage {
     );
   }
 
-  /** Written here first. With a network, the answer comes before the person sees that it waits. */
-  private async sendFromHere(content: RollCall, body: Sending) {
-    await this.sync.add(content, body);
-    const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
-    await Promise.race([this.sync.flush(), patience]);
+  /**
+   * Written here first. With a network, the answer comes before the person sees that it waits. A
+   * device that keeps nothing sends it at once.
+   */
+  private async deliver(content: RollCall, body: Sending) {
+    if (await this.sync.add(content, body)) {
+      const patience = new Promise((resolve) =>
+        setTimeout(resolve, PATIENCE_MS),
+      );
+      await Promise.race([this.sync.flush(), patience]);
+      return;
+    }
+    this.canKeep.set(false);
+    const outcome = await firstValueFrom(
+      this.api.call('roll_calls.finish', { params: { id: this.id() }, body }),
+    );
+    const text = describeOutcome(outcome, content.pupils);
+    if (text) this.toaster.show(text, { tone: 'warning' });
   }
 
   protected sendNow() {
@@ -436,6 +480,8 @@ export class RollCallPage {
   }
 
   private readAgain() {
+    this.opened.set(null);
+    this.toCheck.set(null);
     this.shown.set(null);
     this.draft.set(NOTHING);
     this.isCorrecting.set(false);
@@ -443,6 +489,7 @@ export class RollCallPage {
   }
 
   private note(pupil: Pupil, noted: Noted) {
+    if (this.isOfAnotherDay()) return this.readAgain();
     const before = this.draft();
     this.draft.set(noteDown(before, pupil, noted));
     if (!this.toCheck()) this.tell(pupil, noted, before);

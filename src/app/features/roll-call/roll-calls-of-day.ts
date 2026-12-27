@@ -21,7 +21,7 @@ import {
 } from '@gadia/aether-ui';
 import { firstValueFrom } from 'rxjs';
 
-import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { ApiClient, ApiFailure, isDown, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { KeptLesson, KeptRollCalls } from '@core/kept-roll-calls';
 import { RollCallSync } from '@core/roll-call-sync';
@@ -77,7 +77,15 @@ const describeRefusal = (code: string) =>
             formatDay(one.lesson.day)
           }}"
         >
-          {{ one.reason }} Prévenez la vie scolaire des élèves absents.
+          {{ one.reason }}
+          @if (one.lesson.content) {
+            Vos notes sont gardées :
+            <a class="ae-link" [routerLink]="['/appel', one.lesson.id]"
+              >rouvrez l’appel</a
+            >.
+          } @else {
+            Prévenez la vie scolaire s’il y avait des absents.
+          }
           <button aeActions aeButton size="sm" (click)="forget(one.lesson)">
             J’ai compris
           </button>
@@ -258,14 +266,18 @@ export class RollCallsOfDay {
       const failure = error as ApiFailure;
       const day = momentOf(new Date()).day;
       const former = await this.store.dayOf(day);
-      if (failure.kind === 'unreachable' && former?.login === login)
+      if (isDown(failure) && former?.login === login)
         this.today.set(former.today);
       else this.problem.set(describeFailure(failure));
     }
   }
 
   protected async forget({ login, id }: KeptLesson) {
-    await this.store.change(login, id, () => null);
+    await this.store.change(
+      login,
+      id,
+      (one) => one && (one.content ? { ...one, refusal: null } : null),
+    );
     this.load();
   }
 

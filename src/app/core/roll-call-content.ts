@@ -1,5 +1,5 @@
 import { nameOf } from '@shared/person-name';
-import { listed } from '@shared/texts';
+import { counted, listed } from '@shared/texts';
 
 import { Api } from './api.types';
 import { Response } from './api-client';
@@ -56,11 +56,14 @@ export const isSame = (one: Noted, other: Noted) =>
   one.exit?.minute === other.exit?.minute &&
   one.exit?.returnMinute === other.exit?.returnMinute;
 
-/** What the server will write for this pupil, if nobody else changes it */
+export const versionOf = ({ attendance }: Pupil) => attendance?.version ?? 0;
+
+/** What the server will write for this pupil. A note that the person has not seen stays. */
 function receive(
   pupil: Pupil,
   { pupilId: _pupil, seen, ...noted }: PupilEntry,
 ) {
+  if (versionOf(pupil) !== seen) return pupil;
   const isKnown = pupil.attendance && isSame(noted, knownOf(pupil));
   const attendance: Attendance = {
     ...noted,
@@ -72,12 +75,14 @@ function receive(
 
 /**
  * The roll call as it will be once the server has received this list. A correction made before
- * can then follow it, with the right versions.
+ * can then follow it, with the right versions. "untouched" are the pupils whom the server left
+ * as they were.
  */
 export function receiveHere(
   content: RollCall,
   { deviceTime, pupils }: Sending,
   author: Author,
+  untouched: string[] = [],
 ): RollCall {
   const entries = new Map(pupils.map((entry) => [entry.pupilId, entry]));
   return {
@@ -90,15 +95,22 @@ export function receiveHere(
     },
     pupils: content.pupils.map((pupil) => {
       const entry = entries.get(pupil.id);
-      return entry ? receive(pupil, entry) : pupil;
+      const isWritten = entry && !untouched.includes(pupil.id);
+      return isWritten ? receive(pupil, entry) : pupil;
     }),
   };
 }
 
-/** What became of a sending, when a colleague has written meanwhile */
+/**
+ * What became of a sending, when a colleague has written meanwhile. The names can be gone from
+ * this device.
+ */
 export function describeOutcome({ kept, ignored }: Outcome, pupils: Pupil[]) {
-  const namesOf = (ids: string[]) =>
-    listed(pupils.filter(({ id }) => ids.includes(id)).map(nameOf));
+  const namesOf = (ids: string[]) => {
+    const found = pupils.filter(({ id }) => ids.includes(id));
+    if (found.length === ids.length) return listed(found.map(nameOf));
+    return counted(ids.length, 'élève');
+  };
   const [keptNames, ignoredNames] = [namesOf(kept), namesOf(ignored)];
   return [
     keptNames &&

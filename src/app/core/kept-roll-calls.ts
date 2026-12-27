@@ -3,7 +3,10 @@ import { inject, Injectable } from '@angular/core';
 import { Response } from './api-client';
 import {
   Author,
+  isSame,
+  knownOf,
   Noted,
+  PupilEntry,
   receiveHere,
   RollCall,
   Sending,
@@ -30,6 +33,13 @@ export interface WaitingSending {
   isTried: boolean;
 }
 
+/** What the person has chosen for a pupil, and the version of the note that they had seen */
+export interface KeptNote {
+  pupilId: string;
+  noted: Noted;
+  seen: number;
+}
+
 /** One lesson on this device */
 export interface KeptLesson {
   login: string;
@@ -44,7 +54,7 @@ export interface KeptLesson {
 
   /** The last answer of the server, or null once the person has signed out: no name stays */
   content: RollCall | null;
-  draft: [string, Noted][];
+  draft: KeptNote[];
   isCorrecting: boolean;
 
   /** The oldest first */
@@ -54,7 +64,7 @@ export interface KeptLesson {
   refusal: string | null;
 }
 
-/** Same time as on the server, which refuses an older list */
+/** How long the list of somebody else stays: as long as the server would take it */
 const KEPT_FOR_DAYS = 7;
 const DAY_MS = 86_400_000;
 const NAME = 'gadia-roll-calls';
@@ -91,13 +101,37 @@ export function addSending(
 ): WaitingSending[] {
   const last = waiting.at(-1);
   if (!last || last.isTried) return [...waiting, { body, isTried: false }];
-  const former = new Map(last.body.pupils.map((one) => [one.pupilId, one]));
-  for (const entry of body.pupils) {
-    const seen = former.get(entry.pupilId)?.seen ?? entry.seen;
-    former.set(entry.pupilId, { ...entry, seen });
-  }
-  const merged = { ...body, pupils: [...former.values()] };
+  const merged = {
+    ...body,
+    pupils: mergePupils(last.body.pupils, body.pupils),
+  };
   return [...waiting.slice(0, -1), { body: merged, isTried: false }];
+}
+
+/** What several lists say in the end, each pupil with the first note that was seen */
+function mergePupils(former: PupilEntry[], next: PupilEntry[]) {
+  const entries = new Map(former.map((one) => [one.pupilId, one]));
+  for (const entry of next) {
+    const seen = entries.get(entry.pupilId)?.seen ?? entry.seen;
+    entries.set(entry.pupilId, { ...entry, seen });
+  }
+  return [...entries.values()];
+}
+
+/** The lists that wait, as notes to look at again. Without the names, nothing can be shown. */
+export function notesOf({ content, waiting }: KeptLesson): KeptNote[] {
+  const pupils = new Map(content?.pupils.map((pupil) => [pupil.id, pupil]));
+  return waiting
+    .reduce<PupilEntry[]>((all, { body }) => mergePupils(all, body.pupils), [])
+    .filter((entry) => {
+      const pupil = pupils.get(entry.pupilId);
+      return pupil && !isSame(entry, knownOf(pupil));
+    })
+    .map(({ pupilId, seen, state, lateMinutes, exit }) => ({
+      pupilId,
+      seen,
+      noted: { state, lateMinutes, exit },
+    }));
 }
 
 const answerOf = <Result>(request: IDBRequest<Result>) =>
@@ -121,18 +155,21 @@ export class KeptRollCalls {
   private readonly shared = inject(SharedComputer);
   private opening: Promise<IDBDatabase | null> | null = null;
 
+  /** The browser has refused to write, when it is full for example */
+  private isRefused = false;
+
   async canKeep() {
-    return (await this.open()) !== null;
+    return !this.isRefused && (await this.open()) !== null;
   }
 
-  /** Without waiting: whether somebody has left something here */
-  hasOwner() {
-    return localStorage.getItem(OWNER_KEY) !== null;
+  /** Without waiting: who has left something here */
+  owner() {
+    return localStorage.getItem(OWNER_KEY);
   }
 
   /** The day of the last person signed in here, if it is still this one */
   async dayOf(day: string): Promise<KeptDay | null> {
-    const owner = localStorage.getItem(OWNER_KEY);
+    const owner = this.owner();
     if (!owner) return null;
     const kept = await this.read<KeptDay>('days', (store) => store.get(owner));
     return kept?.today.day === day ? kept : null;
@@ -158,40 +195,44 @@ export class KeptRollCalls {
 
   /**
    * Reads and writes one lesson at once: another tab, or the sending, can change it too. Null
-   * removes it.
+   * removes it. Tells whether it was written.
    */
   async change(
     login: string,
     id: string,
     decide: (former: KeptLesson | null) => KeptLesson | null,
   ) {
-    await this.write(['lessons'], (transaction) => {
+    return this.write(['lessons'], (transaction) => {
       const store = transaction.objectStore('lessons');
       const request = store.get([login, id]);
       request.onsuccess = () => {
         const next = decide(request.result ?? null);
-        if (next) store.put(next);
-        else store.delete([login, id]);
+        try {
+          if (next) store.put(next);
+          else store.delete([login, id]);
+        } catch {
+          transaction.abort();
+        }
       };
     });
   }
 
   /**
    * Removes the lists of another day or of another person. A list that was not received stays,
-   * without any name for somebody else.
+   * without any name. The server alone tells its author that it comes too late: the clock of a
+   * device can be wrong.
    */
   async clean(login: string | null, today: string) {
-    if (localStorage.getItem(OWNER_KEY) !== login)
-      localStorage.removeItem(OWNER_KEY);
+    if (this.owner() !== login) localStorage.removeItem(OWNER_KEY);
     await this.write(['days', 'lessons'], (transaction) => {
       each<KeptDay>(transaction.objectStore('days'), (one) =>
         one.login === login && one.today.day === today ? one : null,
       );
       each<KeptLesson>(transaction.objectStore('lessons'), (one) => {
-        if (isTooOld(one.day, today)) return null;
-        if (one.login === login && one.day === today) return one;
-        if (!hasToStay(one)) return null;
-        return one.login === login ? one : withoutNames(one);
+        const isMine = one.login === login;
+        if (isMine && one.day === today) return one;
+        const isOver = !isMine && isTooOld(one.day, today);
+        return isOver || !hasToStay(one) ? null : withoutNames(one);
       });
     });
   }
@@ -200,20 +241,39 @@ export class KeptRollCalls {
     name: string,
     ask: (store: IDBObjectStore) => IDBRequest,
   ): Promise<Result | null> {
-    const base = await this.open();
-    if (!base) return null;
-    return answerOf(ask(base.transaction(name).objectStore(name)));
+    return this.attempt((base) =>
+      answerOf(ask(base.transaction(name).objectStore(name))),
+    );
   }
 
   private async write(
     names: string[],
     act: (transaction: IDBTransaction) => void,
-  ) {
-    const base = await this.open();
-    if (!base) return;
-    const transaction = base.transaction(names, 'readwrite');
-    act(transaction);
-    await endOf(transaction);
+  ): Promise<boolean> {
+    const isWritten = await this.attempt(async (base) => {
+      const transaction = base.transaction(names, 'readwrite');
+      act(transaction);
+      await endOf(transaction);
+      return true;
+    });
+    if (!isWritten && !this.shared.isShared()) this.isRefused = true;
+    return isWritten === true;
+  }
+
+  /** A browser can close the store of a page that sleeps: it is opened again, once */
+  private async attempt<Result>(
+    work: (base: IDBDatabase) => Promise<Result>,
+  ): Promise<Result | null> {
+    for (let tries = 0; tries < 2; tries++) {
+      const base = await this.open();
+      if (!base) return null;
+      try {
+        return await work(base);
+      } catch {
+        this.opening = null;
+      }
+    }
+    return null;
   }
 
   private open(): Promise<IDBDatabase | null> {

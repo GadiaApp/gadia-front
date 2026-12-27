@@ -29,6 +29,9 @@ export const CHANNEL_NAME = 'gadia-session';
 
 const IDLE_CHECK_MS = 30_000;
 
+/** Longest wait before leaving the page */
+const PATIENCE_MS = 1_000;
+
 /** Who is signed in, or the step that is missing, said to the other tabs */
 export interface SessionNews {
   login: string | null;
@@ -130,9 +133,9 @@ export class Session {
       },
       error: ({ code }: ApiFailure) => {
         if (code === 'E_SIGNED_OUT') {
-          this.forgetRollCalls();
+          void this.forgetRollCalls();
           this.progress.set('ready');
-        } else if (this.kept.hasOwner()) void this.startOffline();
+        } else if (this.kept.owner()) void this.startOffline();
         else this.progress.set('unavailable');
       },
     });
@@ -143,7 +146,9 @@ export class Session {
    * checks who sends them.
    */
   private async startOffline() {
-    const day = await this.kept.dayOf(dayOfDevice()).catch(() => null);
+    const today = dayOfDevice();
+    await this.kept.clean(this.kept.owner(), today);
+    const day = await this.kept.dayOf(today);
     if (day) {
       this.offline.set(true);
       this.current.set({ ...day.account, actions: ['attendance.call'] });
@@ -164,7 +169,7 @@ export class Session {
   }
 
   private forgetRollCalls() {
-    void this.kept.clean(null, dayOfDevice()).catch(() => undefined);
+    return this.kept.clean(null, dayOfDevice());
   }
 
   signIn(input: Api['sign_in.sign_in']['body']): Observable<void> {
@@ -203,7 +208,7 @@ export class Session {
     return this.keep(
       answer.pipe(
         tap(() => {
-          if (isShared) this.forgetRollCalls();
+          if (isShared) void this.forgetRollCalls();
           this.shared.start(isShared);
         }),
       ),
@@ -226,6 +231,7 @@ export class Session {
    */
   private startAgain() {
     this.progress.set('leaving');
+    this.current.set(null);
     this.page.reload();
   }
 
@@ -239,18 +245,29 @@ export class Session {
     this.leave(`/connexion?${search}`);
   }
 
+  /** The names go from the device before the browser leaves the page, which could stop it */
   private leave(address: string) {
-    this.forgetRollCalls();
+    const hasNames = this.kept.owner() !== null;
+    const forgetting = this.forgetRollCalls();
     this.shared.stop();
-    this.hide(address);
+    if (!hasNames) return this.hide(address);
+    this.empty();
+    const patience = new Promise((resolve) => setTimeout(resolve, PATIENCE_MS));
+    void Promise.race([forgetting, patience]).then(() =>
+      this.page.open(address),
+    );
+  }
+
+  private hide(address: string) {
+    this.empty();
+    this.page.open(address);
   }
 
   /** The pages disappear at once, before the browser has loaded the next one */
-  private hide(address: string) {
+  private empty() {
     this.progress.set('leaving');
     this.current.set(null);
     this.tell(null);
-    this.page.open(address);
   }
 
   private tell(login: string | null) {

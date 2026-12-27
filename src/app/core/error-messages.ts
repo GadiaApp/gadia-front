@@ -108,6 +108,11 @@ const TEXTS: Record<string, string> = {
     'Un retard ou une sortie dépasse la durée du cours. Corrigez-le, puis réessayez.',
   E_ROLL_CALL_FINISHED:
     'L’appel de ce cours est déjà fait, et sa journée est finie : seule la vie scolaire peut le corriger.',
+  E_ROLL_CALL_OTHER_DAY:
+    'Cet appel n’a pas été fait le jour du cours, ou la date de cet appareil était fausse.',
+  E_OTHER_PERSON: 'Une autre personne est connectée. Rechargez la page.',
+  E_UNAVAILABLE:
+    'Gadia n’est pas disponible pour le moment. Réessayez dans quelques minutes.',
   E_SENDING_KNOWN: 'Cet envoi a déjà servi. Rechargez la page.',
   E_NOTHING_TO_RESTORE: 'Ce cours est déjà normal.',
   E_ABSENCE_NOT_FOUND: 'Cette absence n’existe plus. Rechargez la page.',
