@@ -146,9 +146,11 @@ test('waits for the same person, and shows nothing to another one', async ({
   await signIn(page, other);
   await expect(page.getByRole('heading', { name: 'Maintenant' })).toBeVisible();
   await expect(page.getByText('Enregistré sur cet appareil')).toBeHidden();
-  const kept = await readKept(page);
-  expect(kept).toContain(login);
-  expect(kept).not.toContain(name!.trim().split(' ')[0]);
+  const kept: { login: string }[] = JSON.parse(await readKept(page));
+  const left = kept.filter((lesson) => lesson.login === login);
+  expect(left).toHaveLength(1);
+  expect(left[0]).toMatchObject({ content: null, draft: [] });
+  expect(JSON.stringify(left)).not.toContain(name!.trim().split(' ')[0]);
   await signOut(page);
 
   await page.goto('/appel');
