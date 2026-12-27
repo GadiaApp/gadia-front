@@ -167,6 +167,8 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
   alert_started: (_name, detail) => `Alerte « ${detail} » déclenchée`,
   alert_ended: (_name, detail) => `Alerte « ${detail} » terminée`,
   alert_model_changed: (_name, detail) => describeAlertChange(detail),
+  calendar_opened: (name) => `Adresse d’agenda ${of(name)} créée`,
+  calendar_removed: (name) => `Adresse d’agenda ${of(name)} supprimée`,
 };
 
 /** Recorded by Gadia itself, not by somebody who works on the server */

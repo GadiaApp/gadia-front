@@ -141,6 +141,7 @@ describe('Page of a display', () => {
     const panel = {
       id: 'n',
       kind: 'day_changes' as const,
+      hasLessonsLeft: true,
       changes: [],
     };
     const pages = [{ ...CONTENT.pages[0], panels: [panel] }];
@@ -181,6 +182,16 @@ describe('Page of a display', () => {
   it('stays black out of its hours', async () => {
     await answer({ isOff: true, pages: [] });
     expect(text().trim()).toBe('');
+  });
+
+  it('tells the device to cut the picture out of its hours, except for an alert', async () => {
+    const said = spyOn(console, 'info');
+    const words = () => said.calls.allArgs().flat();
+    await answer({ isOff: true });
+    expect(words()).toEqual(['gadia-display-power:off']);
+    await pass(30_000);
+    await answer({ isOff: true, alert: ALERT });
+    expect(words().at(-1)).toBe('gadia-display-power:on');
   });
 
   it('shows the door of a room', async () => {

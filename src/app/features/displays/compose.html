@@ -214,22 +214,68 @@
                 </select>
               </ae-field>
               <ae-field class="flex-[1_1_9rem]" label="Couleurs">
-                <select
-                  #theme
-                  aeInput
-                  (change)="
-                    set({ theme: theme.value === 'dark' ? 'dark' : 'light' })
-                  "
-                >
-                  <option value="light" [selected]="own.theme === 'light'">
-                    Claires
-                  </option>
-                  <option value="dark" [selected]="own.theme === 'dark'">
-                    Sombres
-                  </option>
+                <select #theme aeInput (change)="chooseTheme(theme.value)">
+                  @for (one of themes; track one.value) {
+                    <option
+                      [value]="one.value"
+                      [selected]="one.value === own.theme"
+                    >
+                      {{ one.label }}
+                    </option>
+                  }
                 </select>
               </ae-field>
             </div>
+            @if (own.theme === "hours") {
+              <div class="flex flex-wrap gap-3">
+                <ae-field class="flex-[1_1_9rem]" label="Sombres à partir de">
+                  <input
+                    #darkFrom
+                    aeInput
+                    type="time"
+                    [value]="writeTime(own.darkFromMinute)"
+                    (input)="set({ darkFromMinute: readTime(darkFrom.value) })"
+                  />
+                </ae-field>
+                <ae-field
+                  class="flex-[1_1_9rem]"
+                  label="Jusqu’à"
+                  help="Le lendemain matin, si c’est plus tôt."
+                >
+                  <input
+                    #darkUntil
+                    aeInput
+                    type="time"
+                    [value]="writeTime(own.darkUntilMinute)"
+                    (input)="
+                      set({ darkUntilMinute: readTime(darkUntil.value) })
+                    "
+                  />
+                </ae-field>
+              </div>
+            }
+            @if (own.theme === "sun") {
+              <ae-field
+                label="Académie"
+                help="Pour connaître l’heure du lever et du coucher du soleil."
+              >
+                <select
+                  #academy
+                  aeInput
+                  (change)="chooseAcademy(academy.value)"
+                >
+                  <option value="">Choisir une académie</option>
+                  @for (one of academies; track one[0]) {
+                    <option
+                      [value]="one[0]"
+                      [selected]="one[0] === own.academy"
+                    >
+                      {{ one[1] }}
+                    </option>
+                  }
+                </select>
+              </ae-field>
+            }
             <div class="flex flex-wrap gap-3">
               <ae-field
                 class="flex-[1_1_9rem]"
@@ -290,7 +336,10 @@
       >
         <h2 id="preview" class="ae-heading">Aperçu</h2>
         @if (preview(); as real) {
-          <ae-display-preview [label]="own.name" [attr.data-theme]="own.theme">
+          <ae-display-preview
+            [label]="own.name"
+            [attr.data-theme]="real.display.theme"
+          >
             @if (door(); as one) {
               <ae-door-screen
                 still

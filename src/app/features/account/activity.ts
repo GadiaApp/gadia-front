@@ -72,6 +72,8 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
   alert_started: 'Alerte déclenchée',
   alert_ended: 'Alerte terminée',
   alert_model_changed: 'Alerte réglée',
+  calendar_opened: 'Adresse d’agenda créée',
+  calendar_removed: 'Adresse d’agenda supprimée',
 };
 
 @Component({

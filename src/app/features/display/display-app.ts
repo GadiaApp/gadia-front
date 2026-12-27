@@ -21,6 +21,14 @@ import { describeDoor } from './door-state';
 import { listShownPages, ShownPage } from './shown-pages';
 
 /**
+ * Asks the device to cut the picture, or to bring it back. The browser writes its console in its
+ * log, where `gadia-display` of gadia-deploy looks for these very words.
+ */
+function tellDevice(power: 'on' | 'off') {
+  console.info(`gadia-display-power:${power}`);
+}
+
+/**
  * Page of an information display, read from far away and never touched. An alert comes before an
  * urgent message, which comes before everything else.
  */
@@ -165,6 +173,13 @@ export class DisplayApp {
   });
   protected readonly sequence = displaySequence(this.pages);
 
+  /** Nothing is known before the first answer: the screen then stays as it is */
+  private readonly power = computed(() => {
+    const view = this.view();
+    if (view === 'black' && this.content()!.isOff) return 'off';
+    return view === 'waiting' ? null : 'on';
+  });
+
   constructor() {
     const root = inject(DOCUMENT).documentElement;
     effect(() => {
@@ -173,6 +188,10 @@ export class DisplayApp {
     effect(() => {
       const alert = this.view() === 'alert' ? this.content()!.alert : null;
       this.loop.shownAlert.set(alert?.state === 'running' ? alert.id : null);
+    });
+    effect(() => {
+      const power = this.power();
+      if (power) tellDevice(power);
     });
     this.loop.start();
   }
