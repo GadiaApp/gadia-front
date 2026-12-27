@@ -244,6 +244,7 @@ const OLD = {
       }
     </ae-display-frame>
   `,
+  host: { class: 'contents' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DisplayPageView {

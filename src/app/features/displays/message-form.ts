@@ -30,7 +30,7 @@ import { injectChange } from '@shared/change';
 import { formatToday, today } from '@shared/dates';
 
 import { describeReach, Message, readTime, Target } from './display-names';
-import { surroundingsOf } from './samples';
+import { samplePage, surroundingsOf } from './samples';
 
 type Place = Message['place'];
 
@@ -330,10 +330,7 @@ export class MessageForm {
     id: this.place(),
     seconds: 15,
     layout: 'one' as const,
-    panels:
-      this.place() === 'header'
-        ? [{ id: 'empty', kind: 'messages' as const, messages: [] }]
-        : [],
+    panels: this.place() === 'header' ? samplePage('day_changes').panels : [],
     message: this.place() === 'page' ? this.draft() : undefined,
   }));
 

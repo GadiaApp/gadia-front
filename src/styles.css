@@ -235,3 +235,23 @@
   background: var(--color-surface-sunken);
   border-radius: var(--radius-control);
 }
+
+/**
+ * Page of a display, drawn in small. Aether only gives this height to a frame that is right
+ * inside the picture.
+ */
+.ae-panels__preview .ae-screen {
+  height: 100%;
+}
+
+/**
+ * On the door of a room, the name of a group can be longer than the one of a class. To remove
+ * once Aether does it.
+ */
+.ae-door .ae-door__class {
+  width: auto;
+  min-width: calc(84 * var(--door-unit));
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

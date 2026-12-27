@@ -6,21 +6,21 @@ type Panel = DisplayContent['pages'][number]['panels'][number];
 type Orientation = DisplayContent['display']['orientation'];
 
 /** How much height a panel has */
-type Size = 'tall' | 'half' | 'portrait';
+type Size = 'tall' | 'half' | 'low' | 'portrait';
 
 /**
  * Lines that fit in each kind of panel: a text never gets smaller. A longer list takes several
  * pages.
  */
 const CAPACITY: Record<Panel['kind'], Record<Size, number>> = {
-  room_lessons: { tall: 7, half: 3, portrait: 10 },
-  day_changes: { tall: 7, half: 3, portrait: 10 },
-  free_rooms: { tall: 6, half: 2, portrait: 12 },
-  absent_teachers: { tall: 6, half: 2, portrait: 10 },
-  messages: { tall: 3, half: 1, portrait: 5 },
-  next_dates: { tall: 4, half: 2, portrait: 4 },
-  image: { tall: 1, half: 1, portrait: 1 },
-  broken: { tall: 1, half: 1, portrait: 1 },
+  room_lessons: { tall: 7, half: 3, low: 1, portrait: 10 },
+  day_changes: { tall: 7, half: 3, low: 2, portrait: 10 },
+  free_rooms: { tall: 6, half: 2, low: 2, portrait: 12 },
+  absent_teachers: { tall: 6, half: 2, low: 1, portrait: 10 },
+  messages: { tall: 3, half: 1, low: 1, portrait: 5 },
+  next_dates: { tall: 4, half: 2, low: 1, portrait: 4 },
+  image: { tall: 1, half: 1, low: 1, portrait: 1 },
+  broken: { tall: 1, half: 1, low: 1, portrait: 1 },
 };
 
 function sizeOf(
@@ -28,8 +28,11 @@ function sizeOf(
   index: number,
   orientation: Orientation,
 ): Size {
-  if (orientation === 'portrait')
-    return layout === 'one' ? 'portrait' : index === 0 ? 'tall' : 'half';
+  if (orientation === 'portrait') {
+    if (layout === 'one') return 'portrait';
+    if (index === 0) return 'tall';
+    return layout === 'two' ? 'half' : 'low';
+  }
   return layout === 'three' && index > 0 ? 'half' : 'tall';
 }
 
