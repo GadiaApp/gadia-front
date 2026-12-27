@@ -70,6 +70,15 @@ const WITH_ACCOUNT = ['pupil', 'guardian', 'teacher'];
               >Imprimer les codes des nouveaux comptes</a
             >
           }
+          @if (draft(); as address) {
+            <a
+              aeButton
+              variant="primary"
+              routerLink="/emploi-du-temps/construire"
+              [queryParams]="address"
+              >Relire l’emploi du temps</a
+            >
+          }
           <a aeButton routerLink="/classes">Voir les classes</a>
         </div>
       } @else {
@@ -129,6 +138,13 @@ export class ImportResult {
           action === 'add' && WITH_ACCOUNT.includes(subject),
       ),
   );
+
+  /** The address of the new draft, until somebody deletes it */
+  protected readonly draft = computed(() => {
+    const { yearId: annee, timetableId: version } = this.shown();
+    const isOpen = version && this.abilities.can('timetable.build');
+    return isOpen ? { annee, version } : null;
+  });
 
   private name(action: 'add' | 'change') {
     return listed(

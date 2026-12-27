@@ -85,6 +85,43 @@ test('checks CSV files, decides, then applies them', async ({ page }) => {
   await expect(page.getByText('Quillivic Rose').first()).toBeVisible();
 });
 
+test('puts the timetable of a file in a draft', async ({ page }) => {
+  const lessons = `Matière;Classe;Professeur;Jour;Heure;Durée;Salle
+Théâtre;2de A;Personne Inconnue;Lundi;8h;;Studio 9
+Théâtre;2de A;Personne Inconnue;Mardi;8h;;Studio 9
+Théâtre;2de A;;Mardi;8h01;;
+`;
+  await page.getByRole('radio', { name: 'Fichiers CSV' }).press('Space');
+  await page.getByRole('button', { name: 'Déposer les fichiers' }).click();
+  await page
+    .locator('input[type=file]')
+    .setInputFiles([csv('edt.csv', lessons)]);
+  await page.getByRole('button', { name: 'Associer les colonnes' }).click();
+  await expect(page.getByLabel('Contenu de edt.csv')).toHaveValue('lessons');
+  await page.getByRole('button', { name: 'Vérifier les données' }).click();
+
+  const teacher = page.getByRole('article').filter({ hasText: 'Inconnue' });
+  await expect(teacher).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText('Aucun cours ne commence à')).toBeVisible();
+  await checkScreen(page);
+  await teacher.getByText('Importer ces séances sans ce professeur').click();
+  await page.getByText('Créer la salle Studio 9').click();
+  await expect(page.getByText('Tous les cas sont réglés')).toBeVisible({
+    timeout: 20_000,
+  });
+  await page.getByText('2 séances à ajouter').click();
+  await expect(page.getByText(/^Lundi de 8/)).toBeVisible();
+  await checkScreen(page);
+
+  await page.getByRole('button', { name: /^Appliquer/ }).click();
+  await expect(page.getByText('L’import est terminé')).toBeVisible({
+    timeout: 20_000,
+  });
+  await checkScreen(page);
+  await page.getByRole('link', { name: 'Relire l’emploi du temps' }).click();
+  await expect(page.getByText(/Import du .*, enregistré/)).toBeVisible();
+});
+
 test('recognizes the files of SIECLE and STS-Web', async ({ page }) => {
   const place = await page.getByText(/Année \d{4}–/).textContent();
   const year = /\d{4}/.exec(place!)![0];

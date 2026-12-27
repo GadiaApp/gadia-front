@@ -33,6 +33,7 @@ const SHOWN = {
   createdAt: '2026-12-24T10:00:00.000Z',
   expiresAt: '2026-12-31T10:00:00.000Z',
   appliedAt: null,
+  timetableId: null,
   files: [
     {
       id: 'f1',
@@ -129,8 +130,8 @@ const ONE = '/api/imports/i1';
 
 describe('Import review', () => {
   let app: TestApp;
-  const open = async (found: object) => {
-    await app.answer('/api/auth/session', JADE);
+  const open = async (found: object, account: object = JADE) => {
+    await app.answer('/api/auth/session', account);
     await app.answer('/api/years', YEARS);
     app.http.match('/api/staff/alerts');
     await TestBed.inject(Router).navigateByUrl('/classes/importer/i1');
@@ -207,6 +208,60 @@ describe('Import review', () => {
     await recheck({ counts }, decided);
     expect(app.text()).toContain('Réglé');
     expect(isDisabled('Appliquer 2 modifications')).toBeFalse();
+  });
+
+  it('asks once what a name of a timetable means', async () => {
+    const lesson = { ...ITEM, subject: 'lesson' };
+    const teacher = {
+      ...lesson,
+      key: 'doubt:teacher-name:faure m',
+      action: 'doubt',
+      reason: 'TEACHER_UNKNOWN',
+      label: 'M. FAURE',
+      values: {
+        choices: [{ ref: 't1', name: 'Hélène Faure' }],
+        choice: null,
+        canCreate: false,
+      },
+    };
+    const room = {
+      ...lesson,
+      id: 'x2',
+      key: 'doubt:room-name:c12',
+      action: 'doubt',
+      reason: 'ROOM_UNKNOWN',
+      label: 'C12',
+      values: { choices: [], choice: null, canCreate: true },
+    };
+    const counts = [count('doubt', 'lesson', 2)];
+    await open({ counts, openDoubts: 2 });
+    await list('action=doubt&page=1', teacher, room);
+    expect(app.text()).toContain('Qui est le professeur « M. FAURE » ?');
+    expect(app.text()).toContain('Quelle est la salle « C12 » ?');
+    expect(app.text()).toContain('Décidez d’abord pour 2 cas à vérifier.');
+    await pick('Hélène Faure');
+    await pick('Créer la salle C12');
+    await wait(700);
+    const answer = sent('PUT', `${ONE}/decisions`);
+    expect(answer.request.body).toEqual({
+      decisions: [
+        { key: teacher.key, choice: 't1' },
+        { key: room.key, choice: 'new' },
+      ],
+    });
+    answer.flush({ success: true, data: null });
+    await recheck({ counts: [count('add', 'lesson', 3)] });
+    expect(app.text()).toContain('3 séances à ajouter');
+  });
+
+  it('leads to the draft that a timetable has filled', async () => {
+    const counts = [count('add', 'timetable'), count('add', 'lesson', 3)];
+    const builder = { ...JADE, actions: [...JADE.actions, 'timetable.build'] };
+    await open({ state: 'applied', counts, timetableId: 'v1' }, builder);
+    const link = app.button('Relire l’emploi du temps') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe(
+      '/emploi-du-temps/construire?annee=now&version=v1',
+    );
   });
 
   it('sends the answers given meanwhile afterwards', async () => {

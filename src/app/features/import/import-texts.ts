@@ -62,6 +62,7 @@ export const CSV_KINDS: Record<CsvKind, string> = {
   memberships: 'Inscriptions aux groupes',
   courses: 'Enseignements',
   rooms: 'Salles',
+  lessons: 'Emploi du temps',
 };
 
 const FIELD_NAMES: Record<string, string> = {
@@ -94,6 +95,11 @@ const FIELD_NAMES: Record<string, string> = {
   site: 'Site',
   types: 'Types de salle',
   capacity: 'Nombre de places',
+  weekday: 'Jour',
+  start: 'Heure de début',
+  length: 'Durée de la séance',
+  weeks: 'Semaine A ou B',
+  rooms: 'Salle',
 };
 
 export function nameField(kind: CsvKind, field: string) {
@@ -178,7 +184,7 @@ const FAILURES: Record<string, string> = {
   E_PREVIEW_CHANGED: 'L’aperçu a changé. Relisez-le avant de continuer.',
   E_DECISION_UNKNOWN:
     'Cette réponse ne correspond plus à l’aperçu. Relisez-le.',
-  E_DOUBTS_LEFT: 'Il reste des personnes à vérifier.',
+  E_DOUBTS_LEFT: 'Il reste des cas à vérifier.',
   E_SCHOOL_TO_CONFIRM:
     'Ce code n’est pas celui des fichiers. Vérifiez qu’ils viennent bien de votre établissement.',
   E_FILE_OTHER_SCHOOL:
