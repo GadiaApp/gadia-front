@@ -27,6 +27,9 @@ import { DraftBook, writePlace } from './draft-texts';
 type Repair = Response<'repairs.draft'>;
 export type RepairMove = Repair['proposals'][number]['moves'][number];
 
+/** A good repair can move many lessons: the other proposals must stay in sight */
+const FIRST_MOVES = 8;
+
 /**
  * Asks the solver how to settle the conflicts of a draft and to place what is left, with few moves.
  * The person chooses a proposal, or none.
@@ -64,13 +67,24 @@ export type RepairMove = Repair['proposals'][number]['moves'][number];
                     <p class="ae-small ae-muted">{{ proposal.issues }}</p>
                   </div>
                   <ul class="flex flex-col gap-2">
-                    @for (line of proposal.lines; track line.id) {
+                    @for (line of proposal.shown; track line.id) {
                       <li class="flex flex-col">
                         <span class="ae-ui">{{ line.name }}</span>
                         <span class="ae-small ae-muted">{{ line.change }}</span>
                       </li>
                     }
                   </ul>
+                  @if (proposal.hiddenCount) {
+                    <button
+                      aeButton
+                      size="sm"
+                      variant="quiet"
+                      class="self-start"
+                      (click)="wholeIndex.set($index)"
+                    >
+                      Voir les {{ proposal.hiddenCount }} autres séances
+                    </button>
+                  }
                   <button
                     aeButton
                     variant="primary"
@@ -132,6 +146,9 @@ export class RepairDrawer implements OnInit {
   /** Null until the answer, which takes a few seconds */
   protected readonly found = signal<Repair | null>(null);
   protected readonly problem = signal('');
+
+  /** The proposal whose moves are all shown */
+  protected readonly wholeIndex = signal(-1);
   protected readonly needsCalculation = computed(
     () => this.found()?.proposals.length === 0,
   );
@@ -139,13 +156,20 @@ export class RepairDrawer implements OnInit {
     () => `${counted(this.found()!.proposals.length, 'proposition')}.`,
   );
   protected readonly proposals = computed(() =>
-    (this.found()?.proposals ?? []).map(({ moves, issues }, index) => ({
-      moves,
-      label: `proposition (${index + 1})`,
-      title: `Proposition ${index + 1} : ${counted(moves.length, 'séance change', 'séances changent')}`,
-      issues: this.describeIssues(issues),
-      lines: moves.map((move) => this.describeMove(move)),
-    })),
+    (this.found()?.proposals ?? []).map(({ moves, issues }, index) => {
+      const lines = moves.map((move) => this.describeMove(move));
+      const isWhole =
+        this.wholeIndex() === index || lines.length <= FIRST_MOVES + 1;
+      const shown = isWhole ? lines : lines.slice(0, FIRST_MOVES);
+      return {
+        moves,
+        shown,
+        hiddenCount: lines.length - shown.length,
+        label: `proposition (${index + 1})`,
+        title: `Proposition ${index + 1} : ${counted(moves.length, 'séance change', 'séances changent')}`,
+        issues: this.describeIssues(issues),
+      };
+    }),
   );
 
   ngOnInit() {
