@@ -30,6 +30,9 @@
       @if (schedule()?.lessons?.length) {
         <button aeButton icon="printer" (click)="page.print()">Imprimer</button>
       }
+      @if (own()) {
+        <ng-container [ngTemplateOutlet]="calendar" />
+      }
     } @else if (day() !== now().day) {
       <button aeButton (click)="goToday()">Aujourd’hui</button>
     }
@@ -147,6 +150,20 @@
   }
 } @else if (!problem()) {
   <ae-skeleton-rows [rows]="8" />
+}
+@if (own() && !isWide()) {
+  <div><ng-container [ngTemplateOutlet]="calendar" /></div>
+}
+<ng-template #calendar>
+  <button aeButton icon="calendar-plus" (click)="isCalendarOpen.set(true)">
+    Dans mon agenda
+  </button>
+</ng-template>
+@if (isCalendarOpen()) {
+  <gadia-calendar-drawer
+    [owner]="owner()"
+    (closed)="isCalendarOpen.set(false)"
+  />
 }
 @if (printed(); as sheet) {
   <section class="hidden print:block" data-print>

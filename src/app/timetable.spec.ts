@@ -185,6 +185,61 @@ describe('Timetable', () => {
     await app.answer('/api/schedules/choices?day=2027-03-08', CHOICES);
   }
 
+  describe('in a calendar', () => {
+    const CALENDARS = '/api/account/calendars';
+    const ADDRESS = {
+      id: 'c1',
+      kind: 'pupil',
+      personId: 'p1',
+      createdAt: '2027-03-01T08:00:00.000Z',
+      lastReadAt: null,
+    };
+    const press = async (name: string) => {
+      const found = [
+        ...app.element.querySelectorAll<HTMLElement>('button'),
+      ].find((one) => one.textContent!.trim() === name);
+      if (!found) throw new Error(`No button is named ${name}`);
+      found.click();
+      await app.settle();
+    };
+
+    it('shows a new address once, always encrypted, then removes it', async () => {
+      await openMine(LESSONS);
+      await press('Dans mon agenda');
+      await app.answer(CALENDARS, []);
+      await press('Créer l’adresse');
+      const request = app.http.expectOne(CALENDARS);
+      expect(request.request.body).toEqual({ kind: 'pupil', personId: 'p1' });
+      const path = '/api/calendars/secret.ics';
+      request.flush({ success: true, data: { path } });
+      await app.answer(CALENDARS, [ADDRESS]);
+      const field = app.element.querySelector<HTMLInputElement>(
+        'ae-copy-field input',
+      )!;
+      expect(field.value).toBe(location.origin + path);
+      expect(app.element.querySelector('a[href^="webcal:"]')).toBeNull();
+
+      await press('Supprimer l’adresse');
+      app.http
+        .expectOne({ method: 'DELETE', url: `${CALENDARS}/c1` })
+        .flush({ success: true, data: null });
+      await app.answer(CALENDARS, []);
+      expect(app.element.querySelector('ae-copy-field')).toBeNull();
+    });
+
+    it('never shows a former address again', async () => {
+      await openMine(LESSONS);
+      await press('Dans mon agenda');
+      const other = { ...ADDRESS, id: 'c2', personId: 'p2' };
+      await app.answer(CALENDARS, [other, ADDRESS]);
+      expect(text()).toContain('Aucun agenda ne l’a encore lue.');
+      expect(app.element.querySelector('ae-copy-field')).toBeNull();
+      await press('Créer une autre adresse');
+      await app.refuse(CALENDARS, 404, 'E_CALENDAR_NOT_FOUND');
+      expect(app.element.querySelector('ae-copy-field')).toBeNull();
+    });
+  });
+
   it('shows the week of a pupil, with the changes to come', async () => {
     await openMine(LESSONS);
     expect(app.title()).toBe('Mon emploi du temps');

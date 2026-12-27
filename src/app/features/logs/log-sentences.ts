@@ -133,6 +133,8 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
     `Adresse de récupération ${of(name)} ${detail === 'removed' ? 'retirée' : 'enregistrée'}`,
   second_step_abandoned: (name) =>
     `Mot de passe ${of(name)} accepté, sans le code de vérification ensuite`,
+  calendar_opened: (name) => `Adresse d’agenda ${of(name)} créée`,
+  calendar_removed: (name) => `Adresse d’agenda ${of(name)} supprimée`,
   sessions_closed: (name) => `Appareils ${of(name)} déconnectés`,
   mfa_added: (name) => `Double authentification ${of(name)} activée`,
   mfa_removed: (name) => `Double authentification ${of(name)} retirée`,
@@ -167,8 +169,6 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
   alert_started: (_name, detail) => `Alerte « ${detail} » déclenchée`,
   alert_ended: (_name, detail) => `Alerte « ${detail} » terminée`,
   alert_model_changed: (_name, detail) => describeAlertChange(detail),
-  calendar_opened: (name) => `Adresse d’agenda ${of(name)} créée`,
-  calendar_removed: (name) => `Adresse d’agenda ${of(name)} supprimée`,
 };
 
 /** Recorded by Gadia itself, not by somebody who works on the server */

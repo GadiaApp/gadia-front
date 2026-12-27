@@ -50,6 +50,8 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
   role_ended: 'Rôle retiré',
   password_changed: 'Mot de passe changé',
   password_refused: 'Mot de passe actuel refusé',
+  calendar_opened: 'Adresse d’agenda créée',
+  calendar_removed: 'Adresse d’agenda supprimée',
   sessions_closed: 'Appareils déconnectés',
   mfa_added: 'Double authentification activée',
   mfa_removed: 'Double authentification retirée',
@@ -72,8 +74,6 @@ export const EVENT_NAMES: Record<Event['kind'], string> = {
   alert_started: 'Alerte déclenchée',
   alert_ended: 'Alerte terminée',
   alert_model_changed: 'Alerte réglée',
-  calendar_opened: 'Adresse d’agenda créée',
-  calendar_removed: 'Adresse d’agenda supprimée',
 };
 
 @Component({
