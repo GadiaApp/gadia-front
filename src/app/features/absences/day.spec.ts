@@ -126,6 +126,7 @@ describe('Day of the school life', () => {
     content: DayBoard,
     actions = ['attendance.day', 'attendance.handle', 'attendance.call'],
     toFollow: object[] = [],
+    unanswered: object = { total: 0, absences: [] },
   ) => {
     TestBed.inject(Session).load();
     http.expectOne('/api/auth/session').flush({
@@ -144,6 +145,9 @@ describe('Day of the school life', () => {
       };
       one.flush({ success: true, data });
     }
+    http
+      .match('/api/absences/to-remind')
+      .forEach((one) => one.flush({ success: true, data: unanswered }));
     answer(content);
   };
 

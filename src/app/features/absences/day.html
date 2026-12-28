@@ -56,6 +56,7 @@
       known.lateLists.length ||
       toWarn().length ||
       waitingTotal() ||
+      remindTotal() ||
       toFollow().length
     ) {
       <section class="flex flex-col gap-3" aria-labelledby="todo">
@@ -143,6 +144,33 @@
                   "
                 ></li>
               }
+            </ae-task-tile>
+          }
+          @if (remindTotal(); as total) {
+            <ae-task-tile
+              [heading]="
+                counted(total, 'absence sans réponse', 'absences sans réponse')
+              "
+            >
+              @for (one of remindFirst(); track one.id) {
+                <li
+                  aeTaskLine
+                  [heading]="listedName(one.pupil) + ', ' + classOf(one.pupil)"
+                  [detail]="dayOf(one) + ', famille ' + warnedOn(one)"
+                ></li>
+              }
+              <li
+                aeTaskLine
+                [heading]="
+                  total > remindFirst().length
+                    ? 'Et ' + counted(total - remindFirst().length, 'autre')
+                    : 'Relancer par courrier'
+                "
+              >
+                <button aeActions aeButton size="sm" (click)="remindAll()">
+                  {{ total > 1 ? "Faire les courriers" : "Faire le courrier" }}
+                </button>
+              </li>
             </ae-task-tile>
           }
           @if (toFollow().length; as total) {
@@ -285,6 +313,9 @@
             </button>
             <button aeButton size="sm" (click)="warned.set(chosen())">
               Prévenir les familles
+            </button>
+            <button aeButton size="sm" (click)="writeAbout(chosen())">
+              Faire un courrier
             </button>
           </ae-bulk-action-bar>
         }
@@ -443,6 +474,13 @@
       [absences]="list"
       (done)="finish($event)"
       (closed)="handled.set(null)"
+    />
+  }
+  @if (topic(); as known) {
+    <gadia-letters-drawer
+      [topic]="known"
+      (done)="finish($event)"
+      (closed)="topic.set(null)"
     />
   }
   @if (isExporting()) {

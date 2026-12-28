@@ -49,6 +49,7 @@ import { Exemption, ExemptionDrawer } from './exemption-drawer';
 import { FamilyMessages } from './family-messages';
 import { countYear, exemptionDays, thresholdText } from './half-day-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
+import { LettersDrawer, LetterTopic } from './letters-drawer';
 
 type Month = History['months'][number];
 type PastAbsence = History['absences'][number];
@@ -76,16 +77,22 @@ type PastAbsence = History['absences'][number];
     ExemptionDrawer,
     FamilyMessages,
     HandleDrawer,
+    LettersDrawer,
     PageLayout,
   ],
   template: `
     <gadia-page-layout>
-      <div class="flex flex-col gap-1.5">
-        <ae-breadcrumbs [items]="path()" />
-        <h1 class="ae-pagehead__title">
-          {{ history() ? nameOf(history()!.pupil) : 'Absences d’un élève' }}
-        </h1>
-        <p class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+      <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <ae-breadcrumbs [items]="path()" />
+          <h1 class="ae-pagehead__title">
+            {{ history() ? nameOf(history()!.pupil) : 'Absences d’un élève' }}
+          </h1>
+          <p class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
+        </div>
+        @if (history()) {
+          <button aeButton (click)="write()">Faire un courrier</button>
+        }
       </div>
       @if (problem()) {
         <ae-banner tone="danger">
@@ -293,6 +300,33 @@ type PastAbsence = History['absences'][number];
                 Ajouter une dispense
               </button>
             </section>
+            @if (known.letters.length) {
+              <section class="flex flex-col gap-3" aria-labelledby="letters">
+                <h2 id="letters" class="ae-heading">Courriers</h2>
+                <ul aeLines>
+                  @for (one of known.letters; track one.id) {
+                    <li aeLine>
+                      <div aeLineText>
+                        <p class="ae-body ae-strong">{{ one.name }}</p>
+                        <p class="ae-small ae-muted">
+                          À {{ listed(one.recipients) }}, fait par
+                          {{ nameOf(one.by) }}, le {{ formatMoment(one.at) }}
+                        </p>
+                      </div>
+                      <a
+                        aeButton
+                        size="sm"
+                        download
+                        [href]="'/api/letters/' + one.id + '/file'"
+                        >Télécharger<span class="ae-sr">
+                          le courrier du {{ formatMoment(one.at) }}</span
+                        ></a
+                      >
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
           </aside>
         </div>
       } @else if (!problem()) {
@@ -304,6 +338,13 @@ type PastAbsence = History['absences'][number];
           [withHistory]="false"
           (done)="finish($event)"
           (closed)="handled.set(null)"
+        />
+      }
+      @if (topic(); as about) {
+        <gadia-letters-drawer
+          [topic]="about"
+          (done)="finish($event)"
+          (closed)="topic.set(null)"
         />
       }
       @if (isExempting() || exempted()) {
@@ -330,6 +371,7 @@ export class PupilHistory {
   protected readonly fullDay = fullDay;
   protected readonly formatDay = formatDay;
   protected readonly counted = counted;
+  protected readonly listed = listed;
   protected readonly stateOf = stateOf;
   protected readonly isToHandle = isToHandle;
   protected readonly writeMinute = writeMinute;
@@ -379,6 +421,7 @@ export class PupilHistory {
     () => this.history()?.halfDays.filter(({ isToCheck }) => isToCheck).length,
   );
   protected readonly isExempting = signal(false);
+  protected readonly topic = signal<LetterTopic | null>(null);
   protected readonly exempted = signal<Exemption | undefined>(undefined);
   protected readonly summary = computed(() => {
     const history = this.history();
@@ -426,6 +469,18 @@ export class PupilHistory {
     this.handled.set([{ ...absence, pupil: this.history()!.pupil }]);
   }
 
+  /** An absence that the school has accepted needs no letter */
+  protected write() {
+    const { pupil, absences } = this.history()!;
+    this.topic.set({
+      pupils: [pupil],
+      absences: absences.filter(
+        ({ isVoided, isJustified }) => !isVoided && !isJustified,
+      ),
+      month: this.reached()[0]?.month,
+    });
+  }
+
   protected follow({ month, reached }: Month, isHandled: boolean) {
     const body = { pupilId: this.id(), threshold: reached, isHandled };
     this.change.send(
@@ -451,6 +506,7 @@ export class PupilHistory {
 
   protected finish(text: string) {
     this.handled.set(null);
+    this.topic.set(null);
     this.closeExemption();
     this.toaster.show(text, { tone: 'success' });
     this.load();

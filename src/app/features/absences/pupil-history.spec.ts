@@ -49,6 +49,7 @@ const history = (handled: object | null, exemptions: object[] = []) => ({
     },
   ],
   exemptions,
+  letters: [],
   subjects: [PE, { id: 'maths', name: 'Mathématiques' }],
 });
 

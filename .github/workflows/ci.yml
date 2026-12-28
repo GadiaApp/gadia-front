@@ -57,6 +57,13 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bunx playwright install --with-deps chromium firefox webkit
+      - name: Install Typst, which makes the letters
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/typst.tar.xz" \
+            https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
+          echo "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c  $RUNNER_TEMP/typst.tar.xz" | sha256sum -c
+          tar -xJf "$RUNNER_TEMP/typst.tar.xz" -C "$RUNNER_TEMP" --strip-components 1
+          echo "TYPST_PATH=$RUNNER_TEMP/typst" >> "$GITHUB_ENV"
       - run: bun run e2e --project=${{ matrix.project }}
         env:
           E2E_ALL: 1
