@@ -138,6 +138,28 @@ export function teacherAtWork(rank: number) {
   ).trim();
 }
 
+const FIND_HEAD_TEACHER = `
+  const [login, day] = process.argv.slice(1);
+  const { rows } = await client.query(
+    \`select h.login from accounts a
+     join teachings t on t.teacher_id = a.person_id
+     join occurrences o on o.course_id = t.course_id and o.held_on = $2 and not o.is_cancelled
+     join course_groups cg on cg.course_id = t.course_id
+     join head_teachers ht on ht.group_id = cg.group_id
+     join accounts h on h.person_id = ht.teacher_id
+     where a.login = $1 limit 1\`,
+    [login, day],
+  );
+  await client.end();
+  console.log(rows[0].login);
+`;
+
+/** The head teacher of the class that this teacher has today */
+export function headTeacherOfClassOf(login: string) {
+  const day = new Date().toLocaleDateString('sv');
+  return changeDatabase(FIND_HEAD_TEACHER, login, day).trim();
+}
+
 /** Login of the first account whose label starts so */
 export function loginOf(label: string): string {
   const lines = readFileSync(join(ROOT, 'accounts.txt'), 'utf8').split('\n');

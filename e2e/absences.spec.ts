@@ -1,0 +1,152 @@
+import { Page } from '@playwright/test';
+
+import {
+  activeLogin,
+  checkScreen,
+  expect,
+  headTeacherOfClassOf,
+  setUpSecondStep,
+  signIn,
+  signOut,
+  teacherAtWork,
+  test,
+} from './school';
+
+const NAMES = ['computer', 'phone', 'firefox', 'webkit'];
+
+/** After the teachers of the other tests about the roll call */
+const FIRST_RANK = 24;
+
+/** The teacher notes the first pupil as absent, and the second one as late */
+async function callRoll(page: Page, login: string) {
+  await page.goto('/appel');
+  await signIn(page, login);
+  const rowOf = (index: number) => page.locator('ae-roll-call-row').nth(index);
+  await rowOf(0).getByRole('radio', { name: 'Absent' }).press('Space');
+  await rowOf(1).getByRole('radio', { name: 'Retard' }).press('Space');
+  await expect(page.getByText('1 absent, 1 retard').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Terminer l’appel' }).last().click();
+  const sheet = page.getByRole('dialog');
+  const done = page.getByText('Appel terminé');
+  await expect(done.or(sheet)).toBeVisible();
+  if (await sheet.isVisible())
+    await sheet.getByRole('button', { name: 'Terminer l’appel' }).click();
+  await expect(done).toBeVisible();
+  await signOut(page);
+}
+
+test('follows an absence from the roll call to the decision', async ({
+  page,
+  request,
+}, { project }) => {
+  test.setTimeout(180_000);
+  const rank = FIRST_RANK + NAMES.indexOf(project.name);
+  const teacher = await activeLogin(request, teacherAtWork(rank));
+  await callRoll(page, teacher);
+
+  await page.goto('/absences');
+  await signIn(page, await activeLogin(request, 'louise.boyer'));
+  await setUpSecondStep(page);
+  await page.goto('/absences');
+  await expect(
+    page.getByRole('heading', { name: /appels? pas/ }),
+  ).toBeVisible();
+  await expect(page.getByText(/^Mis à jour à/)).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: /\d retards?/ }),
+  ).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-day-${project.name}.png`,
+    fullPage: true,
+  });
+
+  const isWide = page.viewportSize()!.width >= 768;
+  const away = page.getByRole(isWide ? 'region' : 'list', { name: 'Absents' });
+  await away.getByRole('button').first().click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByRole('radio', { name: 'Acceptée' }).press('Space');
+  await drawer.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(drawer.getByText('Choisissez un motif')).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-drawer-${project.name}.png`,
+    fullPage: true,
+  });
+  await drawer.getByLabel('Motif').selectOption({ index: 1 });
+  await drawer.getByLabel('Note, facultative').fill('Vu avec sa mère.');
+  await drawer.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(away.getByText('Absence justifiée').first()).toBeVisible();
+
+  await away.getByRole('button').first().click();
+  await expect(drawer.getByLabel('Note, facultative')).toHaveValue(
+    'Vu avec sa mère.',
+  );
+  await drawer.getByRole('link', { name: 'Voir toutes ses absences' }).click();
+  await expect(page).toHaveURL(/\/absences\/eleves\//);
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText('Acceptée')).toBeVisible();
+  await expect(page.getByText('Vu avec sa mère.')).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-pupil-${project.name}.png`,
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: /^Modifier/ }).click();
+  await drawer.getByRole('radio', { name: 'Refusée' }).press('Space');
+  await drawer.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Refusée')).toBeVisible();
+});
+
+test('shows the week to the head teacher, without any reason', async ({
+  page,
+  request,
+}, { project }) => {
+  test.setTimeout(180_000);
+  const rank = FIRST_RANK + NAMES.length + NAMES.indexOf(project.name);
+  const teacher = await activeLogin(request, teacherAtWork(rank));
+  await callRoll(page, teacher);
+  const head = await activeLogin(request, headTeacherOfClassOf(teacher));
+  await page.goto('/ma-classe/absences');
+  await signIn(page, head);
+  await expect(
+    page.getByText('Absence', { exact: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByText(/Les motifs sont vus seulement/)).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-class-${project.name}.png`,
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Semaine précédente' }).click();
+  await expect(page.getByText('Rien de noté cette semaine')).toBeVisible();
+});
+
+test('lets the management choose the reasons', async ({ page, request }, {
+  project,
+}) => {
+  test.setTimeout(120_000);
+  const name = `Stage ${project.name}`;
+  await page.goto('/reglages');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await page.goto('/reglages');
+  await expect(
+    page.getByRole('heading', { name: 'Motifs d’absence' }),
+  ).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-settings-${project.name}.png`,
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Ajouter un motif' }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByLabel('Nom du motif').fill(name);
+  await checkScreen(page);
+  await drawer.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(drawer).toBeHidden();
+  const added = page.getByRole('group', { name });
+  await added.getByRole('button', { name: 'Retirer' }).click();
+  await expect(added).toBeHidden();
+});

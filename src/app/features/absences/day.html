@@ -1,0 +1,315 @@
+<gadia-page-layout compact>
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Absences et retards</h1>
+      <p class="ae-ui ae-muted">{{ title() }}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      @if (board(); as known) {
+        <ae-freshness [time]="formatClock(known.readAt)" [stale]="isStale()" />
+      }
+      @if (canMove) {
+        <div class="flex items-center gap-2">
+          <button
+            aeIconButton
+            outlined
+            icon="caret-left"
+            label="Jour précédent"
+            (click)="move(-1)"
+          ></button>
+          <button aeButton [disabled]="isToday()" (click)="goTo(null)">
+            Aujourd’hui
+          </button>
+          <button
+            aeIconButton
+            outlined
+            icon="caret-right"
+            label="Jour suivant"
+            [disabled]="isToday()"
+            (click)="move(1)"
+          ></button>
+        </div>
+      }
+    </div>
+  </div>
+  @if (isStale()) {
+    <ae-banner tone="warning" heading="Gadia ne reçoit plus les appels">
+      La liste ci-dessous peut être incomplète : un élève qui n’y est pas n’est
+      pas forcément présent. En cas de doute, appelez la salle.
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  } @else if (problem()) {
+    <ae-banner tone="danger">
+      {{ problem() }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (board(); as known) {
+    @if (known.uncalled.length || known.out.length || known.lateLists.length) {
+      <section class="flex flex-col gap-3" aria-labelledby="todo">
+        <h2 id="todo" class="ae-heading">
+          {{ isToday() ? "À suivre" : "À vérifier" }}
+        </h2>
+        <div class="grid items-start gap-3 lg:grid-cols-2">
+          @if (known.uncalled.length; as total) {
+            <ae-task-tile
+              [heading]="counted(total, 'appel pas fait', 'appels pas faits')"
+            >
+              @for (one of known.uncalled; track one.lesson.id) {
+                <li
+                  aeTaskLine
+                  [heading]="namesOf(one.lesson)"
+                  [detail]="detailOf(one.lesson)"
+                >
+                  @if (canCall) {
+                    <a
+                      aeActions
+                      aeButton
+                      size="sm"
+                      [routerLink]="['/appel', one.lesson.id]"
+                      >Faire l’appel<span class="ae-sr">
+                        de {{ namesOf(one.lesson) }}</span
+                      ></a
+                    >
+                  }
+                </li>
+              }
+            </ae-task-tile>
+          }
+          @if (known.out.length; as total) {
+            <ae-task-tile
+              [heading]="
+                counted(total, 'élève sorti du cours', 'élèves sortis du cours')
+              "
+            >
+              @for (one of known.out; track one.pupil.id + one.lesson.id) {
+                <li
+                  aeTaskLine
+                  [heading]="listedName(one.pupil) + ', ' + classOf(one.pupil)"
+                  [detail]="
+                    places[one.to] +
+                    ', depuis ' +
+                    writeMinute(one.minute) +
+                    ', cours de ' +
+                    one.lesson.subject.name
+                  "
+                >
+                  @if (canCall) {
+                    <a
+                      aeActions
+                      aeButton
+                      size="sm"
+                      [routerLink]="['/appel', one.lesson.id]"
+                      >Ouvrir l’appel<span class="ae-sr">
+                        pour {{ nameOf(one.pupil) }}</span
+                      ></a
+                    >
+                  }
+                </li>
+              }
+            </ae-task-tile>
+          }
+          @if (known.lateLists.length; as total) {
+            <ae-task-tile
+              [heading]="
+                counted(
+                  total,
+                  'appel arrivé en retard',
+                  'appels arrivés en retard'
+                )
+              "
+            >
+              @for (one of known.lateLists; track one.lesson.id) {
+                <li
+                  aeTaskLine
+                  [heading]="namesOf(one.lesson)"
+                  [detail]="
+                    'Fait à ' +
+                    formatClock(one.madeAt) +
+                    ', reçu à ' +
+                    formatClock(one.receivedAt)
+                  "
+                ></li>
+              }
+            </ae-task-tile>
+          }
+        </div>
+      </section>
+    }
+    <section class="flex flex-col gap-3" aria-labelledby="away">
+      @if (known.absences.length) {
+        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div class="flex flex-col gap-0.5">
+            <h2 id="away" class="ae-heading">{{ heading() }}</h2>
+            <p class="ae-small ae-muted">{{ progress() }}</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            @if (canHandle) {
+              <ae-segmented-control
+                label="Absences montrées"
+                [options]="filters"
+                [value]="shown()"
+                (valueChange)="filterShown($event)"
+              />
+            }
+            <select
+              #group
+              aeInput
+              class="w-44"
+              aria-label="Classe"
+              (change)="filterClass(group.value)"
+            >
+              <option value="">Toutes les classes</option>
+              @for (name of classes(); track name) {
+                <option [value]="name" [selected]="name === className()">
+                  {{ name }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+        @if (canHandle && isWide()) {
+          <ae-bulk-action-bar
+            [count]="chosen().length"
+            (cleared)="selected.set([])"
+          >
+            <button
+              aeButton
+              size="sm"
+              variant="primary"
+              (click)="handled.set(chosen())"
+            >
+              Traiter ensemble
+            </button>
+          </ae-bulk-action-bar>
+        }
+        @if (isWide()) {
+          <ae-data-table
+            label="Absents"
+            [columns]="columns"
+            [rows]="rows()"
+            [rowName]="rowName"
+            [selectable]="canHandle"
+            [(selected)]="selected"
+          >
+            <ng-template aeCell="name" let-row>
+              @if (row.handling) {
+                <button
+                  type="button"
+                  class="ae-link ae-strong"
+                  (click)="open(row)"
+                >
+                  {{ listedName(row.pupil) }}
+                </button>
+              } @else {
+                <strong>{{ listedName(row.pupil) }}</strong>
+              }
+            </ng-template>
+            <ng-template aeCell="className" let-row>{{
+              classOf(row.pupil)
+            }}</ng-template>
+            <ng-template aeCell="span" let-row>
+              {{ spanOf(row) }}
+              @if (row.toCheck.length; as total) {
+                <span class="ae-small ae-muted block"
+                  >{{ counted(total, "cours", "cours") }} sans appel</span
+                >
+              }
+            </ng-template>
+            <ng-template aeCell="kind" let-row
+              ><ae-attendance-chip
+                [kind]="row.isJustified ? 'justified' : 'absence'"
+            /></ng-template>
+            <ng-template aeCell="state" let-row>
+              @if (row.handling; as handling) {
+                <span class="flex flex-wrap items-center gap-2">
+                  <ae-absence-file-chip [state]="stateOf(handling)" />
+                  @if (handling.isToReview) {
+                    <ae-badge tone="warning">À revoir</ae-badge>
+                  }
+                </span>
+              } @else if (row.isRelative) {
+                <span class="ae-small ae-muted">Pour un collègue</span>
+              }
+            </ng-template>
+            Aucune absence ne correspond à ces choix.
+          </ae-data-table>
+        } @else {
+          <ul aeLines aria-label="Absents">
+            @for (row of rows(); track row.id) {
+              <li aeLine>
+                <div aeLineText>
+                  <p class="ae-body ae-strong">{{ listedName(row.pupil) }}</p>
+                  <p class="ae-small ae-muted">
+                    {{ classOf(row.pupil) }}, {{ spanOf(row).toLowerCase() }}
+                  </p>
+                  <span
+                    ><ae-attendance-chip
+                      [kind]="row.isJustified ? 'justified' : 'absence'"
+                  /></span>
+                </div>
+                @if (row.handling) {
+                  <button aeButton (click)="open(row)">
+                    Traiter<span class="ae-sr">
+                      l’absence de {{ nameOf(row.pupil) }}</span
+                    >
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li class="ae-ui ae-muted">
+                Aucune absence ne correspond à ces choix.
+              </li>
+            }
+          </ul>
+        }
+      } @else {
+        <h2 id="away" class="ae-sr">Absents</h2>
+        <div class="ae-card">
+          <ae-empty-state [icon]="empty().icon" [heading]="empty().heading">
+            {{ empty().text }}
+          </ae-empty-state>
+        </div>
+      }
+      @if (missingClasses()) {
+        <p class="ae-ui ae-muted">
+          Il manque un appel pour : {{ missingClasses() }}. D’autres élèves
+          peuvent être absents.
+        </p>
+      }
+    </section>
+    @if (known.lates.length; as total) {
+      <section class="flex flex-col gap-3" aria-labelledby="lates">
+        <h2 id="lates" class="ae-heading">{{ counted(total, "retard") }}</h2>
+        <ul aeLines>
+          @for (one of known.lates; track one.pupil.id + one.lesson.id) {
+            <li aeLine>
+              <div aeLineText>
+                <p class="ae-body ae-strong">
+                  {{ listedName(one.pupil) }}, {{ classOf(one.pupil) }}
+                </p>
+                <p class="ae-small ae-muted">
+                  {{ one.lesson.subject.name }} à
+                  {{ writeMinute(one.lesson.startMinute) }}
+                </p>
+              </div>
+              <ae-attendance-chip
+                kind="late"
+                [duration]="counted(one.minutes, 'minute')"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="6" />
+  }
+  @if (handled(); as list) {
+    <gadia-handle-drawer
+      [absences]="list"
+      (done)="finish($event)"
+      (closed)="handled.set(null)"
+    />
+  }
+</gadia-page-layout>

@@ -125,10 +125,35 @@ export const routes: Routes = [
     title: 'Appel',
     canActivate: [signedInGuard, abilityGuard],
     canDeactivate: [unsavedGuard],
-    data: { action: 'attendance.call' },
+    data: { action: ['attendance.call', 'attendance.correct'] },
     loadComponent: async () =>
       (await withAttendance(import('@features/roll-call/roll-call')))
         .RollCallPage,
+  },
+  {
+    path: 'absences',
+    title: 'Absences et retards',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'attendance.day' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/absences/day'))).AbsencesOfDay,
+  },
+  {
+    path: 'absences/eleves/:id',
+    title: 'Absences d’un élève',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'attendance.handle' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/absences/pupil-history')))
+        .PupilHistory,
+  },
+  {
+    path: 'ma-classe/absences',
+    title: 'Absences de ma classe',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'attendance.class' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/absences/class-week'))).ClassWeek,
   },
   {
     path: 'emploi-du-temps/ensemble',

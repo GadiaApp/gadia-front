@@ -7,6 +7,7 @@ import { Abilities } from '@core/abilities';
  */
 export const PAGE_GROUPS = [
   'Emploi du temps',
+  'Vie scolaire',
   'Établissement',
   'Personnes',
   'Administration',
@@ -116,6 +117,26 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('timetable.build'),
   },
   {
+    address: '/absences',
+    group: 'Vie scolaire',
+    icon: 'user-minus',
+    label: 'Absences et retards',
+    detail:
+      'Voyez qui manque aujourd’hui, et les appels qui ne sont pas encore faits.',
+    button: 'Voir les absents',
+    isOpen: (abilities) => abilities.can('attendance.day'),
+  },
+  {
+    address: '/ma-classe/absences',
+    group: 'Vie scolaire',
+    icon: 'users-three',
+    label: 'Absences de ma classe',
+    detail:
+      'Suivez les absences et les retards de la classe dont vous êtes professeur principal.',
+    button: 'Voir la semaine',
+    isOpen: (abilities) => abilities.can('attendance.class'),
+  },
+  {
     address: '/classes',
     group: 'Établissement',
     icon: 'chalkboard-teacher',
@@ -213,7 +234,8 @@ export const SCHOOL_PAGES: PageEntry[] = [
     group: 'Administration',
     icon: 'gear-six',
     label: 'Réglages',
-    detail: 'Changez le nom et le logo de l’établissement, ou certains droits.',
+    detail:
+      'Changez le nom et le logo de l’établissement, les motifs d’absence ou certains droits.',
     button: 'Ouvrir les réglages',
     isOpen: (abilities) => abilities.can('school.update'),
   },

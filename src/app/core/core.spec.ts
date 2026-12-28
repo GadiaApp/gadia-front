@@ -85,6 +85,22 @@ describe('core', () => {
       http.expectOne('/api/account/events?before=x');
     });
 
+    it('does not count a page that reads itself again as a use', () => {
+      const api = TestBed.inject(ApiClient);
+      let uses = 0;
+      api.answered.subscribe(() => uses++);
+      api.callQuietly('my_account.list_sessions').subscribe();
+      const quiet = http.expectOne(SESSIONS);
+      expect(quiet.request.headers.get('x-gadia-background')).toBe('1');
+      quiet.flush({ success: true, data: [] });
+      expect(uses).toBe(0);
+      api.call('my_account.list_sessions').subscribe();
+      const usual = http.expectOne(SESSIONS);
+      expect(usual.request.headers.has('x-gadia-background')).toBeFalse();
+      usual.flush({ success: true, data: [] });
+      expect(uses).toBe(1);
+    });
+
     it('says why the API refuses, and how long to wait', () => {
       const failure = failureOf(() =>
         refuse(SESSIONS, 429, 'E_TOO_MANY_ATTEMPTS', { 'Retry-After': '90' }),
