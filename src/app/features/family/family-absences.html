@@ -50,6 +50,12 @@
               }}</span>
             </h2>
           </div>
+          @if (one.child.leave.regime || one.child.leave.permission) {
+            <p class="ae-small ae-muted">
+              {{ regimeText(one.child.leave) }}.
+              {{ permissionText(one.child.leave) }}.
+            </p>
+          }
           @if (one.request; as absence) {
             <ae-request-card
               [notice]="

@@ -158,6 +158,39 @@ export const routes: Routes = [
         .PupilHistory,
   },
   {
+    path: 'absences/regimes',
+    title: 'Régimes et sorties',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'attendance.handle' },
+    loadComponent: async () =>
+      (await import('@features/absences/leave-rules')).LeaveRules,
+  },
+  {
+    path: 'permanence',
+    title: 'Permanence et CDI',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'attendance.study' },
+    loadComponent: async () =>
+      (await import('@features/study/study-day')).StudyDayPage,
+  },
+  {
+    path: 'permanence/:day/:start/:end/:where',
+    title: 'Appel en permanence',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'attendance.study' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/study/study-call')))
+        .StudyCallPage,
+  },
+  {
+    path: 'sorties',
+    title: 'Sorties',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'attendance.study' },
+    loadComponent: async () => (await import('@features/study/gate')).Gate,
+  },
+  {
     path: 'ma-classe/absences',
     title: 'Absences de ma classe',
     canActivate: [signedInGuard, abilityGuard],

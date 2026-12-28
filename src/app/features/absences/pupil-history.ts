@@ -32,6 +32,7 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
 import { formatDay, formatMoment } from '@shared/dates';
+import { permissionText, regimeText } from '@shared/leave-texts';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, listed } from '@shared/texts';
@@ -49,6 +50,7 @@ import { Exemption, ExemptionDrawer } from './exemption-drawer';
 import { FamilyMessages } from './family-messages';
 import { countYear, exemptionDays, thresholdText } from './half-day-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
+import { LeaveDrawer } from './leave-drawer';
 import { LettersDrawer, LetterTopic } from './letters-drawer';
 
 type Month = History['months'][number];
@@ -77,6 +79,7 @@ type PastAbsence = History['absences'][number];
     ExemptionDrawer,
     FamilyMessages,
     HandleDrawer,
+    LeaveDrawer,
     LettersDrawer,
     PageLayout,
   ],
@@ -300,6 +303,18 @@ type PastAbsence = History['absences'][number];
                 Ajouter une dispense
               </button>
             </section>
+            <section class="flex flex-col gap-3" aria-labelledby="leave">
+              <h2 id="leave" class="ae-heading">Régime et sorties</h2>
+              <p class="ae-ui">{{ regimeText(known.leave) }}</p>
+              <p class="ae-ui">{{ permissionText(known.leave) }}</p>
+              <button
+                aeButton
+                class="self-start"
+                (click)="isChangingLeave.set(true)"
+              >
+                Modifier<span class="ae-sr"> le régime et les sorties</span>
+              </button>
+            </section>
             @if (known.letters.length) {
               <section class="flex flex-col gap-3" aria-labelledby="letters">
                 <h2 id="letters" class="ae-heading">Courriers</h2>
@@ -340,6 +355,14 @@ type PastAbsence = History['absences'][number];
           (closed)="handled.set(null)"
         />
       }
+      @if (isChangingLeave()) {
+        <gadia-leave-drawer
+          [pupils]="[history()!.pupil]"
+          [rule]="history()!.leave"
+          (done)="finish($event)"
+          (closed)="isChangingLeave.set(false)"
+        />
+      }
       @if (topic(); as about) {
         <gadia-letters-drawer
           [topic]="about"
@@ -372,6 +395,8 @@ export class PupilHistory {
   protected readonly formatDay = formatDay;
   protected readonly counted = counted;
   protected readonly listed = listed;
+  protected readonly regimeText = regimeText;
+  protected readonly permissionText = permissionText;
   protected readonly stateOf = stateOf;
   protected readonly isToHandle = isToHandle;
   protected readonly writeMinute = writeMinute;
@@ -421,6 +446,7 @@ export class PupilHistory {
     () => this.history()?.halfDays.filter(({ isToCheck }) => isToCheck).length,
   );
   protected readonly isExempting = signal(false);
+  protected readonly isChangingLeave = signal(false);
   protected readonly topic = signal<LetterTopic | null>(null);
   protected readonly exempted = signal<Exemption | undefined>(undefined);
   protected readonly summary = computed(() => {
@@ -507,6 +533,7 @@ export class PupilHistory {
   protected finish(text: string) {
     this.handled.set(null);
     this.topic.set(null);
+    this.isChangingLeave.set(false);
     this.closeExemption();
     this.toaster.show(text, { tone: 'success' });
     this.load();

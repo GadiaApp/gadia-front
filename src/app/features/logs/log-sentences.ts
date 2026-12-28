@@ -234,6 +234,7 @@ const PARTS: Record<Action, string> = {
   'attendance.day': 'les absents du jour',
   'attendance.class': 'les absences d’une classe',
   'attendance.handle': 'les absences',
+  'attendance.study': 'l’appel en permanence ou les sorties',
   'attendance.settings': 'les réglages de l’appel et des absences',
   'absence.follow': 'les absences',
   'absence.justify': 'les messages d’absence',
