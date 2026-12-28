@@ -116,6 +116,10 @@ export function hintOf(pupil: Pupil, isFinished: boolean) {
   }
   const doubt = doubtOf(pupil);
   if (doubt) return doubt;
+  if (pupil.exemption && !isFinished)
+    return pupil.exemption.mustAttend
+      ? 'Dispense : vient quand même en cours'
+      : 'Dispense notée par la vie scolaire';
   return joinedOn
     ? `Dans la classe depuis le ${formatShortDay(joinedOn)}`
     : undefined;

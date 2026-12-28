@@ -231,7 +231,7 @@ const PARTS: Record<Action, string> = {
   'attendance.day': 'les absents du jour',
   'attendance.class': 'les absences d’une classe',
   'attendance.handle': 'les absences',
-  'attendance.settings': 'les motifs d’absence ou le délai des appels',
+  'attendance.settings': 'les réglages de l’appel et des absences',
   'absence.follow': 'les absences',
   'absence.justify': 'les messages d’absence',
   'absence.reason': 'le motif d’une absence',
@@ -261,6 +261,9 @@ function describeTarget(access: Access) {
     (action.startsWith('attendance.') && !isAboutPupil)
   )
     return part;
+  if (targetKind === 'pupil_document' && targetPerson)
+    return `un justificatif ${of(inside(targetPerson))}`;
+  if (targetKind === 'withdrawn_message') return 'un message d’absence retiré';
   if (targetKind === 'absence') return 'une absence ou une sortie';
   if (targetKind === 'lesson') return 'un cours du jour';
   if (targetKind === 'import') return 'un import de fichiers';

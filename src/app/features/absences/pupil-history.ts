@@ -14,6 +14,7 @@ import {
   AeBanner,
   AeBreadcrumbs,
   AeButton,
+  AeCounts,
   AeEmptyState,
   AeLine,
   AeLines,
@@ -29,7 +30,8 @@ import { forkJoin, Subscription } from 'rxjs';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
-import { formatDay } from '@shared/dates';
+import { injectChange } from '@shared/change';
+import { formatDay, formatMoment } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, listed } from '@shared/texts';
@@ -43,13 +45,17 @@ import {
   spanOf,
   stateOf,
 } from './absence-texts';
+import { Exemption, ExemptionDrawer } from './exemption-drawer';
 import { FamilyMessages } from './family-messages';
+import { countYear, exemptionDays, thresholdText } from './half-day-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
 
+type Month = History['months'][number];
 type PastAbsence = History['absences'][number];
 
 /**
- * Absences and late arrivals of a pupil since the start of the year, the last ones first.
+ * Absences and late arrivals of a pupil since the start of the year, the last ones first, with the
+ * half-days that they make and the subjects that the pupil is exempted from.
  */
 @Component({
   selector: 'gadia-pupil-history',
@@ -61,11 +67,13 @@ type PastAbsence = History['absences'][number];
     AeBanner,
     AeBreadcrumbs,
     AeButton,
+    AeCounts,
     AeEmptyState,
     AeLine,
     AeLines,
     AeLineText,
     AeSkeletonRows,
+    ExemptionDrawer,
     FamilyMessages,
     HandleDrawer,
     PageLayout,
@@ -88,97 +96,205 @@ type PastAbsence = History['absences'][number];
         </ae-banner>
       }
       @if (history(); as known) {
-        @if (!known.absences.length && !known.lates.length) {
-          <div class="ae-card">
-            <ae-empty-state
-              icon="check-circle"
-              heading="Aucune absence, aucun retard"
+        @for (one of toFollow(); track one.month) {
+          <ae-banner tone="info" [heading]="'À suivre : ' + thresholdText(one)">
+            Gadia ne signale rien tout seul à l’académie.
+            <button
+              aeActions
+              aeButton
+              size="sm"
+              [disabled]="change.sending()"
+              (click)="follow(one, true)"
             >
-              Depuis le {{ formatDay(known.from) }}, dans les appels reçus.
-            </ae-empty-state>
-          </div>
+              Noter comme suivi
+            </button>
+          </ae-banner>
         }
-        @if (absences().length) {
-          <section class="flex flex-col gap-3" aria-labelledby="absences">
-            <h2 id="absences" class="ae-heading">Absences</h2>
-            <ul aeLines layout="roomy">
-              @for (one of absences(); track one.id) {
-                <li aeLine>
-                  <div aeLineText>
-                    <p class="ae-body ae-strong">
-                      {{ fullDay(one.date) }}, {{ spanOf(one).toLowerCase() }}
-                    </p>
-                    @if (one.missed.length) {
-                      <p class="ae-small ae-muted">{{ missedOf(one) }}</p>
-                    }
-                    @if (reasonOf(one); as reason) {
-                      <p class="ae-small">Motif : {{ reason }}</p>
-                    }
-                    @if (one.handling.familyMessage; as message) {
-                      <p class="ae-small whitespace-pre-line break-words">
-                        Dit à la famille : « {{ message }} »
-                      </p>
-                    }
-                    @if (one.handling.comment; as comment) {
-                      <p class="ae-small whitespace-pre-line break-words">
-                        {{ comment }}
-                      </p>
-                    }
-                    <span class="flex flex-wrap items-center gap-2">
-                      @if (one.isVoided) {
-                        <ae-badge>Annulée : l’élève était là</ae-badge>
-                      } @else {
-                        <ae-absence-file-chip [state]="stateOf(one.handling)" />
-                        @if (one.handling.isToReview) {
-                          <ae-badge tone="warning">À revoir</ae-badge>
+        @if (change.problem(); as text) {
+          <ae-banner tone="danger">{{ text }}</ae-banner>
+        }
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-start">
+          <div class="flex min-w-0 flex-1 flex-col gap-6">
+            @if (!known.absences.length && !known.lates.length) {
+              <div class="ae-card">
+                <ae-empty-state
+                  icon="check-circle"
+                  heading="Aucune absence, aucun retard"
+                >
+                  Depuis le {{ formatDay(known.from) }}, dans les appels reçus.
+                </ae-empty-state>
+              </div>
+            }
+            @if (absences().length) {
+              <section class="flex flex-col gap-3" aria-labelledby="absences">
+                <h2 id="absences" class="ae-heading">Absences</h2>
+                <ul aeLines layout="roomy">
+                  @for (one of absences(); track one.id) {
+                    <li aeLine>
+                      <div aeLineText>
+                        <p class="ae-body ae-strong">
+                          {{ fullDay(one.date) }},
+                          {{ spanOf(one).toLowerCase() }}
+                        </p>
+                        @if (one.missed.length) {
+                          <p class="ae-small ae-muted">{{ missedOf(one) }}</p>
                         }
+                        @if (reasonOf(one); as reason) {
+                          <p class="ae-small">Motif : {{ reason }}</p>
+                        }
+                        @if (one.handling.familyMessage; as message) {
+                          <p class="ae-small whitespace-pre-line break-words">
+                            Dit à la famille : « {{ message }} »
+                          </p>
+                        }
+                        @if (one.handling.comment; as comment) {
+                          <p class="ae-small whitespace-pre-line break-words">
+                            {{ comment }}
+                          </p>
+                        }
+                        <span class="flex flex-wrap items-center gap-2">
+                          @if (one.isVoided) {
+                            <ae-badge>Annulée : l’élève était là</ae-badge>
+                          } @else {
+                            <ae-absence-file-chip
+                              [state]="stateOf(one.handling)"
+                            />
+                            @if (one.handling.isToReview) {
+                              <ae-badge tone="warning">À revoir</ae-badge>
+                            }
+                          }
+                        </span>
+                      </div>
+                      @if (!one.isVoided) {
+                        <button aeButton (click)="open(one)">
+                          {{ isToHandle(one) ? 'Traiter' : 'Modifier' }}
+                          <span class="ae-sr"
+                            >l’absence du {{ fullDay(one.date).toLowerCase() }},
+                            {{ writeMinute(one.startMinute) }}</span
+                          >
+                        </button>
                       }
-                    </span>
-                  </div>
-                  @if (!one.isVoided) {
-                    <button aeButton (click)="open(one)">
-                      {{ isToHandle(one) ? 'Traiter' : 'Modifier' }}
-                      <span class="ae-sr"
-                        >l’absence du {{ fullDay(one.date).toLowerCase() }},
-                        {{ writeMinute(one.startMinute) }}</span
-                      >
-                    </button>
+                    </li>
                   }
-                </li>
+                </ul>
+              </section>
+            }
+            @if (known.statements.length) {
+              <section class="flex flex-col gap-3" aria-labelledby="messages">
+                <h2 id="messages" class="ae-heading">Messages de la famille</h2>
+                <gadia-family-messages
+                  withPeriod
+                  [messages]="known.statements"
+                />
+              </section>
+            }
+            @if (lates().length) {
+              <section class="flex flex-col gap-3" aria-labelledby="lates">
+                <h2 id="lates" class="ae-heading">Retards</h2>
+                <ul aeLines>
+                  @for (one of lates(); track one.lesson.id) {
+                    <li aeLine>
+                      <div aeLineText>
+                        <p class="ae-body ae-strong">
+                          {{ fullDay(one.lesson.date) }}
+                        </p>
+                        <p class="ae-small ae-muted">
+                          {{ one.lesson.subject.name }} à
+                          {{ writeMinute(one.lesson.startMinute) }}
+                        </p>
+                      </div>
+                      <ae-attendance-chip
+                        kind="late"
+                        [duration]="counted(one.minutes, 'minute')"
+                      />
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+          <aside
+            class="flex flex-col gap-6 lg:w-80 lg:flex-none"
+            aria-label="Résumé"
+          >
+            <div class="flex flex-col gap-3">
+              <ae-counts
+                heading="Cette année"
+                layout="list"
+                [counts]="counts()"
+              />
+              @if (halvesToCheck(); as total) {
+                <p class="ae-small ae-muted">
+                  {{ counted(total, 'demi-journée', 'demi-journées') }} à
+                  vérifier : il manque un appel.
+                </p>
               }
-            </ul>
-          </section>
-        }
-        @if (known.statements.length) {
-          <section class="flex flex-col gap-3" aria-labelledby="messages">
-            <h2 id="messages" class="ae-heading">Messages de la famille</h2>
-            <gadia-family-messages withPeriod [messages]="known.statements" />
-          </section>
-        }
-        @if (lates().length) {
-          <section class="flex flex-col gap-3" aria-labelledby="lates">
-            <h2 id="lates" class="ae-heading">Retards</h2>
-            <ul aeLines>
-              @for (one of lates(); track one.lesson.id) {
-                <li aeLine>
-                  <div aeLineText>
-                    <p class="ae-body ae-strong">
-                      {{ fullDay(one.lesson.date) }}
-                    </p>
-                    <p class="ae-small ae-muted">
-                      {{ one.lesson.subject.name }} à
-                      {{ writeMinute(one.lesson.startMinute) }}
-                    </p>
-                  </div>
-                  <ae-attendance-chip
-                    kind="late"
-                    [duration]="counted(one.minutes, 'minute')"
-                  />
-                </li>
+              @for (one of followed(); track one.month) {
+                <p class="ae-small">
+                  {{ thresholdText(one) }} : suivi par
+                  {{ nameOf(one.handled!.by) }}, le
+                  {{ formatMoment(one.handled!.at) }}.
+                  <button
+                    type="button"
+                    class="ae-link"
+                    [disabled]="change.sending()"
+                    (click)="follow(one, false)"
+                  >
+                    Annuler ce suivi
+                  </button>
+                </p>
               }
-            </ul>
-          </section>
-        }
+            </div>
+            <section class="flex flex-col gap-3" aria-labelledby="exemptions">
+              <h2 id="exemptions" class="ae-heading">Dispenses</h2>
+              @if (known.exemptions.length) {
+                <ul aeLines>
+                  @for (one of known.exemptions; track one.id) {
+                    <li aeLine>
+                      <div aeLineText>
+                        <p class="ae-body ae-strong">{{ one.subject.name }}</p>
+                        <p class="ae-small ae-muted">
+                          {{ exemptionDays(one) }}
+                        </p>
+                        @if (one.mustAttend) {
+                          <p class="ae-small">Vient quand même en cours</p>
+                        }
+                      </div>
+                      <div
+                        role="group"
+                        class="flex flex-wrap gap-2"
+                        [attr.aria-label]="'Dispense, ' + one.subject.name"
+                      >
+                        <button aeButton size="sm" (click)="exempted.set(one)">
+                          Modifier
+                        </button>
+                        <button
+                          aeButton
+                          size="sm"
+                          variant="quiet"
+                          [disabled]="change.sending()"
+                          (click)="removeExemption(one)"
+                        >
+                          Retirer
+                        </button>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="ae-ui ae-muted">Aucune dispense cette année.</p>
+              }
+              <button
+                aeButton
+                icon="plus"
+                class="self-start"
+                (click)="isExempting.set(true)"
+              >
+                Ajouter une dispense
+              </button>
+            </section>
+          </aside>
+        </div>
       } @else if (!problem()) {
         <ae-skeleton-rows [rows]="5" />
       }
@@ -190,6 +306,15 @@ type PastAbsence = History['absences'][number];
           (closed)="handled.set(null)"
         />
       }
+      @if (isExempting() || exempted()) {
+        <gadia-exemption-drawer
+          [pupilId]="id()"
+          [subjects]="history()?.subjects ?? []"
+          [exemption]="exempted()"
+          (done)="finish($event)"
+          (closed)="closeExemption()"
+        />
+      }
     </gadia-page-layout>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -197,6 +322,10 @@ type PastAbsence = History['absences'][number];
 export class PupilHistory {
   private readonly api = inject(ApiClient);
   private readonly toaster = inject(AeToaster);
+  protected readonly change = injectChange();
+  protected readonly thresholdText = thresholdText;
+  protected readonly exemptionDays = exemptionDays;
+  protected readonly formatMoment = formatMoment;
   protected readonly nameOf = nameOf;
   protected readonly fullDay = fullDay;
   protected readonly formatDay = formatDay;
@@ -215,7 +344,7 @@ export class PupilHistory {
   protected readonly path = computed(() => {
     const history = this.history();
     return [
-      { label: 'Absences et retards', routerLink: '/absences' },
+      { label: 'Absences et retards', link: '/absences' },
       { label: history ? nameOf(history.pupil) : 'Élève' },
     ];
   });
@@ -233,6 +362,24 @@ export class PupilHistory {
         other.startMinute - one.startMinute,
     ),
   );
+  protected readonly counts = computed(() => {
+    const history = this.history();
+    return history ? countYear(history) : [];
+  });
+  private readonly reached = computed(() =>
+    (this.history()?.months ?? []).filter(({ reached }) => reached > 0),
+  );
+  protected readonly toFollow = computed(() =>
+    this.reached().filter(({ handled }) => !handled),
+  );
+  protected readonly followed = computed(() =>
+    this.reached().filter(({ handled }) => handled),
+  );
+  protected readonly halvesToCheck = computed(
+    () => this.history()?.halfDays.filter(({ isToCheck }) => isToCheck).length,
+  );
+  protected readonly isExempting = signal(false);
+  protected readonly exempted = signal<Exemption | undefined>(undefined);
   protected readonly summary = computed(() => {
     const history = this.history();
     if (!history) return '';
@@ -279,8 +426,32 @@ export class PupilHistory {
     this.handled.set([{ ...absence, pupil: this.history()!.pupil }]);
   }
 
+  protected follow({ month, reached }: Month, isHandled: boolean) {
+    const body = { pupilId: this.id(), threshold: reached, isHandled };
+    this.change.send(
+      this.api.call('pupil_follow_up.handle_threshold', {
+        params: { month },
+        body,
+      }),
+      () => this.finish(isHandled ? 'Suivi noté.' : 'Suivi annulé.'),
+    );
+  }
+
+  protected removeExemption({ id }: Exemption) {
+    this.change.send(
+      this.api.call('pupil_follow_up.remove_exemption', { params: { id } }),
+      () => this.finish('Dispense retirée.'),
+    );
+  }
+
+  protected closeExemption() {
+    this.isExempting.set(false);
+    this.exempted.set(undefined);
+  }
+
   protected finish(text: string) {
     this.handled.set(null);
+    this.closeExemption();
     this.toaster.show(text, { tone: 'success' });
     this.load();
   }

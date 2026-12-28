@@ -8,6 +8,11 @@
       @if (board(); as known) {
         <ae-freshness [time]="formatClock(known.readAt)" [stale]="isStale()" />
       }
+      @if (canHandle) {
+        <button aeButton icon="download-simple" (click)="isExporting.set(true)">
+          Exporter
+        </button>
+      }
       @if (canMove) {
         <div class="flex items-center gap-2">
           <button
@@ -50,7 +55,8 @@
       known.out.length ||
       known.lateLists.length ||
       toWarn().length ||
-      waitingTotal()
+      waitingTotal() ||
+      toFollow().length
     ) {
       <section class="flex flex-col gap-3" aria-labelledby="todo">
         <h2 id="todo" class="ae-heading">
@@ -134,6 +140,39 @@
                     'Et ' +
                     counted(total - waitingFirst().length, 'autre') +
                     ', une fois ceux-ci traités'
+                  "
+                ></li>
+              }
+            </ae-task-tile>
+          }
+          @if (toFollow().length; as total) {
+            <ae-task-tile
+              [heading]="counted(total, 'élève à suivre', 'élèves à suivre')"
+            >
+              @for (one of followFirst(); track one.pupil.id + one.month) {
+                <li
+                  aeTaskLine
+                  [heading]="listedName(one.pupil) + ', ' + classOf(one.pupil)"
+                  [detail]="thresholdText(one)"
+                >
+                  <a
+                    aeActions
+                    aeButton
+                    size="sm"
+                    [routerLink]="['/absences/eleves', one.pupil.id]"
+                    >Ouvrir<span class="ae-sr">
+                      les absences de {{ nameOf(one.pupil) }}</span
+                    ></a
+                  >
+                </li>
+              }
+              @if (total > followFirst().length) {
+                <li
+                  aeTaskLine
+                  [heading]="
+                    'Et ' +
+                    counted(total - followFirst().length, 'autre') +
+                    ', une fois ceux-ci suivis'
                   "
                 ></li>
               }
@@ -404,6 +443,12 @@
       [absences]="list"
       (done)="finish($event)"
       (closed)="handled.set(null)"
+    />
+  }
+  @if (isExporting()) {
+    <gadia-absence-export
+      (done)="finishExport($event)"
+      (closed)="isExporting.set(false)"
     />
   }
   @if (warned(); as list) {

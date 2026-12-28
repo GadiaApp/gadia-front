@@ -132,6 +132,8 @@ const TEXTS: Record<string, string> = {
   E_DOCUMENT_KNOWN: 'Ce message a déjà un document.',
   E_DOCUMENTS_FULL:
     'Vous avez déjà envoyé beaucoup de documents. Donnez celui-ci à la vie scolaire.',
+  E_EXEMPTION_OVERLAP:
+    'Cet élève est déjà dispensé de cette matière pendant ces dates.',
   E_RECIPIENTS_CHANGED:
     'La liste des responsables vient de changer. Relisez-la, puis recommencez.',
   E_ABSENCE_OVERLAP: 'Une absence est déjà notée pendant ces dates.',
