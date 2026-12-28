@@ -31,6 +31,7 @@ const pupil = (id: string, more: Partial<Pupil> = {}): Pupil => ({
   lastName: 'Martin',
   joinedOn: null,
   absentSince: null,
+  isAnnounced: false,
   isRelative: false,
   attendance: null,
   ...more,
@@ -118,6 +119,9 @@ describe('List of a roll call', () => {
       plain(hintOf(pupil('Ada', more), isFinished));
     expect(say({})).toBeUndefined();
     expect(say({ absentSince: 535 })).toBe('Manquait au cours de 8 h 55');
+    expect(say({ absentSince: 535, isAnnounced: true })).toBe(
+      'Absence annoncée',
+    );
     expect(say({ joinedOn: '2027-03-01' })).toBe(
       'Dans la classe depuis le 1er mars',
     );
@@ -180,6 +184,9 @@ describe('List of a roll call', () => {
   });
 
   it('asks about those who missed the lesson before', () => {
+    expect(
+      idsOf(doubtful(rollCall([pupil('Cléo', { isAnnounced: true })]), NONE)),
+    ).toEqual(['Cléo']);
     const all = [pupil('Ada', { absentSince: 535 }), pupil('Bo')];
     expect(idsOf(doubtful(rollCall(all), NONE))).toEqual(['Ada']);
     const draft = noteDown(NONE, all[0], ABSENT);

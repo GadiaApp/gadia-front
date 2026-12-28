@@ -5,6 +5,7 @@ import {
   decisionChanges,
   isToHandle,
   NO_CHANGE,
+  familyText,
   spanOf,
   stateOf,
   uncalledClasses,
@@ -15,6 +16,8 @@ const handling = (values: Partial<Absence['handling']> = {}) => ({
   version: 3,
   reasonId: null,
   familyState: 'none' as const,
+  familyMessage: null,
+  warnedAt: null,
   schoolState: 'open' as const,
   comment: null,
   isToReview: false,
@@ -70,13 +73,23 @@ describe('Absence texts', () => {
       familyState: NO_CHANGE,
       schoolState: 'refused',
       comment: null,
+      familyMessage: '',
     };
-    expect(decisionChanges(chosen)).toEqual({ schoolState: 'refused' });
+    expect(decisionChanges(chosen)).toEqual({
+      schoolState: 'refused',
+      familyMessage: null,
+    });
     expect(
       decisionChanges({ ...chosen, reasonId: '', comment: ' Vu à midi ' }),
-    ).toEqual({ schoolState: 'refused', reasonId: null, comment: 'Vu à midi' });
+    ).toEqual({
+      schoolState: 'refused',
+      familyMessage: null,
+      reasonId: null,
+      comment: 'Vu à midi',
+    });
     expect(decisionChanges({ ...chosen, comment: '  ' })).toEqual({
       schoolState: 'refused',
+      familyMessage: null,
       comment: null,
     });
   });
@@ -125,5 +138,33 @@ describe('Absence texts', () => {
       uncalledClasses([lesson('2de B'), lesson('1re A', '2de B')]),
     ).toEqual(['1re A', '2de B']);
     expect(classOf({ className: null })).toBe('Sans classe');
+  });
+
+  it('opens the absence again with a question to the family', () => {
+    expect(
+      decisionChanges({
+        reasonId: NO_CHANGE,
+        familyState: 'asked',
+        schoolState: 'accepted',
+        comment: null,
+        familyMessage: ' Un justificatif ? ',
+      }),
+    ).toEqual({
+      familyState: 'asked',
+      schoolState: 'open',
+      familyMessage: 'Un justificatif ?',
+    });
+  });
+
+  it('says what the family knows', () => {
+    const now = { day: '2027-03-09', minute: 700 };
+    const say = (values: Partial<Absence['handling']>) =>
+      familyText(absence({ handling: handling(values) }), now);
+    const at = (day: string) => new Date(`${day}T10:12:00`).toISOString();
+    expect(say({})).toBe('À prévenir');
+    expect(say({ warnedAt: at('2027-03-09') })).toBe('Prévenue à 10 h 12');
+    expect(say({ warnedAt: at('2027-03-08') })).toBe('Prévenue le 8 mars');
+    expect(say({ familyState: 'justified' })).toBe('A répondu');
+    expect(say({ schoolState: 'accepted' })).toBe('');
   });
 });

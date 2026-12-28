@@ -14,11 +14,10 @@ import {
 import { Pupil } from '@core/roll-call-content';
 import { listedName } from '@shared/person-name';
 
-import { writeMinute } from '../timetable/schedule';
-import { Draft, notedOf, statusOf } from './roll-call-list';
+import { doubtOf, Draft, notedOf, statusOf } from './roll-call-list';
 
 /**
- * Asks once about the pupils who missed the lesson before: it is easy to leave them present
+ * Asks once about the pupils who missed the lesson before, or whose absence is announced: it is easy to leave them present
  * without looking.
  */
 @Component({
@@ -35,9 +34,7 @@ import { Draft, notedOf, statusOf } from './roll-call-list';
           <li class="flex flex-wrap items-center gap-2 py-2">
             <div class="flex min-w-32 flex-1 flex-col">
               <strong class="ae-body">{{ nameOf(one) }}</strong>
-              <span class="ae-small ae-muted">
-                Manquait au cours de {{ writeMinute(one.absentSince!) }}.
-              </span>
+              <span class="ae-small ae-muted"> {{ doubtOf(one) }}. </span>
             </div>
             <ae-attendance-switch
               size="touch"
@@ -77,7 +74,7 @@ export class CheckSheet {
   protected readonly nameOf = listedName;
   protected readonly notedOf = notedOf;
   protected readonly statusOf = statusOf;
-  protected readonly writeMinute = writeMinute;
+  protected readonly doubtOf = doubtOf;
   protected readonly heading = computed(() =>
     this.pupils().length > 1
       ? 'Ces élèves sont-ils là ?'

@@ -43,6 +43,7 @@ import {
   spanOf,
   stateOf,
 } from './absence-texts';
+import { FamilyMessages } from './family-messages';
 import { HandleDrawer, ToHandle } from './handle-drawer';
 
 type PastAbsence = History['absences'][number];
@@ -65,6 +66,7 @@ type PastAbsence = History['absences'][number];
     AeLines,
     AeLineText,
     AeSkeletonRows,
+    FamilyMessages,
     HandleDrawer,
     PageLayout,
   ],
@@ -112,6 +114,11 @@ type PastAbsence = History['absences'][number];
                     @if (reasonOf(one); as reason) {
                       <p class="ae-small">Motif : {{ reason }}</p>
                     }
+                    @if (one.handling.familyMessage; as message) {
+                      <p class="ae-small whitespace-pre-line break-words">
+                        Dit à la famille : « {{ message }} »
+                      </p>
+                    }
                     @if (one.handling.comment; as comment) {
                       <p class="ae-small whitespace-pre-line break-words">
                         {{ comment }}
@@ -140,6 +147,12 @@ type PastAbsence = History['absences'][number];
                 </li>
               }
             </ul>
+          </section>
+        }
+        @if (known.statements.length) {
+          <section class="flex flex-col gap-3" aria-labelledby="messages">
+            <h2 id="messages" class="ae-heading">Messages de la famille</h2>
+            <gadia-family-messages withPeriod [messages]="known.statements" />
           </section>
         }
         @if (lates().length) {

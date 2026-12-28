@@ -97,31 +97,34 @@ export function describeExit({ to, minute, returnMinute }: Exit) {
     : `${place}, de ${writeMinute(minute)} à ${writeMinute(returnMinute)}`;
 }
 
+/** Why a pupil may be away. A teacher never reads what the family has written. */
+export function doubtOf({ absentSince, isAnnounced }: Pupil) {
+  if (isAnnounced) return 'Absence annoncée';
+  return absentSince === null
+    ? undefined
+    : `Manquait au cours de ${writeMinute(absentSince)}`;
+}
+
 /** What to know of a pupil before calling them, as short as possible */
-export function hintOf(
-  { attendance, absentSince, joinedOn }: Pupil,
-  isFinished: boolean,
-) {
+export function hintOf(pupil: Pupil, isFinished: boolean) {
+  const { attendance, joinedOn } = pupil;
   if (isFinished && !attendance) return 'Pas encore dans l’appel';
   if (!isFinished && attendance?.isFromSchool) {
     return attendance.state === 'late'
       ? 'Retard noté par la vie scolaire'
       : 'Noté par la vie scolaire';
   }
-  if (absentSince !== null)
-    return `Manquait au cours de ${writeMinute(absentSince)}`;
+  const doubt = doubtOf(pupil);
+  if (doubt) return doubt;
   return joinedOn
     ? `Dans la classe depuis le ${formatShortDay(joinedOn)}`
     : undefined;
 }
 
-const isToCheck = (
-  { attendance, absentSince }: Pupil,
-  isFinished: boolean,
-): boolean =>
+const isToCheck = (pupil: Pupil, isFinished: boolean): boolean =>
   isFinished
-    ? !attendance
-    : absentSince !== null || attendance?.isFromSchool === true;
+    ? !pupil.attendance
+    : doubtOf(pupil) !== undefined || pupil.attendance?.isFromSchool === true;
 
 export interface Section {
   heading: string;
@@ -152,14 +155,14 @@ export function arrange({ rollCall, pupils }: RollCall) {
   return { sections, relatives: pupils.filter(({ isRelative }) => isRelative) };
 }
 
-/** Pupils who missed the lesson before, and whom the person leaves present */
+/** Pupils who missed the lesson before or whose absence is announced, and whom the person leaves present */
 export const doubtful = ({ rollCall, pupils }: RollCall, draft: Draft) =>
   rollCall?.isFinished
     ? []
     : pupils.filter(
         (pupil) =>
           !pupil.isRelative &&
-          pupil.absentSince !== null &&
+          doubtOf(pupil) !== undefined &&
           notedOf(pupil, draft).state === 'present',
       );
 

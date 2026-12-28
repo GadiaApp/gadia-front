@@ -117,6 +117,26 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('timetable.build'),
   },
   {
+    address: '/mes-absences',
+    group: 'Vie scolaire',
+    icon: 'envelope-simple',
+    label: 'Absences de mes enfants',
+    detail: 'Expliquez une absence au lycée, ou annoncez-en une.',
+    button: 'Voir leurs absences',
+    isOpen: (abilities) =>
+      abilities.can('absence.follow') && abilities.hasChildren(),
+  },
+  {
+    address: '/mes-absences',
+    group: 'Vie scolaire',
+    icon: 'user-minus',
+    label: 'Mes absences',
+    detail: 'Voyez vos absences et vos retards, et où en sont les réponses.',
+    button: 'Voir mes absences',
+    isOpen: (abilities) =>
+      abilities.can('absence.follow') && !abilities.hasChildren(),
+  },
+  {
     address: '/absences',
     group: 'Vie scolaire',
     icon: 'user-minus',

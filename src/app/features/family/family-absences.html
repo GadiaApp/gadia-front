@@ -1,0 +1,248 @@
+@if (justified(); as one) {
+  <gadia-justify-form
+    [child]="one.child"
+    [absence]="one.absence"
+    [statement]="one.statement"
+    (done)="finish($event)"
+    (closed)="goTo({})"
+  />
+} @else if (isAnnouncing()) {
+  <gadia-announce-form
+    [children]="writable()"
+    (done)="finish($event)"
+    (closed)="goTo({})"
+  />
+} @else {
+  <gadia-page-layout>
+    <div class="flex flex-col gap-1.5">
+      <h1 class="ae-pagehead__title">
+        {{ isPupil() ? "Mes absences" : "Absences" }}
+      </h1>
+      @if (isPupil()) {
+        <p class="ae-ui ae-muted">
+          Vos responsables répondent au lycée. Vous voyez où ça en est.
+        </p>
+      }
+    </div>
+    @if (problem()) {
+      <ae-banner tone="danger">
+        {{ problem() }}
+        <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+      </ae-banner>
+    }
+    @if (board(); as known) {
+      @if (isOnlyFollowing()) {
+        <ae-banner tone="info" heading="Vous suivez, sans pouvoir répondre">
+          Votre accès est « Suivi ». Pour le changer, écrivez au lycée.
+        </ae-banner>
+      }
+      @for (one of families(); track one.child.pupil.id) {
+        <section
+          class="flex flex-col gap-3"
+          [attr.aria-labelledby]="'child-' + one.child.pupil.id"
+        >
+          <div class="flex items-center gap-3" [class.ae-sr]="isPupil()">
+            <ae-avatar decorative [name]="nameOf(one.child.pupil)" />
+            <h2 class="ae-heading" [id]="'child-' + one.child.pupil.id">
+              {{ one.child.pupil.firstName }}
+              <span class="ae-ui ae-muted">{{
+                one.child.pupil.className
+              }}</span>
+            </h2>
+          </div>
+          @if (one.request; as absence) {
+            <ae-request-card
+              [notice]="
+                absence.state === 'asked'
+                  ? 'Le lycée demande une précision'
+                  : 'Une réponse est attendue'
+              "
+              [heading]="hoursOf(absence)"
+            >
+              {{
+                absence.message ??
+                missedText(one.child.pupil.firstName, absence)
+              }}
+              <button
+                aeActions
+                aeButton
+                block
+                size="lg"
+                variant="primary"
+                (click)="goTo({ justifier: absence.id })"
+              >
+                {{
+                  absence.state === "asked"
+                    ? "Répondre"
+                    : "Justifier cette absence"
+                }}
+              </button>
+            </ae-request-card>
+          }
+          @if (
+            one.announced.length || one.absences.length || one.lates.length
+          ) {
+            <ul aeLines layout="roomy">
+              @for (coming of one.announced; track $index) {
+                <li aeLine>
+                  <div aeLineText>
+                    <p class="ae-body ae-strong">
+                      {{ writePeriod(coming.period) }}
+                    </p>
+                    @if (coming.own?.reason; as reason) {
+                      <p class="ae-small ae-muted">Motif : {{ reason }}</p>
+                    }
+                    <span><ae-absence-file-chip state="announced" /></span>
+                  </div>
+                  @if (coming.own?.canWithdraw) {
+                    <button aeButton (click)="withdrawn.set(coming.own!)">
+                      Retirer
+                      <span class="ae-sr"
+                        >l’annonce : {{ writePeriod(coming.period) }}</span
+                      >
+                    </button>
+                  }
+                </li>
+              }
+              @for (row of one.absences; track row.absence.id) {
+                <li aeLine>
+                  <div aeLineText>
+                    <p class="ae-body ae-strong">{{ hoursOf(row.absence) }}</p>
+                    @if (
+                      missedText(one.child.pupil.firstName, row.absence);
+                      as text
+                    ) {
+                      <p class="ae-small ae-muted">{{ text }}</p>
+                    }
+                    @if (row.detail) {
+                      <p class="ae-small">{{ row.detail }}</p>
+                    }
+                    @if (row.absence.message; as message) {
+                      <p class="ae-small whitespace-pre-line break-words">
+                        {{
+                          row.absence.state === "refused"
+                            ? "Raison"
+                            : "Le lycée demande"
+                        }}
+                        : « {{ message }} »
+                      </p>
+                    }
+                    @if (row.own; as own) {
+                      <p class="ae-small whitespace-pre-line break-words">
+                        Vous avez répondu : {{ saidIn(own) }}
+                      </p>
+                      @if (own.hasFile) {
+                        <a
+                          aeLink
+                          class="ae-small self-start"
+                          download
+                          [href]="'/api/family/statements/' + own.id + '/file'"
+                          >Télécharger votre document</a
+                        >
+                      }
+                    }
+                    <span
+                      ><ae-absence-file-chip [state]="chipOf(row.absence)"
+                    /></span>
+                  </div>
+                  @if (one.child.canJustify && isWaiting(row.absence)) {
+                    <button
+                      aeButton
+                      (click)="goTo({ justifier: row.absence.id })"
+                    >
+                      {{
+                        row.absence.state === "asked" ? "Répondre" : "Justifier"
+                      }}
+                      <span class="ae-sr"
+                        >pour l’absence : {{ hoursOf(row.absence) }}</span
+                      >
+                    </button>
+                  } @else if (row.canAddDocument) {
+                    <button
+                      aeButton
+                      (click)="
+                        goTo({
+                          justifier: row.absence.id,
+                          document: row.own!.id,
+                        })
+                      "
+                    >
+                      Ajouter un document
+                      <span class="ae-sr"
+                        >pour l’absence : {{ hoursOf(row.absence) }}</span
+                      >
+                    </button>
+                  }
+                </li>
+              }
+              @for (late of one.lates; track late.lesson.id) {
+                <li aeLine>
+                  <div aeLineText>
+                    <p class="ae-body ae-strong">
+                      {{ fullDay(late.lesson.date) }},
+                      {{ late.lesson.subject.name }} à
+                      {{ writeMinute(late.lesson.startMinute) }}
+                    </p>
+                    <p class="ae-small ae-muted">
+                      {{ lateText(late.minutes) }}
+                    </p>
+                  </div>
+                  <ae-attendance-chip kind="late" />
+                </li>
+              }
+            </ul>
+          } @else if (!one.request) {
+            <div class="ae-card">
+              <p class="ae-ui ae-muted">
+                Aucune absence, aucun retard cette année.
+              </p>
+            </div>
+          }
+        </section>
+      } @empty {
+        <div class="ae-card">
+          <ae-empty-state icon="user-minus" heading="Aucun élève à afficher">
+            Votre compte n’est lié à aucun élève. Si ce n’est pas normal,
+            contactez l’établissement.
+          </ae-empty-state>
+        </div>
+      }
+      @if (writable().length) {
+        <div class="sticky bottom-3 flex">
+          <button aeButton block size="lg" (click)="goTo({ annoncer: true })">
+            Annoncer une absence à venir
+          </button>
+        </div>
+      }
+    } @else if (!problem()) {
+      <ae-skeleton-rows [rows]="5" />
+    }
+    @if (withdrawn(); as own) {
+      <ae-modal
+        heading="Retirer cette annonce ?"
+        [description]="writePeriod(own)"
+        [open]="true"
+        (openChange)="$event || withdrawn.set(null)"
+      >
+        @if (change.problem(); as text) {
+          <ae-banner tone="danger">{{ text }}</ae-banner>
+        }
+        <p class="ae-ui">
+          Le lycée ne l’attendra plus absent. Votre message et son document sont
+          effacés.
+        </p>
+        <div aeFooter class="flex flex-wrap justify-end gap-2">
+          <button aeButton (click)="withdrawn.set(null)">Garder</button>
+          <button
+            aeButton
+            variant="danger"
+            [loading]="change.sending()"
+            (click)="withdraw(own)"
+          >
+            Retirer l’annonce
+          </button>
+        </div>
+      </ae-modal>
+    }
+  </gadia-page-layout>
+}

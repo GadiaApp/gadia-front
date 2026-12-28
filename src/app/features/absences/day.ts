@@ -41,7 +41,7 @@ import {
 import { Subscription } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
-import { ApiClient, ApiFailure } from '@core/api-client';
+import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { formatClock } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
@@ -61,21 +61,31 @@ import {
   classOf,
   DayAbsence,
   DayBoard,
+  familyText,
   isToHandle,
+  isToWarn,
   spanOf,
   stateOf,
   uncalledClasses,
+  writeHours,
 } from './absence-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
+import { NoticeDialog } from './notice-dialog';
 
 export const REFRESH_MS = 20_000;
 const SUNDAY = 7;
+const DAY_MINUTES = 24 * 60;
 
-type Shown = 'all' | 'todo';
+type Shown = 'all' | 'warn' | 'todo';
+type Waiting = Response<'pupil_absences.to_handle'>;
+
+/** On the page of the day: the others come once these are handled */
+const MOST_WAITING = 5;
 type Uncalled = DayBoard['uncalled'][number]['lesson'];
 
 const FILTERS: ChoiceOption<Shown>[] = [
   { value: 'all', label: 'Tous' },
+  { value: 'warn', label: 'À prévenir' },
   { value: 'todo', label: 'À traiter' },
 ];
 
@@ -114,6 +124,7 @@ const compareNames = (one: string, other: string) =>
     AeTaskLine,
     AeTaskTile,
     HandleDrawer,
+    NoticeDialog,
     PageLayout,
     RouterLink,
   ],
@@ -167,13 +178,26 @@ export class AbsencesOfDay {
 
   /** As they were when the drawer opened: a later reading must not hide a change */
   protected readonly handled = signal<ToHandle[] | null>(null);
+  protected readonly warned = signal<ToHandle[] | null>(null);
+
+  /** What families have explained, on any day of the year */
+  private readonly waiting = signal<Waiting | null>(null);
+  protected readonly waitingTotal = computed(() => this.waiting()?.total ?? 0);
+  protected readonly waitingFirst = computed(() =>
+    (this.waiting()?.absences ?? []).slice(0, MOST_WAITING),
+  );
 
   protected readonly columns: TableColumn[] = [
     { key: 'name', label: 'Élève', pinned: true },
     { key: 'className', label: 'Classe' },
     { key: 'span', label: 'Quand' },
     { key: 'kind', label: 'Situation' },
-    ...(this.canHandle ? [{ key: 'state', label: 'Suivi' }] : []),
+    ...(this.canHandle
+      ? [
+          { key: 'family', label: 'Famille' },
+          { key: 'state', label: 'Suivi' },
+        ]
+      : []),
   ];
   protected readonly rowName = ({ pupil }: DayAbsence) => listedName(pupil);
 
@@ -189,9 +213,22 @@ export class AbsencesOfDay {
     return (this.board()?.absences ?? []).filter(
       (absence) =>
         (!className || classOf(absence.pupil) === className) &&
-        (shown !== 'todo' || isToHandle(absence)),
+        (shown !== 'todo' || isToHandle(absence)) &&
+        (shown !== 'warn' || isToWarn(absence)),
     );
   });
+  /** A roll call has already confirmed the others: they are in the list of the absents */
+  protected readonly announced = computed(() => {
+    const { announced = [], absences = [] } = this.board() ?? {};
+    const away = new Set(absences.map(({ pupil }) => pupil.id));
+    return announced.filter(({ pupil }) => !away.has(pupil.id));
+  });
+  protected readonly toWarn = computed(() =>
+    (this.board()?.absences ?? []).filter(
+      (absence): absence is DayAbsence & ToHandle =>
+        canBeHandled(absence) && isToWarn(absence),
+    ),
+  );
   protected readonly chosen = computed(() => {
     const selected = new Set(this.selected());
     return this.rows().filter(
@@ -236,6 +273,7 @@ export class AbsencesOfDay {
   });
 
   private pending = Subscription.EMPTY;
+  private pendingWaiting = Subscription.EMPTY;
 
   constructor() {
     effect((onCleanup) => {
@@ -243,11 +281,15 @@ export class AbsencesOfDay {
       untracked(() => {
         this.board.set(null);
         this.handled.set(null);
+        this.warned.set(null);
         this.selected.set([]);
         this.className.set('');
         this.load();
       });
-      onCleanup(() => this.pending.unsubscribe());
+      onCleanup(() => {
+        this.pending.unsubscribe();
+        this.pendingWaiting.unsubscribe();
+      });
     });
     const isVisible = () => document.visibilityState !== 'hidden';
     const refresh = () => {
@@ -270,6 +312,7 @@ export class AbsencesOfDay {
   /** A reading that nobody asked for does not keep the session open */
   protected load(isQuiet = false) {
     const sent = { params: { day: this.day() } };
+    this.loadWaiting(isQuiet);
     this.pending.unsubscribe();
     const answer = isQuiet
       ? this.api.callQuietly('attendance.day', sent)
@@ -285,6 +328,27 @@ export class AbsencesOfDay {
         this.problem.set(describeFailure(failure));
       },
     });
+  }
+
+  /** The day tells its own failures: the last list stays meanwhile */
+  private loadWaiting(isQuiet: boolean) {
+    if (!this.canHandle) return;
+    this.pendingWaiting.unsubscribe();
+    const answer = isQuiet
+      ? this.api.callQuietly('pupil_absences.to_handle')
+      : this.api.call('pupil_absences.to_handle');
+    this.pendingWaiting = answer.subscribe({
+      next: (waiting) => this.waiting.set(waiting),
+      error: () => undefined,
+    });
+  }
+
+  /** On a phone, no box can be ticked: the message is for all of them */
+  protected chooseToWarn() {
+    if (!this.isWide()) return this.warned.set(this.toWarn());
+    this.className.set('');
+    this.shown.set('warn');
+    this.selected.set(this.toWarn().map(({ id }) => id));
   }
 
   protected goTo(day: string | null) {
@@ -314,9 +378,36 @@ export class AbsencesOfDay {
 
   protected finish(text: string) {
     this.handled.set(null);
+    this.warned.set(null);
     this.selected.set([]);
     this.toaster.show(text, { tone: 'success' });
     this.load();
+  }
+
+  protected openWaiting(absence: Waiting['absences'][number]) {
+    this.handled.set([absence]);
+  }
+
+  protected dayOf({
+    date,
+    startMinute,
+    endMinute,
+  }: Waiting['absences'][number]) {
+    return `${fullDay(date)}, ${writeHours(startMinute, endMinute).toLowerCase()}`;
+  }
+
+  protected hoursOf({ hours }: DayBoard['announced'][number]) {
+    return listed(
+      hours.map(({ startMinute, endMinute }) =>
+        startMinute === 0 && endMinute === DAY_MINUTES
+          ? 'toute la journée'
+          : writeHours(startMinute, endMinute).toLowerCase(),
+      ),
+    );
+  }
+
+  protected familyOf(absence: DayAbsence) {
+    return familyText(absence, this.now());
   }
 
   protected spanOf(absence: DayAbsence) {

@@ -2,9 +2,10 @@ import type { AbsenceFileState } from '@gadia/aether-ui/attendance';
 
 import { Response } from '@core/api-client';
 
+import { formatClock, formatShortDay } from '@shared/dates';
 import { listedName } from '@shared/person-name';
 
-import { addDays, Moment, writeMinute } from '../timetable/schedule';
+import { addDays, Moment, momentOf, writeMinute } from '../timetable/schedule';
 
 export type DayBoard = Response<'attendance.day'>;
 export type DayAbsence = DayBoard['absences'][number];
@@ -34,10 +35,16 @@ export interface Choice {
   familyState: Kept<Handling['familyState']>;
   schoolState: Kept<Handling['schoolState']>;
   comment: string | null;
+
+  /** Question to the family, or why the school refuses */
+  familyMessage: string;
 }
 
 export type Decision = Partial<
-  Pick<Handling, 'reasonId' | 'familyState' | 'schoolState' | 'comment'>
+  Pick<
+    Handling,
+    'reasonId' | 'familyState' | 'schoolState' | 'comment' | 'familyMessage'
+  >
 >;
 
 export const writeHours = (startMinute: number, endMinute: number) =>
@@ -66,13 +73,46 @@ export function stateOf({
 export const isToHandle = ({ handling }: Pick<Absence, 'handling'>) =>
   handling !== null && (handling.schoolState === 'open' || handling.isToReview);
 
+/** Nobody has said anything about it, and nobody was told */
+export const isToWarn = ({ handling }: Pick<Absence, 'handling'>) =>
+  handling !== null &&
+  handling.schoolState === 'open' &&
+  handling.familyState === 'none' &&
+  handling.warnedAt === null;
+
+/** What the family knows or has said, in a few words */
+export function familyText(
+  { handling }: Pick<Absence, 'handling'>,
+  { day }: Moment,
+) {
+  if (!handling) return '';
+  if (handling.familyState === 'justified') return 'A répondu';
+  if (handling.familyState === 'asked') return 'Doit répondre';
+  if (handling.warnedAt === null)
+    return handling.schoolState === 'open' ? 'À prévenir' : '';
+  const warned = new Date(handling.warnedAt);
+  return momentOf(warned).day === day
+    ? `Prévenue à ${formatClock(handling.warnedAt)}`
+    : `Prévenue le ${formatShortDay(momentOf(warned).day)}`;
+}
+
+/**
+ * Asking the family for something leaves the absence open, whatever was chosen before. The API
+ * takes the message away from a decision that comes without it.
+ */
 export function decisionChanges({
   reasonId,
   familyState,
-  schoolState,
+  schoolState: chosen,
   comment,
+  familyMessage,
 }: Choice): Decision {
+  const isAsked = familyState === 'asked';
+  const schoolState = isAsked ? 'open' : chosen;
   return {
+    ...((isAsked || schoolState === 'refused') && {
+      familyMessage: familyMessage.trim() || null,
+    }),
     ...(reasonId !== NO_CHANGE && { reasonId: reasonId || null }),
     ...(familyState !== NO_CHANGE && { familyState }),
     ...(schoolState !== NO_CHANGE && { schoolState }),

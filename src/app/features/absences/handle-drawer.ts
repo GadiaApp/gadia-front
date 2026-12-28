@@ -41,6 +41,7 @@ import {
   Reason,
   spanOf,
 } from './absence-texts';
+import { FamilyMessage, FamilyMessages } from './family-messages';
 
 /** One absence with its pupil, as it was when the drawer opened */
 export type ToHandle = Absence & {
@@ -55,6 +56,10 @@ export type ToHandle = Absence & {
 };
 
 const LONGEST_COMMENT = 1000;
+const LONGEST_MESSAGE = 500;
+
+const READ_BY_ALL =
+  'Tous les responsables à l’accès complet la lisent. Ne citez pas ce que l’un d’eux a écrit.';
 
 /** Named one by one, below this number */
 const FEW = 6;
@@ -89,6 +94,7 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
     AeLink,
     AeModal,
     AeRadioGroup,
+    FamilyMessages,
     RouterLink,
   ],
   template: `
@@ -135,6 +141,12 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
         } @else {
           <p class="ae-ui">{{ names() }}</p>
         }
+        @if (messages().length) {
+          <section class="flex flex-col gap-2" aria-labelledby="said">
+            <h3 id="said" class="ae-label">Ce que la famille a écrit</h3>
+            <gadia-family-messages [messages]="messages()" />
+          </section>
+        }
         <div class="flex flex-col gap-2">
           <p class="ae-label" aria-hidden="true">Famille</p>
           <ae-radio-group
@@ -143,6 +155,26 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
             [(value)]="familyState"
           />
         </div>
+        @if (isAsked()) {
+          <ae-field
+            label="Question à la famille"
+            [help]="readByAll"
+            [error]="
+              isTried() && isQuestionNeeded()
+                ? 'Écrivez ce que vous demandez.'
+                : undefined
+            "
+          >
+            <textarea
+              #question
+              aeInput
+              rows="3"
+              [maxLength]="longestMessage"
+              [value]="familyMessage()"
+              (input)="familyMessage.set(question.value)"
+            ></textarea>
+          </ae-field>
+        }
         <ae-field label="Motif" [help]="reasonHelp()">
           <select #why aeInput (change)="reasonId.set(why.value)">
             @if (!alone()) {
@@ -158,19 +190,37 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
             }
           </select>
         </ae-field>
-        <div class="flex flex-col gap-2">
-          <p class="ae-label" aria-hidden="true">Décision</p>
-          <ae-radio-group
-            label="Décision"
-            [options]="school()"
-            [(value)]="schoolState"
-          />
-          @if (isReasonMissing()) {
-            <p role="alert" class="ae-error">
-              Choisissez un motif pour accepter cette absence.
-            </p>
+        @if (!isAsked()) {
+          <div class="flex flex-col gap-2">
+            <p class="ae-label" aria-hidden="true">Décision</p>
+            <ae-radio-group
+              label="Décision"
+              [options]="school()"
+              [value]="schoolState()"
+              (valueChange)="decide($event)"
+            />
+            @if (isReasonMissing()) {
+              <p role="alert" class="ae-error">
+                Choisissez un motif pour accepter cette absence.
+              </p>
+            }
+          </div>
+          @if (schoolState() === 'refused') {
+            <ae-field
+              label="Raison donnée à la famille, facultative"
+              [help]="readByAll"
+            >
+              <textarea
+                #refusal
+                aeInput
+                rows="3"
+                [maxLength]="longestMessage"
+                [value]="familyMessage()"
+                (input)="familyMessage.set(refusal.value)"
+              ></textarea>
+            </ae-field>
           }
-        </div>
+        }
         <ae-field
           label="Note, facultative"
           help="Seules la vie scolaire et la direction peuvent la lire."
@@ -205,8 +255,13 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
 export class HandleDrawer implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly whileShown = takeUntilDestroyed<{ reasons: Reason[] }>();
+  private readonly whileRead = takeUntilDestroyed<{
+    statements: FamilyMessage[];
+  }>();
   protected readonly change = injectChange();
   protected readonly longest = LONGEST_COMMENT;
+  protected readonly longestMessage = LONGEST_MESSAGE;
+  protected readonly readByAll = READ_BY_ALL;
   protected readonly unchanged = NO_CHANGE;
 
   readonly absences = input.required<ToHandle[]>();
@@ -265,9 +320,15 @@ export class HandleDrawer implements OnInit {
     () => this.alone()?.handling.comment ?? '',
   );
 
+  protected readonly familyMessage = linkedSignal(
+    () => this.alone()?.handling.familyMessage ?? '',
+  );
+
+  /** Only of an absence that is open alone */
+  protected readonly messages = signal<FamilyMessage[]>([]);
   private readonly reasons = signal<Reason[]>([]);
   protected readonly problem = signal('');
-  private readonly isTried = signal(false);
+  protected readonly isTried = signal(false);
 
   /** A reason that is not offered any more stays on the absences that have it */
   protected readonly offered = computed(() =>
@@ -289,19 +350,29 @@ export class HandleDrawer implements OnInit {
       familyState: this.familyState() ?? NO_CHANGE,
       schoolState: this.schoolState() ?? NO_CHANGE,
       comment: this.alone() || this.comment().trim() ? this.comment() : null,
+      familyMessage: this.familyMessage(),
     }),
   );
   protected readonly hasChange = computed(
     () => Object.keys(this.decision()).length > 0,
   );
+  protected readonly isAsked = computed(() => this.familyState() === 'asked');
+  protected readonly isQuestionNeeded = computed(
+    () => this.isAsked() && !this.familyMessage().trim(),
+  );
   private readonly isReasonNeeded = computed(
-    () => this.schoolState() === 'accepted' && this.reasonId() === '',
+    () =>
+      !this.isAsked() &&
+      this.schoolState() === 'accepted' &&
+      this.reasonId() === '',
   );
   protected readonly isReasonMissing = computed(
     () => this.isTried() && this.isReasonNeeded(),
   );
 
   ngOnInit() {
+    const one = this.alone();
+    if (one) this.readMessages(one.id);
     this.api
       .call('absence_reasons.index')
       .pipe(this.whileShown)
@@ -310,6 +381,27 @@ export class HandleDrawer implements OnInit {
         error: (failure: ApiFailure) =>
           this.problem.set(describeFailure(failure)),
       });
+  }
+
+  private readMessages(id: string) {
+    this.api
+      .call('absence_statements.index', { params: { id } })
+      .pipe(this.whileRead)
+      .subscribe({
+        next: ({ statements }) => this.messages.set(statements),
+        error: (failure: ApiFailure) =>
+          this.problem.set(describeFailure(failure)),
+      });
+  }
+
+  /** Accepting takes the reason that the family gave last, when none was chosen */
+  protected decide(state: Choice['schoolState'] | null) {
+    this.schoolState.set(state);
+    if (state !== 'accepted' || this.reasonId() !== '') return;
+    const said = [...this.messages()]
+      .sort((one, other) => other.sentAt.localeCompare(one.sentAt))
+      .find(({ reasonId }) => this.offered().some(({ id }) => id === reasonId));
+    if (said) this.reasonId.set(said.reasonId!);
   }
 
   private withUnchanged<Value>(options: ChoiceOption<Value>[]) {
@@ -321,6 +413,7 @@ export class HandleDrawer implements OnInit {
   protected save() {
     this.isTried.set(true);
     if (!this.hasChange() || this.isReasonNeeded()) return;
+    if (this.isQuestionNeeded()) return;
     const absences = this.absences().map(({ id, handling }) => ({
       id,
       version: handling.version,
