@@ -126,6 +126,7 @@ test('follows an absence from the roll call to the decision', async ({
   await expect(page.getByText('Refusée')).toBeVisible();
 
   await expect(page.getByText('Cette année', { exact: true })).toBeVisible();
+  await page.mouse.move(0, 0);
   await page.getByRole('button', { name: 'Ajouter une dispense' }).click();
   await drawer.getByLabel('Matière').selectOption({ index: 1 });
   await drawer
