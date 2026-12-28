@@ -118,6 +118,12 @@ const TEXTS: Record<string, string> = {
   E_SENDING_KNOWN: 'Cet envoi a déjà servi. Rechargez la page.',
   E_NOTHING_TO_RESTORE: 'Ce cours est déjà normal.',
   E_ABSENCE_NOT_FOUND: 'Cette absence n’existe plus. Rechargez la page.',
+  E_ABSENCE_CHANGED:
+    'Un collègue ou un appel vient de changer une de ces absences. Relisez-la, puis recommencez.',
+  E_ABSENCE_REASON_MISSING:
+    'Une absence acceptée a besoin d’un motif. Choisissez-en un.',
+  E_ABSENCE_REASON_REFUSED:
+    'Ce motif n’est plus proposé. Choisissez-en un autre.',
   E_ABSENCE_OVERLAP: 'Une absence est déjà notée pendant ces dates.',
   E_ABSENCE_PERIOD:
     'Ces dates ne conviennent pas : la fin vient après le début, dans l’année scolaire.',

@@ -27,6 +27,11 @@ export const ACTION_NAMES: Record<Action, string> = {
   'attendance.call': 'Faire l’appel',
   'attendance.correct':
     'Corriger les appels des jours passés, et voir ce qui a été corrigé',
+  'attendance.day': 'Voir les absents du jour et les appels qui manquent',
+  'attendance.class':
+    'Voir les absences de la classe dont on est professeur principal',
+  'attendance.handle': 'Traiter les absences des élèves, et lire leur motif',
+  'attendance.settings': 'Régler les motifs d’absence et le délai des appels',
   'absence.reason': 'Lire le motif de l’absence d’un professeur',
   'pupil.timetable': 'Voir l’emploi du temps des élèves',
   'structure.manage': 'Gérer l’année, les matières et les salles',

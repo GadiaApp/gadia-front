@@ -9,6 +9,7 @@ import {
   Subject,
   catchError,
   map,
+  tap,
   throwError,
   timeout,
 } from 'rxjs';
@@ -143,6 +144,16 @@ const ROUTES = {
   'absences.declare_group': ['POST', '/api/group-absences'],
   'absences.preview_group': ['POST', '/api/group-absences/preview'],
   'absences.remove_group': ['POST', '/api/group-absences/:id/remove'],
+  'attendance.day': ['GET', '/api/attendance/days/:day'],
+  'attendance.classes': ['GET', '/api/attendance/classes/:day'],
+  'attendance.pupil': ['GET', '/api/pupils/:id/attendance'],
+  'attendance.settings': ['GET', '/api/attendance/settings'],
+  'attendance.configure': ['PUT', '/api/attendance/settings'],
+  'pupil_absences.decide': ['POST', '/api/absences/decisions'],
+  'absence_reasons.index': ['GET', '/api/absence-reasons'],
+  'absence_reasons.create': ['POST', '/api/absence-reasons'],
+  'absence_reasons.update': ['PATCH', '/api/absence-reasons/:id'],
+  'absence_reasons.remove': ['DELETE', '/api/absence-reasons/:id'],
   'roll_calls.today': ['GET', '/api/roll-calls/today'],
   'roll_calls.show': ['GET', '/api/occurrences/:id/roll-call'],
   'roll_calls.finish': ['PUT', '/api/occurrences/:id/roll-call'],
@@ -324,6 +335,9 @@ function readFailure(error: unknown): ApiFailure {
 /** The service worker leaves such a call to the browser: no answer goes through it */
 const OUTSIDE_WORKER = { 'ngsw-bypass': 'true' };
 
+/** Nobody touches the page: the server must not keep the session open for this */
+const IN_BACKGROUND = { 'x-gadia-background': '1' };
+
 /**
  * The only way to talk to the API.
  */
@@ -351,6 +365,24 @@ export class ApiClient {
     name: Name,
     ...[input]: Arguments<Name>
   ): Observable<Response<Name>> {
+    return this.send(name, input);
+  }
+
+  /**
+   * For a page that reads itself again: an unattended computer still signs out.
+   */
+  callQuietly<Name extends RouteName>(
+    name: Name,
+    ...[input]: Arguments<Name>
+  ): Observable<Response<Name>> {
+    return this.send(name, input, true);
+  }
+
+  private send<Name extends RouteName>(
+    name: Name,
+    input: Input<Name> | undefined,
+    isQuiet = false,
+  ): Observable<Response<Name>> {
     const [method, pattern] = ROUTES[name];
     const { params = {}, query = {}, body } = (input ?? {}) as RawInput;
     const url = pattern.replace(/:(\w+)/g, (_, key: string) =>
@@ -365,12 +397,13 @@ export class ApiClient {
       .request<Answer<Response<Name>> | null>(method, url, {
         body,
         params: search,
-        headers: OUTSIDE_WORKER,
+        headers: { ...OUTSIDE_WORKER, ...(isQuiet && IN_BACKGROUND) },
         observe: 'response',
       })
       .pipe(
         timeout(body instanceof FormData ? UPLOAD_TIMEOUT_MS : TIMEOUT_MS),
         map((response) => this.readData(response)),
+        tap(() => isQuiet || this.answers.next()),
         catchError((error: unknown) => {
           const failure = readFailure(error);
           if (failure.code === 'E_SIGNED_OUT') this.closed.next();
@@ -383,7 +416,6 @@ export class ApiClient {
 
   private readData<Data>({ body }: HttpResponse<Answer<Data> | null>) {
     if (body?.success !== true) throw new ApiFailure('unreachable');
-    this.answers.next();
     return body.data;
   }
 }

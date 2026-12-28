@@ -1,0 +1,222 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+
+import { Session } from '@core/session';
+import { PageLayout } from '@shared/page-layout';
+
+import { DayAbsence, DayBoard } from './absence-texts';
+import { AbsencesOfDay, REFRESH_MS } from './day';
+
+const TODAY = new Date().toLocaleDateString('sv');
+const URL = `/api/attendance/days/${TODAY}`;
+const REASON = {
+  id: 'ill',
+  name: 'Maladie',
+  isValid: true,
+  isCounted: true,
+  isHealth: true,
+  isShownToFamily: true,
+  isWithdrawn: false,
+};
+
+const absenceOf = (
+  id: string,
+  firstName: string,
+  className: string,
+): DayAbsence => ({
+  id,
+  date: TODAY,
+  startMinute: 485,
+  endMinute: 540,
+  isOver: false,
+  isJustified: false,
+  isRelative: false,
+  toCheck: [],
+  pupil: { id: `${id}-pupil`, firstName, lastName: 'Martin', className },
+  handling: {
+    version: 2,
+    reasonId: null,
+    familyState: 'none',
+    schoolState: 'open',
+    comment: null,
+    isToReview: false,
+    handledAt: null,
+  },
+});
+
+const board = (values: Partial<DayBoard> = {}): DayBoard => ({
+  day: TODAY,
+  readAt: new Date().toISOString(),
+  rollCallDelay: 15,
+  begun: 3,
+  called: 3,
+  uncalled: [],
+  lateLists: [],
+  absences: [],
+  lates: [],
+  out: [],
+  ...values,
+});
+
+const UNCALLED = {
+  lesson: {
+    id: 'english',
+    date: TODAY,
+    startMinute: 540,
+    endMinute: 595,
+    groups: [{ id: 'a', kind: 'class', name: '1re A' }],
+    teachers: [{ id: 't', firstName: 'Ada', lastName: 'Roux' }],
+    rooms: [{ id: 'r', name: 'B204' }],
+    subject: { id: 's', name: 'Anglais', shortName: 'ANG', colour: 1 },
+  },
+} as unknown as DayBoard['uncalled'][number];
+
+describe('Day of the school life', () => {
+  let http: HttpTestingController;
+  let fixture: ComponentFixture<AbsencesOfDay>;
+
+  beforeEach(() => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date());
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+      ],
+    });
+    TestBed.overrideComponent(PageLayout, {
+      set: { template: '<ng-content />', imports: [] },
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    jasmine.clock().uninstall();
+    localStorage.clear();
+  });
+
+  const page = () => fixture.nativeElement as HTMLElement;
+  const text = () => (page().textContent ?? '').replace(/\s+/g, ' ');
+  const button = (name: string) =>
+    [...document.querySelectorAll<HTMLElement>('button')].find((one) =>
+      one.textContent?.includes(name),
+    )!;
+  /** A computer opens an absence with the name, and a phone with a button */
+  const opener = () =>
+    [...page().querySelectorAll<HTMLElement>('section button')].find((one) =>
+      /Martin Léa|Léa Martin/.test(one.textContent ?? ''),
+    )!;
+  const answer = (content: DayBoard) => {
+    http.expectOne(URL).flush({ success: true, data: content });
+    fixture.detectChanges();
+  };
+
+  const open = (
+    content: DayBoard,
+    actions = ['attendance.day', 'attendance.handle', 'attendance.call'],
+  ) => {
+    TestBed.inject(Session).load();
+    http.expectOne('/api/auth/session').flush({
+      success: true,
+      data: { step: 'done', login: 'cpe', roles: ['school_life'], actions },
+    });
+    fixture = TestBed.createComponent(AbsencesOfDay);
+    fixture.detectChanges();
+    answer(content);
+  };
+
+  it('never says that everybody is there while a roll call is missing', () => {
+    open(board({ called: 2, uncalled: [UNCALLED] }));
+    expect(text()).toContain('Aucun absent dans les appels reçus');
+    expect(text()).toContain('1 appel pas fait');
+    expect(text()).toContain('Il manque un appel pour : 1re A');
+  });
+
+  it('says that nobody knows before the first roll call', () => {
+    open(board({ begun: 0, called: 0 }));
+    expect(text()).toContain('Aucun appel pour l’instant');
+    expect(text()).toContain('On ne sait pas encore qui est là');
+  });
+
+  it('reads the day again without counting as a use', () => {
+    open(board());
+    jasmine.clock().tick(REFRESH_MS);
+    const again = http.expectOne(URL);
+    expect(again.request.headers.get('x-gadia-background')).toBe('1');
+    again.flush({
+      success: true,
+      data: board({ absences: [absenceOf('one', 'Léa', '2de B')] }),
+    });
+    fixture.detectChanges();
+    expect(text()).toContain('1 absent');
+    expect(text()).toContain('Martin Léa');
+  });
+
+  it('does not read anything while the page is hidden', () => {
+    open(board());
+    const state = spyOnProperty(document, 'visibilityState');
+    state.and.returnValue('hidden');
+    jasmine.clock().tick(REFRESH_MS * 3);
+    http.expectNone(URL);
+    state.and.returnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    answer(board());
+  });
+
+  it('keeps the last list when the server stops answering, and says so', () => {
+    open(board({ absences: [absenceOf('one', 'Léa', '2de B')] }));
+    jasmine.clock().tick(REFRESH_MS);
+    http.expectOne(URL).error(new ProgressEvent('error'));
+    fixture.detectChanges();
+    expect(text()).toContain('Martin Léa');
+    expect(text()).toContain('Gadia ne répond plus');
+    expect(text()).toContain('n’est pas forcément présent');
+  });
+
+  it('sends one decision for the absences that were read', () => {
+    open(board({ absences: [absenceOf('one', 'Léa', '2de B')] }));
+    opener().click();
+    fixture.detectChanges();
+    http
+      .expectOne('/api/absence-reasons')
+      .flush({ success: true, data: { reasons: [REASON] } });
+    fixture.detectChanges();
+    const select =
+      document.querySelector<HTMLSelectElement>('ae-modal select')!;
+    select.value = 'ill';
+    select.dispatchEvent(new Event('change'));
+    [...document.querySelectorAll<HTMLElement>('ae-modal label')]
+      .find((one) => one.textContent?.includes('Acceptée'))!
+      .click();
+    fixture.detectChanges();
+    button('Enregistrer').click();
+    const sent = http.expectOne('/api/absences/decisions');
+    expect(sent.request.body).toEqual({
+      absences: [{ id: 'one', version: 2 }],
+      reasonId: 'ill',
+      familyState: 'none',
+      schoolState: 'accepted',
+      comment: null,
+    });
+    sent.flush({ success: true, data: null });
+    fixture.detectChanges();
+    answer(board());
+    expect(text()).toContain('Aucun absent dans les appels reçus');
+  });
+
+  it('shows no way to handle an absence to a supervisor', () => {
+    const seen = { ...absenceOf('one', 'Léa', '2de B'), handling: null };
+    open(board({ absences: [seen] }), ['attendance.day']);
+    expect(text()).toContain('Martin Léa');
+    expect(opener()).toBeUndefined();
+    expect(page().querySelector('input[type=checkbox]')).toBeNull();
+    expect(text()).not.toContain('Jour précédent');
+  });
+});
