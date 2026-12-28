@@ -11,6 +11,7 @@ import {
 import { RouterLink } from '@angular/router';
 import {
   AeButton,
+  AeCheckbox,
   AeField,
   AeIcon,
   AeInput,
@@ -24,7 +25,7 @@ import {
 
 import { formatClock } from '@shared/dates';
 import { nameOf } from '@shared/person-name';
-import { counted } from '@shared/texts';
+import { counted, listed } from '@shared/texts';
 
 import { CalculationStore, Keeps } from './calculation-store';
 import {
@@ -41,6 +42,8 @@ import {
   PREFERENCES,
   PresetId,
   PRESETS,
+  RuleFamily,
+  sortFamilies,
 } from './calculation-texts';
 import {
   durationsUpTo,
@@ -64,6 +67,7 @@ const IMPORTANCES: Importance[] = [
   selector: 'gadia-calculation-setup',
   imports: [
     AeButton,
+    AeCheckbox,
     AeCheckStep,
     AeField,
     AeIcon,
@@ -114,6 +118,25 @@ export class CalculationSetup {
       hint: `${this.staying(this.placed().length)} Le calcul place seulement celles qui restent.`,
     },
   ]);
+
+  /** Nothing is set aside before the person says so */
+  protected readonly relaxed = signal<RuleFamily[]>([]);
+  protected readonly families = computed(() =>
+    sortFamilies(this.store.last()?.findings ?? []),
+  );
+  protected readonly isRelaxing = linkedSignal(() =>
+    this.families().some(({ isNamed }) => isNamed),
+  );
+  protected readonly emptyGroups = computed(() => {
+    const [check, names] = [this.store.check(), this.store.names()];
+    return check && names ? listed(check.emptyGroupIds.map(names.group)) : '';
+  });
+  protected readonly ignored = computed(() => {
+    const ignored: string[] = this.store.solver()?.ignored ?? [];
+    return PREFERENCES.filter(({ id }) => ignored.includes(id)).map(
+      ({ name }) => name,
+    );
+  });
   protected readonly keptText = computed(() => {
     const count =
       this.keeps() === 'locked' ? this.lockedCount() : this.placed().length;
@@ -183,8 +206,8 @@ export class CalculationSetup {
   constructor() {
     const canAsk = computed(() => this.store.solver()?.problem === null);
     effect(() => {
-      const keeps = this.keeps();
-      if (canAsk()) untracked(() => this.store.verify(keeps));
+      const [keeps, relaxed] = [this.keeps(), this.relaxed()];
+      if (canAsk()) untracked(() => this.store.verify(keeps, relaxed));
     });
   }
 
@@ -201,9 +224,16 @@ export class CalculationSetup {
     }));
   }
 
+  protected relax(id: RuleFamily, isOn: boolean) {
+    this.relaxed.update((known) => [
+      ...known.filter((one) => one !== id),
+      ...(isOn ? [id] : []),
+    ]);
+  }
+
   protected retry() {
     this.store.load();
-    this.store.verify(this.keeps());
+    this.store.verify(this.keeps(), this.relaxed());
   }
 
   protected start() {
@@ -211,6 +241,7 @@ export class CalculationSetup {
       keeps: this.keeps(),
       maxSeconds: this.maxSeconds(),
       levels: this.levels(),
+      relaxed: this.relaxed(),
     });
   }
 

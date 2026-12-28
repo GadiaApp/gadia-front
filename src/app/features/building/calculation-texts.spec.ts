@@ -7,6 +7,7 @@ import {
   findPreset,
   levelsOf,
   Names,
+  sortFamilies,
 } from './calculation-texts';
 
 const LESSONS = new Map([
@@ -33,6 +34,7 @@ const finding = (more: Partial<Finding>): Finding => ({
   resources: [],
   required: null,
   available: null,
+  families: [],
   ...more,
 });
 
@@ -125,6 +127,20 @@ describe('What is missing before a calculation', () => {
     expect(text).toBe(
       '9 groupes n’ont aucun élève : 2de B, 2de B, 2de B, 2de B, 2de B et 4 autres.',
     );
+  });
+});
+
+describe('The rules that a school can set aside', () => {
+  it('start with those that the last result has named', () => {
+    const sorted = sortFamilies([
+      finding({ families: ['lunch'] }),
+      finding({ families: ['days', 'lunch'] }),
+    ]);
+    expect(sorted.length).toBe(8);
+    expect(sorted.filter(({ isNamed }) => isNamed).map(({ id }) => id)).toEqual(
+      ['days', 'lunch'],
+    );
+    expect(sorted.slice(0, 2).every(({ isNamed }) => isNamed)).toBeTrue();
   });
 });
 

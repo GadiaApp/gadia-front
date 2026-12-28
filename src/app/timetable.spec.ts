@@ -45,6 +45,7 @@ const SLOTS = [1, 2, 3, 4, 5].flatMap((weekday) =>
     startMinute,
     endMinute,
     hasBreakAfter: false,
+    hasRecessAfter: false,
   })),
 );
 
@@ -404,6 +405,86 @@ describe('Timetable', () => {
     expect(app.title()).toBe('Enzo Rey');
     await app.click('Imprimer');
     expect(app.page.print).toHaveBeenCalled();
+  });
+
+  describe('a lesson that opens', () => {
+    const CHANGER = {
+      ...ADMIN,
+      actions: [...ADMIN.actions, 'timetable.change'],
+    };
+    const OPEN = '/api/occurrences/a';
+    const detailOf = (actions: string[], more: object = {}) => ({
+      lesson: {
+        ...LESSONS[0],
+        version: 4,
+        pupilCount: 30,
+        hasBegun: false,
+        isCalled: false,
+        isOuting: false,
+        ...more,
+      },
+      actions,
+      shownAt: null,
+    });
+    const panel = () =>
+      app.element
+        .querySelector('ae-detail-layout .ae-detail')!
+        .textContent!.replace(/\s+/g, ' ');
+
+    async function openLesson(account: object) {
+      await open('/emploi-du-temps/classes/g1', account);
+      await app.answer('/api/schedules/choices?day=2027-03-09', CHOICES);
+      await app.answer(`/api/groups/g1/schedule?${WEEK}`, schedule(LESSONS));
+      app.element
+        .querySelector<HTMLElement>('ae-schedule-week [data-preview]')!
+        .click();
+      await app.settle();
+    }
+
+    it('shows what the timetable knows, and asks nothing for a reader', async () => {
+      await openLesson(ADMIN);
+      app.http.expectNone(OPEN);
+      expect(panel()).toContain('Hélène Faure');
+      expect(panel()).not.toContain('Changer de salle');
+    });
+
+    it('changes the room of that lesson only, then reads the week again', async () => {
+      await openLesson(CHANGER);
+      await app.answer(OPEN, detailOf(['rooms', 'move', 'cancel']));
+      expect(panel()).toContain('Un changement ne vaut que pour ce cours.');
+      await app.click('Changer de salle');
+      await app.answer(`${OPEN}/rooms`, {
+        rooms: [
+          { id: 'r1', name: 'B204', capacity: 30, hasRightType: true },
+          { id: 'r2', name: 'B205', capacity: 20, hasRightType: true },
+        ],
+      });
+      expect(panel()).toContain('Trop petites');
+      app.element
+        .querySelector<HTMLElement>('gadia-room-step ae-choice-list input')!
+        .click();
+      await app.settle();
+      expect(text()).toContain('Il manque 10 places pour 30 élèves.');
+      await app.click('Choisir quand même cette salle');
+      const sent = app.http.expectOne(
+        ({ url, method }) => url === `${OPEN}/rooms` && method !== 'GET',
+      );
+      expect(sent.request.body).toEqual({
+        version: 4,
+        isUrgent: false,
+        roomIds: ['r2'],
+      });
+      sent.flush({ success: true, data: null });
+      await app.settle();
+      app.http.expectOne(OPEN);
+      app.http.expectOne(`/api/groups/g1/schedule?${WEEK}`);
+    });
+
+    it('says why it can no longer be changed', async () => {
+      await openLesson(CHANGER);
+      await app.answer(OPEN, detailOf([], { hasBegun: true }));
+      expect(panel()).toContain('Vous ne pouvez plus le changer.');
+    });
   });
 
   it('refuses the overview to a family, and an unknown room to anybody', async () => {

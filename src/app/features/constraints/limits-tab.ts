@@ -10,8 +10,10 @@ import {
 import {
   AeBanner,
   AeButton,
+  AeInlineQuestion,
   AeInput,
   AeSegmentedControl,
+  AeSwitch,
   AeToaster,
 } from '@gadia/aether-ui';
 
@@ -70,8 +72,10 @@ const fieldsOf = (limits: LimitRow[]): Fields =>
   imports: [
     AeBanner,
     AeButton,
+    AeInlineQuestion,
     AeInput,
     AeSegmentedControl,
+    AeSwitch,
     BrokenLessons,
     LimitsDrawer,
   ],
@@ -84,7 +88,10 @@ export class LimitsTab {
   private readonly toaster = inject(AeToaster);
   protected readonly audiences = AUDIENCES;
   protected readonly degrees = DEGREES;
-  protected readonly codes: Issue['code'][] = LIMITS.map(({ kind }) => kind);
+  protected readonly codes: Issue['code'][] = [
+    ...LIMITS.map(({ kind }) => kind),
+    'recess',
+  ];
 
   readonly canChange = input(true);
 
@@ -107,6 +114,14 @@ export class LimitsTab {
   );
   private readonly fields = linkedSignal(() => this.origin());
   readonly isChanged = computed(() => !isSame(this.fields(), this.origin()));
+
+  protected readonly protectsRecess = computed(
+    () => this.store.rules()?.protectsRecess ?? false,
+  );
+  protected readonly longLessonCount = computed(
+    () => this.store.rules()?.longLessonCount ?? 0,
+  );
+  protected readonly isAskingRecess = signal(false);
 
   protected readonly rows = computed(() =>
     LIMITS.map(({ kind, label, unit }) => {
@@ -131,6 +146,36 @@ export class LimitsTab {
     );
     return wrong.length ? `À corriger : ${listed([...new Set(wrong)])}.` : '';
   });
+
+  /** The lessons that fit nowhere else are told before the rule makes the grid impossible */
+  protected askRecess(isOn: boolean) {
+    if (isOn && this.longLessonCount() > 0) this.isAskingRecess.set(true);
+    else this.saveRecess(isOn, false);
+  }
+
+  protected saveRecess(protectsRecess: boolean, exemptsLongLessons: boolean) {
+    this.problem.set('');
+    this.sending.set(true);
+    this.store.sendRecess(
+      { protectsRecess, exemptsLongLessons },
+      {
+        done: () => {
+          this.sending.set(false);
+          this.isAskingRecess.set(false);
+          this.toaster.show(
+            protectsRecess
+              ? 'Les récréations sont protégées.'
+              : 'Les cours peuvent traverser les récréations.',
+            { tone: 'success' },
+          );
+        },
+        fail: (text) => {
+          this.sending.set(false);
+          this.problem.set(text);
+        },
+      },
+    );
+  }
 
   protected chooseAudience(audience: Audience | null) {
     if (audience) this.audience.set(audience);

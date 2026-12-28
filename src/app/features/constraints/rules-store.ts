@@ -251,6 +251,20 @@ export class RulesStore {
     });
   }
 
+  sendRecess(
+    rule: { protectsRecess: boolean; exemptsLongLessons: boolean },
+    then: Pick<Job, 'done' | 'fail'>,
+  ) {
+    this.send({
+      ...then,
+      call: (params, version) =>
+        this.api.call('timetable_rules.update_recess', {
+          params,
+          body: { version, ...rule },
+        }),
+    });
+  }
+
   sendSubjects(
     { limits, gaps }: { limits: SubjectLimit[]; gaps: Gap[] },
     then: Pick<Job, 'done' | 'fail'>,

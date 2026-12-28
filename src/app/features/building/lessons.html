@@ -154,6 +154,21 @@
             [total]="shown.course.weeklyMinutes / 60"
           />
         }
+        @if (shares().length) {
+          <div class="flex flex-col gap-1">
+            <h3 class="ae-ui ae-strong">Heures partagées</h3>
+            <ul class="ae-ui">
+              @for (one of shares(); track one.name) {
+                <li>
+                  {{ one.name }} : {{ one.given }}
+                  @if (one.wanted) {
+                    <span class="ae-muted">sur {{ one.wanted }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </div>
+        }
         @if (splits().length) {
           <div class="flex flex-wrap items-center gap-2">
             <span class="ae-ui ae-muted">Répartir en</span>
@@ -231,6 +246,9 @@
                     (change)="changeRoomType(lesson, type.value)"
                   >
                     <option value="">Toute salle</option>
+                    <option [value]="noRoom" [selected]="!lesson.needsRoom">
+                      Sans salle
+                    </option>
                     @for (one of roomTypes(); track one.id) {
                       <option
                         [value]="one.id"
@@ -240,6 +258,13 @@
                       </option>
                     }
                   </select>
+                  @if (canCross(lesson)) {
+                    <ae-checkbox
+                      label="Peut traverser une récréation"
+                      [value]="lesson.canCrossRecess"
+                      (valueChange)="update(lesson, { canCrossRecess: $event })"
+                    />
+                  }
                   @if (canDetail()) {
                     <button
                       aeButton

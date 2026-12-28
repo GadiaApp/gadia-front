@@ -1,6 +1,8 @@
 import { SchoolYear } from '@core/school-years';
 import { Course, FoundTeacher } from '@shared/course-texts';
 import { formatSpan, today } from '@shared/dates';
+import { readHours, writeHours } from '@shared/hours';
+import { formatHours } from '@shared/texts';
 
 type Person = Course['teachers'][number]['teacher'];
 
@@ -25,10 +27,13 @@ export interface Member {
 
   /** Empty to go on until the end of the year */
   endsOn: string;
+
+  /** Their part, when the teachers share the hours. Empty for an equal one */
+  hours: string;
 }
 
 export function readTeam({ teachers }: Course, year: SchoolYear): Member[] {
-  return teachers.map(({ id, teacher, startsOn, endsOn }) => ({
+  return teachers.map(({ id, teacher, startsOn, endsOn, weeklyMinutes }) => ({
     id,
     person: teacher,
     isWhole:
@@ -38,26 +43,51 @@ export function readTeam({ teachers }: Course, year: SchoolYear): Member[] {
     origin: null,
     startsOn,
     endsOn: endsOn ?? '',
+    hours: writeHours(weeklyMinutes),
   }));
+}
+
+/** The hours that the parts leave without anybody, or give twice. Empty when they fit. */
+export function gapOfShares(team: Member[], weeklyMinutes: number | null) {
+  const own = team
+    .filter(({ isOver, isWhole }) => isWhole && !isOver)
+    .map(({ hours }) => readHours(hours));
+  if (!weeklyMinutes || own.some((minutes) => !minutes)) return '';
+  const total = own.reduce<number>((sum, minutes) => sum + (minutes ?? 0), 0);
+  if (total === weeklyMinutes) return '';
+  const gap = formatHours(Math.abs(weeklyMinutes - total));
+  return total < weeklyMinutes
+    ? `Il reste ${gap} sans professeur.`
+    : `Les parts dépassent la durée de ${gap}.`;
 }
 
 export function writeTeam(team: Member[]) {
   return team
     .filter(({ isOver }) => !isOver)
-    .map(({ id, person, isWhole, startsOn, endsOn }) => {
-      const teacherId = person.id;
-      if (!id && isWhole) return { teacherId };
-      return { ...(id && { id }), teacherId, startsOn, endsOn: endsOn || null };
+    .map(({ id, person, isWhole, startsOn, endsOn, hours }) => {
+      const own = {
+        teacherId: person.id,
+        weeklyMinutes: readHours(hours) ?? null,
+      };
+      if (!id && isWhole) return own;
+      return { ...own, ...(id && { id }), startsOn, endsOn: endsOn || null };
     });
 }
 
-export function describeRole(member: Member, team: Member[], year: SchoolYear) {
+export function describeRole(
+  member: Member,
+  team: Member[],
+  year: SchoolYear,
+  sharesHours = false,
+) {
   const { isOver, isWhole, startsOn, endsOn } = member;
   if (isOver) return `A enseigné ${formatSpan(startsOn, endsOn)}`;
   const whole = team.filter((one) => one.isWhole).length;
   if (!isWhole) return whole ? 'Remplaçant' : 'Une partie de l’année';
   return whole > 1
-    ? 'Professeurs ensemble, toute l’année'
+    ? sharesHours
+      ? 'Une partie des heures, toute l’année'
+      : 'Professeurs ensemble, toute l’année'
     : year.state === 'upcoming'
       ? 'Titulaire, toute l’année à venir'
       : 'Titulaire, toute l’année';

@@ -43,6 +43,7 @@ const SLOTS = [1, 2].flatMap((weekday) =>
     endMinute,
     countedMinutes: 60,
     hasBreakAfter: false,
+    hasRecessAfter: false,
   })),
 );
 const CHOICES = {
@@ -69,6 +70,8 @@ const lesson = (
   countedMinutes: 60,
   weeks: 'all',
   roomTypeId: null,
+  needsRoom: true,
+  canCrossRecess: false,
   weekday,
   startMinute: weekday ? 480 : null,
   endMinute: weekday ? 535 : null,
@@ -90,9 +93,11 @@ const course = (id: string, name: string, groupId: string) => ({
       teacher: CHOICES.teachers[0],
       startsOn: '2026-09-01',
       endsOn: null,
+      weeklyMinutes: null,
     },
   ],
   weeklyMinutes: 120,
+  sharesHours: false,
   remainingMinutes: 0,
 });
 const boardOf = (lessons: object[]) => ({
@@ -501,6 +506,21 @@ describe('Building a timetable', () => {
       sent.flush({ success: true, data: { isUnplaced: true } });
       await answerDraft();
       expect(text()).toContain('Elle retourne dans « À placer ».');
+    });
+
+    it('tells a lesson without any room from one that takes any', async () => {
+      await openLessons('?enseignement=c2');
+      await change('Type de salle', 'none');
+      const without = app.http.expectOne('/api/lessons/b');
+      expect(without.request.body).toEqual({ version: 1, needsRoom: false });
+      without.flush({ success: true, data: { isUnplaced: false } });
+      await answerDraft();
+      await change('Type de salle', 'lab');
+      expect(app.http.expectOne('/api/lessons/b').request.body).toEqual({
+        version: 1,
+        needsRoom: true,
+        roomTypeId: 'lab',
+      });
     });
 
     it('links lessons in the order they are chosen', async () => {

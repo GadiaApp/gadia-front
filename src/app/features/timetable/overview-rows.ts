@@ -57,6 +57,7 @@ function showCourse(lesson: Lesson, kind: OverviewKind): OverviewCourse {
     (one) => variants[one],
   );
   return {
+    id: lesson.id,
     subject: kind === 'room' ? groups || lesson.subject.name : subject,
     code: lesson.subject.shortName,
     color: lesson.subject.colour,

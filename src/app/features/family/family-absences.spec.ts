@@ -41,6 +41,7 @@ const childOf = (values: Partial<Child> = {}): Child => ({
     className: '1re A',
   },
   canJustify: true,
+  leave: { regime: null, permission: null },
   absences: [],
   lates: [],
   announced: [],

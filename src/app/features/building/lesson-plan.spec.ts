@@ -7,6 +7,8 @@ const lesson = (more: Partial<Lesson>) =>
     countedMinutes: 60,
     weeks: 'all',
     roomTypeId: null,
+    needsRoom: true,
+    canCrossRecess: false,
     ...more,
   }) as Lesson;
 const course = (weeklyMinutes: number | null, teachers = [{}]) =>
@@ -38,11 +40,17 @@ describe('The lessons of a course', () => {
       lesson({ slotCount: 2, countedMinutes: 120 }),
       lesson({}),
       lesson({ roomTypeId: 'lab' }),
+      lesson({ needsRoom: false }),
+      lesson({ slotCount: 2, countedMinutes: 120, canCrossRecess: true }),
     ]);
     expect(copied.map(({ count, slotCount }) => [count, slotCount])).toEqual([
       [2, 1],
       [1, 2],
       [1, 1],
+      [1, 1],
+      [1, 2],
     ]);
+    expect(copied[3].needsRoom).toBeFalse();
+    expect(copied[4].canCrossRecess).toBeTrue();
   });
 });

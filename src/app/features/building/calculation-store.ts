@@ -15,6 +15,7 @@ import {
   Calculation,
   Levels,
   Names,
+  RuleFamily,
   Solver,
   SolverCheck,
 } from './calculation-texts';
@@ -27,6 +28,9 @@ export interface Request {
   keeps: Keeps;
   maxSeconds: number;
   levels: Levels;
+
+  /** Families of rules that this calculation can break */
+  relaxed: RuleFamily[];
 }
 
 const POLL_MS = 3000;
@@ -134,12 +138,15 @@ export class CalculationStore {
   }
 
   /** Asks the solver whether the draft contradicts itself */
-  verify(keeps: Keeps) {
+  verify(keeps: Keeps, relaxed: RuleFamily[] = []) {
     this.checking.unsubscribe();
     this.check.set(null);
     this.checkFailure.set(null);
     this.checking = this.api
-      .call('solver.check', { params: { id: this.draftId }, body: { keeps } })
+      .call('solver.check', {
+        params: { id: this.draftId },
+        body: { keeps, relaxed },
+      })
       .subscribe({
         next: (check) => this.check.set(check),
         error: (failure: ApiFailure) => this.checkFailure.set(failure),

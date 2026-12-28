@@ -33,6 +33,7 @@ import {
   AeScheduleWeek,
   AeSwipe,
   LessonChange,
+  ScheduleLesson,
 } from '@gadia/aether-ui/timetable';
 import { forkJoin, of, Subscription } from 'rxjs';
 
@@ -64,6 +65,8 @@ import {
   writeMinute,
 } from './schedule';
 import { CalendarDrawer } from './calendar-drawer';
+import { LessonFrame } from './lesson-frame';
+import { previewOf } from './lesson-texts';
 import { Owner, ScheduleReader } from './schedule-reader';
 
 const CLOCK_MS = 30_000;
@@ -98,6 +101,7 @@ const SHEET = { height: 610, hour: 74 };
     AeSkeletonRows,
     AeSwipe,
     CalendarDrawer,
+    LessonFrame,
     NgTemplateOutlet,
   ],
   templateUrl: './timetable-view.html',
@@ -130,6 +134,16 @@ export class TimetableView {
   protected readonly schedule = signal<Schedule | null>(null);
   protected readonly coming = signal<Lesson[] | null>(null);
   protected readonly problem = signal('');
+
+  /** The lesson whose detail is open, while the week that is shown has it */
+  protected readonly chosenId = signal<string | null>(null);
+  protected readonly chosen = computed(
+    () => this.find(this.chosenId() ?? '') ?? null,
+  );
+  protected readonly preview = ({ id }: ScheduleLesson) => {
+    const lesson = this.find(id);
+    return lesson ? previewOf(lesson, this.owner().kind) : null;
+  };
 
   /** When what is shown was read, once the connection is lost */
   protected readonly readBefore = signal('');
@@ -282,6 +296,7 @@ export class TimetableView {
       const [owner, monday] = [this.owner(), this.monday()];
       untracked(() => {
         this.schedule.set(null);
+        this.chosenId.set(null);
         if (this.shownOwner !== owner) this.coming.set(null);
         this.shownOwner = owner;
         this.load(owner, monday);
@@ -301,6 +316,10 @@ export class TimetableView {
   }
 
   private shownOwner: Owner | null = null;
+
+  private find(id: string) {
+    return this.schedule()?.lessons.find((lesson) => lesson.id === id);
+  }
 
   protected reload() {
     this.load(this.owner(), this.monday());

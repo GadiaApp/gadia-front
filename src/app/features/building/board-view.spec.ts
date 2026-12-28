@@ -31,6 +31,8 @@ const lesson = (id: string, courseId: string, more: Partial<Lesson> = {}) =>
     countedMinutes: 60,
     weeks: 'all',
     roomTypeId: null,
+    canCrossRecess: false,
+    needsRoom: true,
     weekday: null,
     startMinute: null,
     endMinute: null,
@@ -60,9 +62,11 @@ const course = (
       teacher: { id: teacher[0], firstName: teacher[1], lastName: teacher[2] },
       startsOn: '2027-09-01',
       endsOn: null,
+      weeklyMinutes: null,
     },
   ],
   weeklyMinutes: 120,
+  sharesHours: false,
   remainingMinutes: 0,
 });
 

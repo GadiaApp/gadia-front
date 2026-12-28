@@ -60,6 +60,9 @@ const STATES: Record<CourseState, { icon: IconName; text: string }> = {
   ready: { icon: 'check-circle', text: 'Tout est réparti' },
 };
 
+/** What the list of the room types gives for a lesson that takes none */
+const NO_ROOM = 'none';
+
 /** Long enough for an afternoon of practical work */
 const LENGTHS = [1, 2, 3, 4];
 
@@ -104,6 +107,7 @@ export class Lessons {
   protected readonly states = STATES;
   protected readonly links = LINKS;
   protected readonly weeks = Object.entries(WEEKS);
+  protected readonly noRoom = NO_ROOM;
 
   readonly annee = input<string>();
   readonly version = input<string>();
@@ -205,6 +209,25 @@ export class Lessons {
     ];
   });
 
+  /** What each teacher gives, when each lesson has one of them */
+  protected readonly shares = computed(() => {
+    const course = this.course();
+    if (!course?.sharesHours) return [];
+    return this.team().map((teacher) => {
+      const own = this.lessons().filter(({ teacherIds }) =>
+        teacherIds?.includes(teacher.id),
+      );
+      const wanted = course.teachers.find(
+        (one) => one.teacher.id === teacher.id,
+      )?.weeklyMinutes;
+      return {
+        name: nameOf(teacher),
+        given: formatHours(sharedMinutes(own)),
+        wanted: wanted ? formatHours(wanted) : '',
+      };
+    });
+  });
+
   /** Only a course with several groups or teachers has something to choose in a lesson */
   protected readonly canDetail = computed(
     () => this.team().length > 1 || (this.course()?.groups.length ?? 0) > 1,
@@ -286,8 +309,16 @@ export class Lessons {
   }
 
   protected changeRoomType(lesson: Lesson, id: string) {
-    this.update(lesson, { roomTypeId: id || null });
+    this.update(
+      lesson,
+      id === NO_ROOM
+        ? { needsRoom: false }
+        : { needsRoom: true, roomTypeId: id || null },
+    );
   }
+
+  /** A lesson of one period never crosses anything */
+  protected canCross = ({ slotCount }: Lesson) => slotCount > 1;
 
   /** All the groups or teachers of the course is the same as none in particular */
   protected toggle(
@@ -381,7 +412,7 @@ export class Lessons {
     );
   }
 
-  private update(
+  protected update(
     { id, version }: Lesson,
     change: Partial<
       Pick<
@@ -390,6 +421,8 @@ export class Lessons {
         | 'countedMinutes'
         | 'weeks'
         | 'roomTypeId'
+        | 'needsRoom'
+        | 'canCrossRecess'
         | 'groupIds'
         | 'teacherIds'
       >

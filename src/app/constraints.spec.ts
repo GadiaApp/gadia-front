@@ -42,6 +42,8 @@ const RULES = {
   gaps: [] as object[],
   lunch: null as object | null,
   travels: [] as object[],
+  protectsRecess: false,
+  longLessonCount: 0,
 };
 const SLOTS = [1, 2].flatMap((weekday) =>
   [480, 535].map((startMinute) => ({
@@ -50,6 +52,7 @@ const SLOTS = [1, 2].flatMap((weekday) =>
     endMinute: startMinute + 55,
     countedMinutes: 60,
     hasBreakAfter: false,
+    hasRecessAfter: false,
   })),
 );
 const SUBJECTS = ['Anglais', 'Français'].map((name) => ({
@@ -275,6 +278,23 @@ describe('The constraints of the timetable', () => {
       limits: [{ kind: 'day_minutes', value: 330, isRequired: true }],
     });
     expect(isDisabled('Enregistrer les limites')).toBeTrue();
+  });
+
+  it('tells the lessons that are too long before it protects the breaks', async () => {
+    await open({ ...RULES, longLessonCount: 2 });
+    await press('Limites');
+    app.field('Aucun cours ne traverse une récréation').click();
+    await app.settle();
+    app.http.expectNone(`${URL}/recess`);
+    expect(app.text()).toContain('2 séances sont trop longues');
+    await press('Les laisser traverser');
+    const kept = { ...RULES, version: 2, protectsRecess: true };
+    expect(await accept('recess', kept)).toEqual({
+      version: 1,
+      protectsRecess: true,
+      exemptsLongLessons: true,
+    });
+    expect(app.text()).not.toContain('sont trop longues');
   });
 
   it('lets one teacher have no limit', async () => {

@@ -65,6 +65,53 @@
         </ul>
       </ae-check-step>
     }
+    @if (emptyGroups(); as names) {
+      <ae-check-step heading="Des groupes n’ont pas encore d’élèves">
+        <p class="ae-ui">
+          {{ names }}. Le calcul ne les place pas en même temps que les classes
+          de leur niveau. Il ne sait pas si deux de ces groupes ont des élèves
+          en commun.
+        </p>
+        <a aeButton size="sm" class="self-start" routerLink="/classes"
+          >Remplir les groupes</a
+        >
+      </ae-check-step>
+    }
+    <ae-check-step heading="Assouplir des contraintes">
+      <p class="ae-ui ae-muted">
+        Si aucune grille n’est trouvée, dites ce que le calcul peut enfreindre.
+        Il le fera le moins possible. Rien ne change dans vos contraintes.
+      </p>
+      <button
+        aeButton
+        size="sm"
+        variant="quiet"
+        class="self-start"
+        [icon]="isRelaxing() ? 'caret-up' : 'caret-down'"
+        [attr.aria-expanded]="isRelaxing()"
+        (click)="isRelaxing.set(!isRelaxing())"
+      >
+        {{ isRelaxing() ? "Masquer les contraintes" : "Choisir" }}
+      </button>
+      @if (isRelaxing()) {
+        <fieldset class="flex flex-col gap-3">
+          <legend class="ae-sr">Contraintes à assouplir</legend>
+          @for (one of families(); track one.id) {
+            <div class="flex flex-col">
+              <ae-checkbox
+                [label]="one.label"
+                [value]="relaxed().includes(one.id)"
+                (valueChange)="relax(one.id, $event)"
+              />
+              <span class="ae-small ae-muted pl-7"
+                >{{ one.hint
+                }}{{ one.isNamed ? ". En cause au dernier calcul." : "" }}</span
+              >
+            </div>
+          }
+        </fieldset>
+      }
+    </ae-check-step>
     <ae-check-step heading="Ce que le calcul peut bouger">
       <ae-radio-group
         label="Ce que le calcul garde"
@@ -121,6 +168,14 @@
               (valueChange)="setImportance(one.id, $event)"
             />
           }
+          @if (ignored().length) {
+            <p class="ae-small ae-muted">
+              Ce solveur est trop ancien pour :
+              {{ ignored().join(",
+          ").toLowerCase()
+              }}.
+            </p>
+          }
         </div>
       }
     </ae-check-step>
@@ -175,12 +230,11 @@
           <ae-icon size="sm" name="lock-simple" />{{ keptText() }}
         </li>
         <li class="flex items-center gap-2.5">
-          <ae-icon size="sm" name="clock" />{{ writeDuration(maxSeconds()) }}
-          au plus
+          <ae-icon size="sm" name="clock" />{{ writeDuration(maxSeconds()) }} au
+          plus
         </li>
         <li class="flex items-center gap-2.5">
-          <ae-icon size="sm" name="sliders" />Préférences :
-          {{ presetText() }}
+          <ae-icon size="sm" name="sliders" />Préférences : {{ presetText() }}
         </li>
       </ul>
       <p class="ae-ui flex items-start gap-2.5">
@@ -198,11 +252,8 @@
         Lancer le calcul
       </button>
       <p id="start-help" class="ae-small ae-muted">
-        {{
-          isBlocked()
-            ? "Corrigez d’abord les points du contrôle."
-            : "Vous pourrez fermer la page et revenir."
-        }}
+        {{ isBlocked() ? "Corrigez d’abord les points du contrôle." : "Vous
+      pourrez fermer la page et revenir." }}
       </p>
     }
   </aside>

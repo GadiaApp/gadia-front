@@ -32,6 +32,7 @@ const slotsOn = (weekday: number, count = HOURS.length) =>
     startMinute,
     endMinute,
     hasBreakAfter: false,
+    hasRecessAfter: false,
   }));
 
 const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({

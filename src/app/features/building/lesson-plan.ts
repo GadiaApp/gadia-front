@@ -8,6 +8,8 @@ export interface NewLesson {
   countedMinutes: number;
   weeks: Lesson['weeks'];
   roomTypeId?: string | null;
+  needsRoom?: boolean;
+  canCrossRecess?: boolean;
 }
 
 export const WEEKS = {
@@ -98,8 +100,11 @@ export function usualSplits(weeklyMinutes: number | null, slotMinutes: number) {
 /** The same lessons, ready to be created for another course: what is alike is counted */
 export function copyLessons(lessons: Lesson[]): NewLesson[] {
   const found = new Map<string, NewLesson>();
-  for (const { slotCount, countedMinutes, weeks, roomTypeId } of lessons) {
-    const key = [slotCount, countedMinutes, weeks, roomTypeId].join(' ');
+  for (const lesson of lessons) {
+    const { slotCount, countedMinutes, weeks, roomTypeId } = lesson;
+    const { needsRoom, canCrossRecess } = lesson;
+    const own = [slotCount, countedMinutes, weeks, roomTypeId];
+    const key = [...own, needsRoom, canCrossRecess].join(' ');
     const known = found.get(key);
     if (known) known.count += 1;
     else
@@ -109,6 +114,8 @@ export function copyLessons(lessons: Lesson[]): NewLesson[] {
         countedMinutes,
         weeks,
         roomTypeId,
+        needsRoom,
+        canCrossRecess,
       });
   }
   return [...found.values()];

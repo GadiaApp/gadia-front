@@ -132,7 +132,9 @@ const LEFT_OUT: Record<LeftOut['code'], string> = {
   wished_lunch: 'Le temps de repas souhaité',
   several_rooms: 'Les séances qui occupent plusieurs salles à la fois',
   off_grid: 'Les séances verrouillées en dehors des créneaux',
-  no_room: 'Les séances qui n’ont pas de type de salle',
+  no_room:
+    'Les séances sans type de salle : aucune salle n’a de nombre de places',
+  recess: 'Les récréations : ce solveur est trop ancien pour les respecter',
   long_travel: 'Les trajets entre deux sites plus longs qu’un créneau',
 };
 
@@ -255,6 +257,48 @@ export function describeCause(finding: Finding, names: Names): Obstacle {
   }
 }
 
+export type RuleFamily = Finding['families'][number];
+
+/** What a school can set aside for one calculation */
+export const FAMILIES: Record<RuleFamily, { label: string; hint: string }> = {
+  hours: {
+    label: 'Indisponibilités et horaires',
+    hint: 'Heures où une personne ou une salle n’est pas là, début et fin de journée',
+  },
+  days: {
+    label: 'Heures par jour',
+    hint: 'Heures par jour et par demi-journée, durée d’une journée',
+  },
+  half_days: {
+    label: 'Demi-journées',
+    hint: 'Demi-journées libres ou travaillées',
+  },
+  subjects: {
+    label: 'Matières',
+    hint: 'Cours d’une matière par jour, écart entre deux matières',
+  },
+  links: { label: 'Liens entre séances', hint: 'En même temps, à la suite…' },
+  lunch: { label: 'Repas', hint: 'Le temps pour manger' },
+  recess: {
+    label: 'Récréations',
+    hint: 'Des séances pourront les traverser',
+  },
+  room_size: {
+    label: 'Taille des salles',
+    hint: 'Des salles pourront avoir trop peu de places',
+  },
+};
+
+/** Those that the last result has named come first */
+export function sortFamilies(findings: Finding[]) {
+  const named = new Set(findings.flatMap(({ families }) => families));
+  const all = Object.keys(FAMILIES) as RuleFamily[];
+  return [
+    ...all.filter((family) => named.has(family)),
+    ...all.filter((family) => !named.has(family)),
+  ].map((id) => ({ id, ...FAMILIES[id], isNamed: named.has(id) }));
+}
+
 const FAILURES: Record<string, string> = {
   UNREACHABLE:
     'Le calcul automatique n’a pas répondu pendant une demi-heure. Réessayez plus tard.',
@@ -319,6 +363,11 @@ export const PREFERENCES: { id: Preference; name: string }[] = [
   { id: 'teacherWishes', name: 'Les vœux des professeurs' },
   { id: 'teacherDays', name: 'Moins de jours de présence' },
   { id: 'roomStability', name: 'Garder la même salle' },
+  {
+    id: 'roomChanges',
+    name: 'Même salle pour deux cours qui se suivent',
+  },
+  { id: 'wishes', name: 'Respecter les souhaits des contraintes' },
   {
     id: 'previousChanges',
     name: 'Peu de changements par rapport à la grille actuelle',

@@ -11,12 +11,17 @@ import {
   withoutAfternoon,
 } from './week-plan';
 
-const slot = (startMinute: number, endMinute: number, more = {}): Slot => ({
+const slot = (
+  startMinute: number,
+  endMinute: number,
+  more: Partial<Slot> = {},
+): Required<Slot> => ({
   weekday: 1,
   startMinute,
   endMinute,
   countedMinutes: 60,
   hasBreakAfter: false,
+  hasRecessAfter: false,
   ...more,
 });
 
@@ -30,7 +35,7 @@ const row = (kind: string, from: string, to: string): DayRow => ({
 describe('The hours of a day', () => {
   it('shows a break and a meal between the lessons', () => {
     const slots = [
-      slot(480, 535),
+      slot(480, 535, { hasRecessAfter: true }),
       slot(550, 605, { hasBreakAfter: true }),
       slot(780, 835),
     ];
@@ -43,14 +48,14 @@ describe('The hours of a day', () => {
     ]);
   });
 
-  it('does not call the way to another room a break', () => {
-    const rows = rowsOf([slot(480, 535), slot(540, 595)], 1);
+  it('does not guess a break that the school never said', () => {
+    const rows = rowsOf([slot(480, 535), slot(550, 605)], 1);
     expect(rows.map(({ kind }) => kind)).toEqual(['lesson', 'lesson']);
   });
 
   it('writes the slots back as they were', () => {
     const slots = [
-      slot(480, 535),
+      slot(480, 535, { hasRecessAfter: true }),
       slot(550, 605, { hasBreakAfter: true, countedMinutes: 55 }),
       slot(780, 835),
     ];
