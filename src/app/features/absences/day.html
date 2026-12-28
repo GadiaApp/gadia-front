@@ -45,7 +45,13 @@
     </ae-banner>
   }
   @if (board(); as known) {
-    @if (known.uncalled.length || known.out.length || known.lateLists.length) {
+    @if (
+      known.uncalled.length ||
+      known.out.length ||
+      known.lateLists.length ||
+      toWarn().length ||
+      waitingTotal()
+    ) {
       <section class="flex flex-col gap-3" aria-labelledby="todo">
         <h2 id="todo" class="ae-heading">
           {{ isToday() ? "À suivre" : "À vérifier" }}
@@ -73,6 +79,63 @@
                     >
                   }
                 </li>
+              }
+            </ae-task-tile>
+          }
+          @if (toWarn().length; as total) {
+            <ae-task-tile
+              [heading]="
+                counted(
+                  total,
+                  'absence que personne n’a annoncée',
+                  'absences que personne n’a annoncées'
+                )
+              "
+            >
+              <li aeTaskLine heading="Leur famille n’est pas encore prévenue">
+                <button aeActions aeButton size="sm" (click)="chooseToWarn()">
+                  {{ isWide() ? "Les choisir dans la liste" : "Prévenir" }}
+                </button>
+              </li>
+            </ae-task-tile>
+          }
+          @if (waitingTotal(); as total) {
+            <ae-task-tile
+              [heading]="
+                counted(
+                  total,
+                  'justificatif à traiter',
+                  'justificatifs à traiter'
+                )
+              "
+            >
+              @for (one of waitingFirst(); track one.id) {
+                <li
+                  aeTaskLine
+                  [heading]="listedName(one.pupil) + ', ' + classOf(one.pupil)"
+                  [detail]="dayOf(one)"
+                >
+                  <button
+                    aeActions
+                    aeButton
+                    size="sm"
+                    (click)="openWaiting(one)"
+                  >
+                    Ouvrir<span class="ae-sr">
+                      l’absence de {{ nameOf(one.pupil) }}</span
+                    >
+                  </button>
+                </li>
+              }
+              @if (total > waitingFirst().length) {
+                <li
+                  aeTaskLine
+                  [heading]="
+                    'Et ' +
+                    counted(total - waitingFirst().length, 'autre') +
+                    ', une fois ceux-ci traités'
+                  "
+                ></li>
               }
             </ae-task-tile>
           }
@@ -181,6 +244,9 @@
             >
               Traiter ensemble
             </button>
+            <button aeButton size="sm" (click)="warned.set(chosen())">
+              Prévenir les familles
+            </button>
           </ae-bulk-action-bar>
         }
         @if (isWide()) {
@@ -220,6 +286,9 @@
               ><ae-attendance-chip
                 [kind]="row.isJustified ? 'justified' : 'absence'"
             /></ng-template>
+            <ng-template aeCell="family" let-row>{{
+              familyOf(row)
+            }}</ng-template>
             <ng-template aeCell="state" let-row>
               @if (row.handling; as handling) {
                 <span class="flex flex-wrap items-center gap-2">
@@ -243,6 +312,11 @@
                   <p class="ae-small ae-muted">
                     {{ classOf(row.pupil) }}, {{ spanOf(row).toLowerCase() }}
                   </p>
+                  @if (familyOf(row); as family) {
+                    <p class="ae-small ae-muted">
+                      Famille : {{ family.toLowerCase() }}
+                    </p>
+                  }
                   <span
                     ><ae-attendance-chip
                       [kind]="row.isJustified ? 'justified' : 'absence'"
@@ -278,6 +352,26 @@
         </p>
       }
     </section>
+    @if (announced().length; as total) {
+      <section class="flex flex-col gap-3" aria-labelledby="announced">
+        <h2 id="announced" class="ae-heading">
+          {{ counted(total, "absence annoncée", "absences annoncées") }}
+        </h2>
+        <ul aeLines>
+          @for (one of announced(); track one.pupil.id) {
+            <li aeLine>
+              <div aeLineText>
+                <p class="ae-body ae-strong">
+                  {{ listedName(one.pupil) }}, {{ classOf(one.pupil) }}
+                </p>
+                <p class="ae-small ae-muted">Annoncée : {{ hoursOf(one) }}</p>
+              </div>
+              <ae-absence-file-chip state="announced" />
+            </li>
+          }
+        </ul>
+      </section>
+    }
     @if (known.lates.length; as total) {
       <section class="flex flex-col gap-3" aria-labelledby="lates">
         <h2 id="lates" class="ae-heading">{{ counted(total, "retard") }}</h2>
@@ -310,6 +404,13 @@
       [absences]="list"
       (done)="finish($event)"
       (closed)="handled.set(null)"
+    />
+  }
+  @if (warned(); as list) {
+    <gadia-notice-dialog
+      [absences]="list"
+      (done)="finish($event)"
+      (closed)="warned.set(null)"
     />
   }
 </gadia-page-layout>

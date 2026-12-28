@@ -42,6 +42,8 @@ const absenceOf = (
     version: 2,
     reasonId: null,
     familyState: 'none',
+    familyMessage: null,
+    warnedAt: null,
     schoolState: 'open',
     comment: null,
     isToReview: false,
@@ -60,6 +62,7 @@ const board = (values: Partial<DayBoard> = {}): DayBoard => ({
   absences: [],
   lates: [],
   out: [],
+  announced: [],
   ...values,
 });
 
@@ -184,14 +187,29 @@ describe('Day of the school life', () => {
     open(board({ absences: [absenceOf('one', 'Léa', '2de B')] }));
     opener().click();
     fixture.detectChanges();
+    const said = {
+      id: 'said',
+      author: { id: 'anna', firstName: 'Anna', lastName: 'Martin' },
+      reasonId: 'ill',
+      reason: 'Maladie',
+      text: 'Elle a de la fièvre',
+      hasFile: true,
+      sentAt: new Date().toISOString(),
+      startsOn: TODAY,
+      startMinute: 0,
+      endsOn: TODAY,
+      endMinute: 1440,
+    };
+    http
+      .expectOne('/api/absences/one/statements')
+      .flush({ success: true, data: { statements: [said] } });
     http
       .expectOne('/api/absence-reasons')
       .flush({ success: true, data: { reasons: [REASON] } });
     fixture.detectChanges();
-    const select =
-      document.querySelector<HTMLSelectElement>('ae-modal select')!;
-    select.value = 'ill';
-    select.dispatchEvent(new Event('change'));
+    const drawer = document.querySelector('ae-modal')!;
+    expect(drawer.textContent).toContain('Anna Martin');
+    expect(drawer.textContent).toContain('Elle a de la fièvre');
     [...document.querySelectorAll<HTMLElement>('ae-modal label')]
       .find((one) => one.textContent?.includes('Acceptée'))!
       .click();
@@ -218,5 +236,87 @@ describe('Day of the school life', () => {
     expect(opener()).toBeUndefined();
     expect(page().querySelector('input[type=checkbox]')).toBeNull();
     expect(text()).not.toContain('Jour précédent');
+    http.expectNone('/api/absences/to-handle');
+  });
+
+  it('warns the families after showing who will receive the message', () => {
+    open(
+      board({
+        absences: [
+          absenceOf('one', 'Léa', '2de B'),
+          {
+            ...absenceOf('two', 'Paul', '2de B'),
+            handling: {
+              ...absenceOf('two', 'Paul', '2de B').handling!,
+              warnedAt: new Date().toISOString(),
+            },
+          },
+        ],
+      }),
+    );
+    expect(text()).toContain('1 absence que personne n’a annoncée');
+    (button('Les choisir dans la liste') ?? button('Prévenir')).click();
+    fixture.detectChanges();
+    button('Prévenir les familles')?.click();
+    fixture.detectChanges();
+    const absences = [{ id: 'one', version: 2 }];
+    const preview = http.expectOne('/api/absences/notices/preview');
+    expect(preview.request.body).toEqual({ absences });
+    const anna = {
+      id: 'anna',
+      firstName: 'Anna',
+      lastName: 'Martin',
+      isMailed: true,
+    };
+    preview.flush({
+      success: true,
+      data: {
+        recipients: [anna],
+        withoutRecipient: [],
+        alreadyWarned: 0,
+        sentAt: null,
+      },
+    });
+    fixture.detectChanges();
+    expect(document.querySelector('ae-modal')!.textContent).toMatch(
+      /1\sresponsable recevra ce message/,
+    );
+    button('Envoyer le message').click();
+    const sent = http.expectOne('/api/absences/notices');
+    expect(sent.request.body).toEqual({ absences, recipients: ['anna'] });
+    sent.flush({ success: true, data: null });
+    fixture.detectChanges();
+    answer(board());
+  });
+
+  it('shows what was announced, and what families explained on other days', () => {
+    open(
+      board({
+        announced: [
+          {
+            pupil: absenceOf('one', 'Léa', '2de B').pupil,
+            hours: [{ startMinute: 0, endMinute: 1440 }],
+          },
+          {
+            pupil: absenceOf('two', 'Paul', '2de B').pupil,
+            hours: [{ startMinute: 0, endMinute: 1440 }],
+          },
+        ],
+        absences: [absenceOf('two', 'Paul', '2de B')],
+      }),
+    );
+    http.expectOne('/api/absences/to-handle').flush({
+      success: true,
+      data: {
+        total: 7,
+        absences: [{ ...absenceOf('old', 'Zoé', '1re A'), date: '2026-12-01' }],
+      },
+    });
+    fixture.detectChanges();
+    expect(text()).toContain('1 absence annoncée');
+    expect(text()).toContain('Annoncée : toute la journée');
+    expect(text()).toContain('7 justificatifs à traiter');
+    expect(text()).toContain('Martin Zoé, 1re A');
+    expect(text()).toContain('Et 6 autres');
   });
 });

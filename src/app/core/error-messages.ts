@@ -124,6 +124,16 @@ const TEXTS: Record<string, string> = {
     'Une absence acceptée a besoin d’un motif. Choisissez-en un.',
   E_ABSENCE_REASON_REFUSED:
     'Ce motif n’est plus proposé. Choisissez-en un autre.',
+  E_ABSENCE_DECIDED:
+    'Le lycée a déjà répondu pour cette absence. Pour la changer, contactez la vie scolaire.',
+  E_STATEMENT_NOT_FOUND: 'Ce message n’existe plus. Rechargez la page.',
+  E_DOCUMENT_KIND: 'Envoyez une photo ou un PDF. Ce fichier n’en est pas un.',
+  E_DOCUMENT_SIZE: 'Ce fichier est trop lourd : 10 Mo au plus.',
+  E_DOCUMENT_KNOWN: 'Ce message a déjà un document.',
+  E_DOCUMENTS_FULL:
+    'Vous avez déjà envoyé beaucoup de documents. Donnez celui-ci à la vie scolaire.',
+  E_RECIPIENTS_CHANGED:
+    'La liste des responsables vient de changer. Relisez-la, puis recommencez.',
   E_ABSENCE_OVERLAP: 'Une absence est déjà notée pendant ces dates.',
   E_ABSENCE_PERIOD:
     'Ces dates ne conviennent pas : la fin vient après le début, dans l’année scolaire.',

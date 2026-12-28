@@ -160,6 +160,36 @@ export function headTeacherOfClassOf(login: string) {
   return changeDatabase(FIND_HEAD_TEACHER, login, day).trim();
 }
 
+const FIND_GUARDIAN = `
+  const [login, day] = process.argv.slice(1);
+  const { rows } = await client.query(
+    \`select p.login, pupil.login as pupil from accounts a
+     join teachings t on t.teacher_id = a.person_id
+     join occurrences o on o.course_id = t.course_id and o.held_on = $2 and not o.is_cancelled
+     join course_groups cg on cg.course_id = t.course_id
+     join enrolments e on e.group_id = cg.group_id
+     join absences x on x.pupil_id = e.pupil_id and x.held_on = $2 and x.voided_at is null
+     join guardianships g on g.pupil_id = x.pupil_id and g.access = 'full'
+     join accounts p on p.person_id = g.guardian_id
+     join accounts pupil on pupil.person_id = x.pupil_id
+     where a.login = $1
+     and not exists (select 1 from staff_roles s where s.person_id = g.guardian_id)
+     order by p.login limit 1\`,
+    [login, day],
+  );
+  await client.end();
+  console.log(JSON.stringify(rows[0]));
+`;
+
+/** Somebody who can answer for the pupil that this teacher has noted as absent, and the pupil */
+export function guardianOfAbsentPupilOf(teacher: string) {
+  const day = new Date().toLocaleDateString('sv');
+  const { login, pupil } = JSON.parse(
+    changeDatabase(FIND_GUARDIAN, teacher, day),
+  ) as Record<string, string>;
+  return { login, pupil };
+}
+
 /** Login of the first account whose label starts so */
 export function loginOf(label: string): string {
   const lines = readFileSync(join(ROOT, 'accounts.txt'), 'utf8').split('\n');

@@ -131,6 +131,15 @@ export const routes: Routes = [
         .RollCallPage,
   },
   {
+    path: 'mes-absences',
+    title: 'Absences',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'absence.follow' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/family/family-absences')))
+        .FamilyAbsences,
+  },
+  {
     path: 'absences',
     title: 'Absences et retards',
     canActivate: [signedInGuard, abilityGuard],

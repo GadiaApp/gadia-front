@@ -232,6 +232,8 @@ const PARTS: Record<Action, string> = {
   'attendance.class': 'les absences d’une classe',
   'attendance.handle': 'les absences',
   'attendance.settings': 'les motifs d’absence ou le délai des appels',
+  'absence.follow': 'les absences',
+  'absence.justify': 'les messages d’absence',
   'absence.reason': 'le motif d’une absence',
   'display.manage': 'les écrans d’information',
   'display.write': 'les messages des écrans',
