@@ -38,7 +38,7 @@ import {
   AeTaskLine,
   AeTaskTile,
 } from '@gadia/aether-ui/attendance';
-import { Subscription } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
@@ -69,6 +69,8 @@ import {
   uncalledClasses,
   writeHours,
 } from './absence-texts';
+import { AbsenceExport } from './export-dialog';
+import { monthBefore, thresholdText } from './half-day-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
 import { NoticeDialog } from './notice-dialog';
 
@@ -78,6 +80,7 @@ const DAY_MINUTES = 24 * 60;
 
 type Shown = 'all' | 'warn' | 'todo';
 type Waiting = Response<'pupil_absences.to_handle'>;
+type Thresholds = Response<'pupil_follow_up.thresholds'>;
 
 /** On the page of the day: the others come once these are handled */
 const MOST_WAITING = 5;
@@ -103,6 +106,7 @@ const compareNames = (one: string, other: string) =>
 @Component({
   selector: 'gadia-absences-of-day',
   imports: [
+    AbsenceExport,
     AeAbsenceFileChip,
     AeActions,
     AeAttendanceChip,
@@ -143,6 +147,7 @@ export class AbsencesOfDay {
   protected readonly stateOf = stateOf;
   protected readonly counted = counted;
   protected readonly writeMinute = writeMinute;
+  protected readonly thresholdText = thresholdText;
   protected readonly formatClock = formatClock;
   protected readonly places = EXIT_PLACES;
   protected readonly filters = FILTERS;
@@ -186,6 +191,20 @@ export class AbsencesOfDay {
   protected readonly waitingFirst = computed(() =>
     (this.waiting()?.absences ?? []).slice(0, MOST_WAITING),
   );
+
+  /** Who has reached a threshold in the month of this day or in the one before */
+  private readonly thresholds = signal<Thresholds[]>([]);
+  protected readonly toFollow = computed(() =>
+    this.thresholds().flatMap(({ month, pupils }) =>
+      pupils
+        .filter(({ handled }) => !handled)
+        .map((one) => ({ ...one, month })),
+    ),
+  );
+  protected readonly followFirst = computed(() =>
+    this.toFollow().slice(0, MOST_WAITING),
+  );
+  protected readonly isExporting = signal(false);
 
   protected readonly columns: TableColumn[] = [
     { key: 'name', label: 'Élève', pinned: true },
@@ -274,6 +293,7 @@ export class AbsencesOfDay {
 
   private pending = Subscription.EMPTY;
   private pendingWaiting = Subscription.EMPTY;
+  private pendingThresholds = Subscription.EMPTY;
 
   constructor() {
     effect((onCleanup) => {
@@ -285,10 +305,12 @@ export class AbsencesOfDay {
         this.selected.set([]);
         this.className.set('');
         this.load();
+        this.loadThresholds();
       });
       onCleanup(() => {
         this.pending.unsubscribe();
         this.pendingWaiting.unsubscribe();
+        this.pendingThresholds.unsubscribe();
       });
     });
     const isVisible = () => document.visibilityState !== 'hidden';
@@ -343,6 +365,21 @@ export class AbsencesOfDay {
     });
   }
 
+  /** They only change with what is decided: the page does not read them every time */
+  private loadThresholds() {
+    if (!this.canHandle) return;
+    const months = [this.day().slice(0, 7), monthBefore(this.day())];
+    this.pendingThresholds.unsubscribe();
+    this.pendingThresholds = forkJoin(
+      months.map((month) =>
+        this.api.call('pupil_follow_up.thresholds', { params: { month } }),
+      ),
+    ).subscribe({
+      next: (thresholds) => this.thresholds.set(thresholds),
+      error: () => undefined,
+    });
+  }
+
   /** On a phone, no box can be ticked: the message is for all of them */
   protected chooseToWarn() {
     if (!this.isWide()) return this.warned.set(this.toWarn());
@@ -382,6 +419,12 @@ export class AbsencesOfDay {
     this.selected.set([]);
     this.toaster.show(text, { tone: 'success' });
     this.load();
+    this.loadThresholds();
+  }
+
+  protected finishExport(text: string) {
+    this.isExporting.set(false);
+    this.toaster.show(text);
   }
 
   protected openWaiting(absence: Waiting['absences'][number]) {

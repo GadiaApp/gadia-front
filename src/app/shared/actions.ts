@@ -31,7 +31,7 @@ export const ACTION_NAMES: Record<Action, string> = {
   'attendance.class':
     'Voir les absences de la classe dont on est professeur principal',
   'attendance.handle': 'Traiter les absences des élèves, et lire leur motif',
-  'attendance.settings': 'Régler les motifs d’absence et le délai des appels',
+  'attendance.settings': 'Régler l’appel, les motifs d’absence et les seuils',
   'absence.follow': 'Voir ses absences, ou celles de ses enfants',
   'absence.justify': 'Expliquer une absence de ses enfants',
   'absence.reason': 'Lire le motif de l’absence d’un professeur',

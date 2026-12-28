@@ -40,14 +40,24 @@ export const PRESENT: Noted = {
   exit: null,
 };
 
-export const knownOf = ({ attendance }: Pupil): Noted =>
+/** A list kept on the device by an older version says nothing about exemptions */
+const isExcused = ({ exemption }: Pick<Pupil, 'exemption'>) =>
+  exemption?.mustAttend === false;
+
+/** Before the roll call, somebody exempted who does not have to come is not expected */
+export const knownOf = ({
+  attendance,
+  exemption,
+}: Pick<Pupil, 'attendance' | 'exemption'>): Noted =>
   attendance
     ? {
         state: attendance.state,
         lateMinutes: attendance.lateMinutes,
         exit: attendance.exit,
       }
-    : PRESENT;
+    : isExcused({ exemption })
+      ? { ...PRESENT, state: 'exempted' }
+      : PRESENT;
 
 export const isSame = (one: Noted, other: Noted) =>
   one.state === other.state &&

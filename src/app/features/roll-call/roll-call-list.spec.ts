@@ -33,6 +33,7 @@ const pupil = (id: string, more: Partial<Pupil> = {}): Pupil => ({
   absentSince: null,
   isAnnounced: false,
   isRelative: false,
+  exemption: null,
   attendance: null,
   ...more,
 });
@@ -114,6 +115,21 @@ describe('List of a roll call', () => {
     ]);
   });
 
+  it('does not expect somebody exempted, unless they come all the same', () => {
+    const content = rollCall([
+      pupil('Ada', { exemption: { mustAttend: false } }),
+      pupil('Bo', { exemption: { mustAttend: true } }),
+    ]);
+    const states = entriesOf(content, new Map()).map(({ state }) => state);
+    expect(states).toEqual(['exempted', 'present']);
+    expect(countPupils(content, new Map())).toEqual(
+      jasmine.objectContaining({ exempted: 1, present: 1 }),
+    );
+    const [ada] = content.pupils;
+    const draft = noteDown(new Map(), ada, PRESENT);
+    expect(entriesOf(content, draft)[0].state).toBe('present');
+  });
+
   it('says in a few words what to know of a pupil', () => {
     const say = (more: Partial<Pupil>, isFinished = false) =>
       plain(hintOf(pupil('Ada', more), isFinished));
@@ -121,6 +137,9 @@ describe('List of a roll call', () => {
     expect(say({ absentSince: 535 })).toBe('Manquait au cours de 8 h 55');
     expect(say({ absentSince: 535, isAnnounced: true })).toBe(
       'Absence annoncée',
+    );
+    expect(say({ exemption: { mustAttend: true } })).toBe(
+      'Dispense : vient quand même en cours',
     );
     expect(say({ joinedOn: '2027-03-01' })).toBe(
       'Dans la classe depuis le 1er mars',

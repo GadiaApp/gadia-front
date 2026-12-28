@@ -317,10 +317,12 @@ async function resize(page: Page, size: { width: number; height: number }) {
 /**
  * Checks what a machine can check: accessibility in both themes, nothing wider than the
  * smallest phone, except in a table that scrolls by itself, and controls of 44 pixels for a
- * finger.
+ * finger. The page is read from its top: the bar that stays there would otherwise cover a half of
+ * what is under it.
  */
 export async function checkScreen(page: Page) {
   const size = page.viewportSize()!;
+  await page.evaluate(() => scrollTo(0, 0));
   const fullPage = await page.evaluate(
     (largest) =>
       document.documentElement.scrollHeight * devicePixelRatio < largest,

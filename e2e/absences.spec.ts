@@ -39,7 +39,7 @@ test('follows an absence from the roll call to the decision', async ({
   page,
   request,
 }, { project }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const rank = FIRST_RANK + NAMES.indexOf(project.name);
   const teacher = await activeLogin(request, teacherAtWork(rank));
   await callRoll(page, teacher);
@@ -97,6 +97,71 @@ test('follows an absence from the roll call to the decision', async ({
   await drawer.getByRole('radio', { name: 'Refusée' }).press('Space');
   await drawer.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Refusée')).toBeVisible();
+
+  await expect(page.getByText('Cette année', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Ajouter une dispense' }).click();
+  await drawer.getByLabel('Matière').selectOption({ index: 1 });
+  await drawer
+    .getByLabel('Au, inclus')
+    .fill(await drawer.getByLabel('Du').inputValue());
+  await drawer.getByText('Vient quand même en cours').click();
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-exemption-${project.name}.png`,
+    fullPage: true,
+  });
+  await drawer.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(drawer).toBeHidden();
+  const exemption = page.getByRole('group', { name: /^Dispense/ });
+  await expect(exemption).toBeVisible();
+  const pupilPage = page.url();
+  await signOut(page);
+
+  await page.goto('/reglages');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await page.goto('/reglages');
+  await page.getByLabel('Suivre un élève à partir de').fill('1');
+  const countsParts = page.getByLabel('Compter aussi les demi-journées');
+  if (!(await countsParts.isChecked())) await countsParts.press('Space');
+  await page.getByRole('button', { name: 'Enregistrer ces réglages' }).click();
+  await expect(page.getByText('Réglages enregistrés.')).toBeVisible();
+
+  await page.goto('/absences');
+  await expect(
+    page.getByRole('heading', { name: /élèves? à suivre/ }),
+  ).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-to-follow-${project.name}.png`,
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Exporter' }).click();
+  await drawer
+    .getByRole('radio', { name: 'Les demi-journées manquées' })
+    .press('Space');
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/absences-export-${project.name}.png`,
+    fullPage: true,
+  });
+  const download = page.waitForEvent('download');
+  await drawer.getByRole('button', { name: 'Télécharger' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.csv$/);
+  await expect(drawer).toBeHidden();
+
+  await page.goto(pupilPage);
+  await expect(page.getByText(/^À suivre/)).toBeVisible();
+  await page.screenshot({
+    path: `.e2e/absences-pupil-to-follow-${project.name}.png`,
+    fullPage: true,
+  });
+  await page.getByRole('button', { name: 'Noter comme suivi' }).click();
+  await expect(page.getByText(/^À suivre/)).toBeHidden();
+  await expect(page.getByText(/suivi par/)).toBeVisible();
+  await exemption.getByRole('button', { name: 'Retirer' }).click();
+  await expect(exemption).toBeHidden();
+  await checkScreen(page);
 });
 
 test('shows the week to the head teacher, without any reason', async ({

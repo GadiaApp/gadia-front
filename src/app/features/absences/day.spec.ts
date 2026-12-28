@@ -14,6 +14,7 @@ import { AbsencesOfDay, REFRESH_MS } from './day';
 
 const TODAY = new Date().toLocaleDateString('sv');
 const URL = `/api/attendance/days/${TODAY}`;
+const THRESHOLDS = '/api/attendance/thresholds/';
 const REASON = {
   id: 'ill',
   name: 'Maladie',
@@ -124,6 +125,7 @@ describe('Day of the school life', () => {
   const open = (
     content: DayBoard,
     actions = ['attendance.day', 'attendance.handle', 'attendance.call'],
+    toFollow: object[] = [],
   ) => {
     TestBed.inject(Session).load();
     http.expectOne('/api/auth/session').flush({
@@ -132,6 +134,16 @@ describe('Day of the school life', () => {
     });
     fixture = TestBed.createComponent(AbsencesOfDay);
     fixture.detectChanges();
+    const month = TODAY.slice(0, 7);
+    const asked = http.match(({ url }) => url.startsWith(THRESHOLDS));
+    for (const one of asked) {
+      const isCurrent = one.request.url.endsWith(month);
+      const data = {
+        month: one.request.url.slice(-7),
+        pupils: isCurrent ? toFollow : [],
+      };
+      one.flush({ success: true, data });
+    }
     answer(content);
   };
 
@@ -146,6 +158,24 @@ describe('Day of the school life', () => {
     open(board({ begun: 0, called: 0 }));
     expect(text()).toContain('Aucun appel pour l’instant');
     expect(text()).toContain('On ne sait pas encore qui est là');
+  });
+
+  it('shows who has missed too many half-days, once and until somebody follows them', () => {
+    const pupilOf = (firstName: string, handled: object | null) => ({
+      pupil: absenceOf(firstName, firstName, '2de B').pupil,
+      missed: { whole: 4, part: 1 },
+      unexcused: { whole: 4, part: 1 },
+      toCheck: 0,
+      reached: 1,
+      waiting: 0,
+      handled,
+    });
+    const known = { by: { id: 'x' }, at: new Date().toISOString() };
+    open(board(), undefined, [pupilOf('Léa', null), pupilOf('Zoé', known)]);
+    expect(text()).toMatch(/1 élève à suivre/);
+    expect(text()).toContain('Martin Léa');
+    expect(text()).toMatch(/4 demi-journées sans motif valable en/);
+    expect(text()).not.toContain('Zoé');
   });
 
   it('reads the day again without counting as a use', () => {
