@@ -4,18 +4,20 @@ import { Abilities } from '@core/abilities';
 import { PageLayout } from '@shared/page-layout';
 
 import { AttendanceForm } from './attendance-form';
+import { LettersForm } from './letters-form';
 import { RightsForm } from './rights-form';
 import { SchoolForm } from './school-form';
 
 @Component({
   selector: 'gadia-settings',
-  imports: [AttendanceForm, PageLayout, RightsForm, SchoolForm],
+  imports: [AttendanceForm, LettersForm, PageLayout, RightsForm, SchoolForm],
   template: `
     <gadia-page-layout>
       <h1 class="ae-pagehead__title">Réglages</h1>
       <gadia-school-form />
       @if (abilities.can('attendance.settings')) {
         <gadia-attendance-form />
+        <gadia-letters-form />
       }
       @if (abilities.can('rights.adjust')) {
         <gadia-rights-form />

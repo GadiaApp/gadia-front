@@ -35,13 +35,18 @@ type Settings = Response<'attendance.settings'>;
 
 /** The fields as they are typed */
 type Typed = Record<
-  'rollCallDelay' | 'halfDayCut' | 'firstThreshold' | 'secondThreshold',
+  | 'rollCallDelay'
+  | 'reminderDays'
+  | 'halfDayCut'
+  | 'firstThreshold'
+  | 'secondThreshold',
   string
 > &
   Pick<Settings, 'countsPartHalfDays'>;
 
 const writeSettings = (settings: Settings): Typed => ({
   rollCallDelay: String(settings.rollCallDelay),
+  reminderDays: String(settings.reminderDays),
   halfDayCut: writeTime(settings.halfDayCut),
   firstThreshold: String(settings.firstThreshold),
   secondThreshold: String(settings.secondThreshold),
@@ -51,8 +56,9 @@ const writeSettings = (settings: Settings): Typed => ({
 /** Null while something is missing or makes no sense */
 export function readSettings(typed: Typed): Settings | null {
   const halfDayCut = readTime(typed.halfDayCut);
-  const [rollCallDelay, firstThreshold, secondThreshold] = [
+  const [rollCallDelay, reminderDays, firstThreshold, secondThreshold] = [
     Number(typed.rollCallDelay),
+    Number(typed.reminderDays),
     Number(typed.firstThreshold),
     Number(typed.secondThreshold),
   ];
@@ -62,11 +68,13 @@ export function readSettings(typed: Typed): Settings | null {
     halfDayCut !== null &&
     isWithin(halfDayCut, 660, 900) &&
     isWithin(rollCallDelay, 1, 60) &&
+    isWithin(reminderDays, 1, 60) &&
     isWithin(firstThreshold, 1, 60) &&
     isWithin(secondThreshold, firstThreshold + 1, 62);
   return isRight
     ? {
         rollCallDelay,
+        reminderDays,
         halfDayCut,
         firstThreshold,
         secondThreshold,
@@ -145,6 +153,21 @@ export function readSettings(typed: Typed): Settings | null {
                 max="15:00"
                 [value]="typed().halfDayCut"
                 (input)="type({ halfDayCut: cut.value })"
+              />
+            </ae-field>
+            <ae-field
+              label="Proposer une relance après, en jours"
+              help="Quand une famille prévenue n’a pas répondu."
+            >
+              <input
+                #remind
+                aeInput
+                required
+                type="number"
+                min="1"
+                max="60"
+                [value]="typed().reminderDays"
+                (input)="type({ reminderDays: remind.value })"
               />
             </ae-field>
             <ae-field
@@ -298,6 +321,7 @@ export class AttendanceForm {
   });
   protected readonly typed = signal<Typed>({
     rollCallDelay: '',
+    reminderDays: '',
     halfDayCut: '',
     firstThreshold: '',
     secondThreshold: '',

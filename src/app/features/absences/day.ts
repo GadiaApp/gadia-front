@@ -43,7 +43,7 @@ import { forkJoin, Subscription } from 'rxjs';
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
-import { formatClock } from '@shared/dates';
+import { formatClock, formatShortDay } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 import { listedName, nameOf } from '@shared/person-name';
 import { counted, listed } from '@shared/texts';
@@ -72,6 +72,7 @@ import {
 import { AbsenceExport } from './export-dialog';
 import { monthBefore, thresholdText } from './half-day-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
+import { LettersDrawer, LetterTopic } from './letters-drawer';
 import { NoticeDialog } from './notice-dialog';
 
 export const REFRESH_MS = 20_000;
@@ -80,6 +81,7 @@ const DAY_MINUTES = 24 * 60;
 
 type Shown = 'all' | 'warn' | 'todo';
 type Waiting = Response<'pupil_absences.to_handle'>;
+type Unanswered = Response<'letters.to_remind'>;
 type Thresholds = Response<'pupil_follow_up.thresholds'>;
 
 /** On the page of the day: the others come once these are handled */
@@ -128,6 +130,7 @@ const compareNames = (one: string, other: string) =>
     AeTaskLine,
     AeTaskTile,
     HandleDrawer,
+    LettersDrawer,
     NoticeDialog,
     PageLayout,
     RouterLink,
@@ -205,6 +208,16 @@ export class AbsencesOfDay {
     this.toFollow().slice(0, MOST_WAITING),
   );
   protected readonly isExporting = signal(false);
+
+  /** Families that were warned some days ago and have not answered */
+  private readonly unanswered = signal<Unanswered | null>(null);
+  protected readonly remindTotal = computed(
+    () => this.unanswered()?.total ?? 0,
+  );
+  protected readonly remindFirst = computed(() =>
+    (this.unanswered()?.absences ?? []).slice(0, MOST_WAITING),
+  );
+  protected readonly topic = signal<LetterTopic | null>(null);
 
   protected readonly columns: TableColumn[] = [
     { key: 'name', label: 'Élève', pinned: true },
@@ -294,6 +307,7 @@ export class AbsencesOfDay {
   private pending = Subscription.EMPTY;
   private pendingWaiting = Subscription.EMPTY;
   private pendingThresholds = Subscription.EMPTY;
+  private pendingUnanswered = Subscription.EMPTY;
 
   constructor() {
     effect((onCleanup) => {
@@ -302,15 +316,17 @@ export class AbsencesOfDay {
         this.board.set(null);
         this.handled.set(null);
         this.warned.set(null);
+        this.topic.set(null);
         this.selected.set([]);
         this.className.set('');
         this.load();
-        this.loadThresholds();
+        this.loadFollowUps();
       });
       onCleanup(() => {
         this.pending.unsubscribe();
         this.pendingWaiting.unsubscribe();
         this.pendingThresholds.unsubscribe();
+        this.pendingUnanswered.unsubscribe();
       });
     });
     const isVisible = () => document.visibilityState !== 'hidden';
@@ -366,7 +382,7 @@ export class AbsencesOfDay {
   }
 
   /** They only change with what is decided: the page does not read them every time */
-  private loadThresholds() {
+  private loadFollowUps() {
     if (!this.canHandle) return;
     const months = [this.day().slice(0, 7), monthBefore(this.day())];
     this.pendingThresholds.unsubscribe();
@@ -376,6 +392,11 @@ export class AbsencesOfDay {
       ),
     ).subscribe({
       next: (thresholds) => this.thresholds.set(thresholds),
+      error: () => undefined,
+    });
+    this.pendingUnanswered.unsubscribe();
+    this.pendingUnanswered = this.api.call('letters.to_remind').subscribe({
+      next: (unanswered) => this.unanswered.set(unanswered),
       error: () => undefined,
     });
   }
@@ -416,15 +437,29 @@ export class AbsencesOfDay {
   protected finish(text: string) {
     this.handled.set(null);
     this.warned.set(null);
+    this.topic.set(null);
     this.selected.set([]);
     this.toaster.show(text, { tone: 'success' });
     this.load();
-    this.loadThresholds();
+    this.loadFollowUps();
   }
 
   protected finishExport(text: string) {
     this.isExporting.set(false);
     this.toaster.show(text);
+  }
+
+  protected writeAbout(absences: ToHandle[]) {
+    const pupils = new Map(absences.map(({ pupil }) => [pupil.id, pupil]));
+    this.topic.set({ absences, pupils: [...pupils.values()] });
+  }
+
+  protected remindAll() {
+    this.writeAbout(this.unanswered()?.absences ?? []);
+  }
+
+  protected warnedOn({ handling }: Unanswered['absences'][number]) {
+    return `prévenue le ${formatShortDay(handling.warnedAt!.slice(0, 10))}`;
   }
 
   protected openWaiting(absence: Waiting['absences'][number]) {

@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+
 import { Page } from '@playwright/test';
 
 import {
@@ -33,6 +35,31 @@ async function callRoll(page: Page, login: string) {
     await sheet.getByRole('button', { name: 'Terminer l’appel' }).click();
   await expect(done).toBeVisible();
   await signOut(page);
+}
+
+/** From what is read before to the file that is printed */
+async function writeLetter(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Faire un courrier' }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByLabel('Modèle').selectOption('Absence sans réponse');
+  await expect(
+    drawer.getByRole('heading', { name: /^Exemple, pour/ }),
+  ).toBeVisible();
+  await expect(drawer.getByText('Vu avec sa mère.')).toBeHidden();
+  await checkScreen(page);
+  await page.screenshot({ path: `.e2e/letters-preview-${name}.png` });
+  await drawer.getByRole('button', { name: /^Faire le/ }).click();
+  await expect(drawer.getByText(/courriers? prêts?/)).toBeVisible();
+  await checkScreen(page);
+  const download = page.waitForEvent('download');
+  await drawer.getByRole('link', { name: 'Télécharger le PDF' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('courriers.pdf');
+  const content = await readFile(await file.path());
+  expect(content.subarray(0, 5).toString()).toBe('%PDF-');
+  await file.saveAs(`.e2e/letters-${name}.pdf`);
+  await drawer.getByRole('button', { name: 'Fermer' }).last().click();
+  await expect(page.getByRole('heading', { name: 'Courriers' })).toBeVisible();
 }
 
 test('follows an absence from the roll call to the decision', async ({
@@ -99,6 +126,7 @@ test('follows an absence from the roll call to the decision', async ({
   await expect(page.getByText('Refusée')).toBeVisible();
 
   await expect(page.getByText('Cette année', { exact: true })).toBeVisible();
+  await page.mouse.move(0, 0);
   await page.getByRole('button', { name: 'Ajouter une dispense' }).click();
   await drawer.getByLabel('Matière').selectOption({ index: 1 });
   await drawer
@@ -156,6 +184,7 @@ test('follows an absence from the roll call to the decision', async ({
     path: `.e2e/absences-pupil-to-follow-${project.name}.png`,
     fullPage: true,
   });
+  await writeLetter(page, project.name);
   await page.getByRole('button', { name: 'Noter comme suivi' }).click();
   await expect(page.getByText(/^À suivre/)).toBeHidden();
   await expect(page.getByText(/suivi par/)).toBeVisible();
@@ -209,6 +238,38 @@ test('lets the management choose the reasons', async ({ page, request }, {
   const drawer = page.getByRole('dialog');
   await drawer.getByLabel('Nom du motif').fill(name);
   await checkScreen(page);
+  await drawer.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(drawer).toBeHidden();
+  const added = page.getByRole('group', { name });
+  await added.getByRole('button', { name: 'Retirer' }).click();
+  await expect(added).toBeHidden();
+});
+
+test('lets the management change the letters', async ({ page, request }, {
+  project,
+}) => {
+  test.setTimeout(120_000);
+  const name = `Lettre ${project.name}`;
+  await page.goto('/reglages');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await page.goto('/reglages');
+  await page
+    .getByLabel('Coordonnées de l’établissement')
+    .fill('12 avenue de l’Observatoire\n25000 Besançon');
+  await page
+    .getByRole('button', { name: 'Enregistrer les coordonnées' })
+    .click();
+  await expect(page.getByText('Coordonnées enregistrées.')).toBeVisible();
+  await page.getByRole('button', { name: 'Ajouter un modèle' }).click();
+  const drawer = page.getByRole('dialog');
+  await drawer.getByLabel('Nom du modèle').fill(name);
+  await drawer.getByLabel('Objet').fill('Absence de {élève}');
+  await drawer.getByLabel('Texte').fill('Bonjour,\n\n{motif}');
+  await expect(drawer.getByText('Mots inconnus')).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({ path: `.e2e/letters-template-${project.name}.png` });
+  await drawer.getByLabel('Texte').fill('Bonjour,\n\n{absences}');
   await drawer.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(drawer).toBeHidden();
   const added = page.getByRole('group', { name });
