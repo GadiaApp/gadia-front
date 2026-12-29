@@ -135,6 +135,8 @@ const LEFT_OUT: Record<LeftOut['code'], string> = {
   no_room:
     'Les séances sans type de salle : aucune salle n’a de nombre de places',
   recess: 'Les récréations : ce solveur est trop ancien pour les respecter',
+  start:
+    'Les heures de début permises : ce solveur est trop ancien pour les respecter',
   long_travel: 'Les trajets entre deux sites plus longs qu’un créneau',
 };
 

@@ -18,6 +18,7 @@ import {
   AeEmptyState,
   AeField,
   AeInput,
+  AeRadioGroup,
   AeRowEditor,
   AeSkeletonRows,
   AeToaster,
@@ -25,13 +26,13 @@ import {
 } from '@gadia/aether-ui';
 import { AeWeekOutline } from '@gadia/aether-ui/timetable';
 
-import { ApiClient, ApiFailure } from '@core/api-client';
+import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYear } from '@core/school-years';
 import { injectChange } from '@shared/change';
 import { counted, formatHours, listed } from '@shared/texts';
 
-import { DAY_NAMES } from '../timetable/schedule';
+import { DAY_NAMES, writeMinute } from '../timetable/schedule';
 import {
   closesAfternoon,
   commonest,
@@ -57,6 +58,14 @@ const COLUMNS = [
   { key: 'to', label: 'Fin', type: 'time' as const },
 ];
 
+type Steps = Response<'school_hours.slots'>['stepsPerHour'];
+
+const STEPS: { value: Steps; label: string }[] = [
+  { value: 1, label: 'Des heures de cours entières' },
+  { value: 2, label: 'Des demi-heures' },
+  { value: 4, label: 'Des quarts d’heure' },
+];
+
 /** Longest time that a lesson can count for */
 const MOST_COUNTED = 600;
 const USUAL_MINUTES = 55;
@@ -78,6 +87,7 @@ const isCount = (text: string) =>
     AeEmptyState,
     AeField,
     AeInput,
+    AeRadioGroup,
     AeRowEditor,
     AeSkeletonRows,
     AeWeekOutline,
@@ -101,9 +111,21 @@ export class SlotsForm {
   protected readonly origin = signal<{
     version: number;
     plan: WeekPlan;
+    steps: Steps;
   } | null>(null);
   protected readonly plan = linkedSignal<WeekPlan>(
     () => this.origin()?.plan ?? new Map(),
+  );
+  /** How many parts an hour of lesson is cut in: a lesson can then last an hour and a half */
+  protected readonly steps = linkedSignal<Steps>(
+    () => this.origin()?.steps ?? 1,
+  );
+  protected readonly stepChoices = computed(() =>
+    STEPS.map(({ value, label }) => ({
+      value,
+      label,
+      hint: `Un cours dure ${listed([1, 2, 3].map((count) => this.lengthOf(count, value)))}, etc.`,
+    })),
   );
   protected readonly problem = signal('');
 
@@ -113,8 +135,9 @@ export class SlotsForm {
   protected readonly canChange = computed(() => this.year().state !== 'over');
   readonly isChanged = computed(
     () =>
+      this.steps() !== (this.origin()?.steps ?? 1) ||
       JSON.stringify([...this.plan()]) !==
-      JSON.stringify([...(this.origin()?.plan ?? [])]),
+        JSON.stringify([...(this.origin()?.plan ?? [])]),
   );
   protected readonly isEmpty = computed(() =>
     [...this.plan().values()].every((rows) => !rows.length),
@@ -140,6 +163,16 @@ export class SlotsForm {
   protected readonly isClosed = computed(() => closesAfternoon(this.rows()));
   protected readonly hasLesson = computed(() =>
     this.rows().some(({ kind }) => kind === 'lesson'),
+  );
+
+  /** The hours of the day during which another lesson can start, once they are cut */
+  protected readonly insides = computed(() =>
+    this.rows().flatMap((row, index) => {
+      const [from, to] = [readTime(row.from), readTime(row.to)];
+      if (row.kind !== 'lesson' || from === null || to === null) return [];
+      const label = `De ${writeMinute(from)} à ${writeMinute(to)}`;
+      return [{ index, label, isOpen: row.inside === 'yes' }];
+    }),
   );
 
   /** What was taken away from a day by closing its afternoon */
@@ -197,14 +230,14 @@ export class SlotsForm {
     this.lost.set(0);
     this.closed.clear();
     this.api.call('school_hours.slots', { params: { id } }).subscribe({
-      next: ({ version, slots }) => {
+      next: ({ version, slots, stepsPerHour: steps }) => {
         if (id !== this.year().id) return;
         const known = slots.map(({ weekday }) => weekday);
         const weekdays = [...new Set([...WORKING_DAYS, ...known])].sort();
         const plan = new Map(
           weekdays.map((weekday) => [weekday, rowsOf(slots, weekday)]),
         );
-        this.origin.set({ version, plan });
+        this.origin.set({ version, plan, steps });
       },
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
@@ -220,8 +253,20 @@ export class SlotsForm {
     );
   }
 
-  protected edit(rows: EditedRow[]) {
+  protected edit(rows: (EditedRow | DayRow)[]) {
     this.write([[this.weekday(), rows as DayRow[]]]);
+  }
+
+  protected openInside(at: number, isOpen: boolean) {
+    this.edit(
+      this.rows().map((row, index) =>
+        index === at ? { ...row, inside: isOpen ? 'yes' : undefined } : row,
+      ),
+    );
+  }
+
+  private lengthOf(count: number, steps: number) {
+    return formatHours(Math.round((count * Number(this.count())) / steps));
   }
 
   protected addSaturday() {
@@ -277,6 +322,7 @@ export class SlotsForm {
 
   protected reset() {
     this.plan.set(this.origin()!.plan);
+    this.steps.set(this.origin()!.steps);
     this.lost.set(0);
     this.change.problem.set('');
   }
@@ -284,7 +330,12 @@ export class SlotsForm {
   protected save(acceptsUnplaced = false) {
     const { id } = this.year();
     const { version } = this.origin()!;
-    const body = { version, slots: slotsOf(this.plan()), acceptsUnplaced };
+    const body = {
+      version,
+      slots: slotsOf(this.plan()),
+      stepsPerHour: this.steps(),
+      acceptsUnplaced,
+    };
     this.lost.set(0);
     this.change.send(
       this.api.call('school_hours.update_slots', { params: { id }, body }),

@@ -64,7 +64,7 @@ const STATES: Record<CourseState, { icon: IconName; text: string }> = {
 const NO_ROOM = 'none';
 
 /** Long enough for an afternoon of practical work */
-const LENGTHS = [1, 2, 3, 4];
+const LONGEST = 4;
 
 /**
  * Shares the hours of each course into lessons, before they are placed on the grid.
@@ -117,14 +117,16 @@ export class Lessons {
   protected readonly onlyTodo = signal(false);
   protected readonly roomTypes = signal<Response<'room_types.index'>>([]);
 
-  /** Counted minutes of one period of the day */
-  private readonly slotMinutes = computed(
+  /** Counted minutes of one hour of lesson, and of the parts that it is cut in */
+  private readonly hourMinutes = computed(
     () => this.store.slots().at(0)?.countedMinutes ?? 60,
   );
+  private readonly minutesOf = (slotCount: number) =>
+    Math.round((slotCount * this.hourMinutes()) / this.store.stepsPerHour());
   protected readonly lengths = computed(() =>
-    LENGTHS.map((slotCount) => ({
-      slotCount,
-      text: formatHours(slotCount * this.slotMinutes()),
+    Array.from({ length: LONGEST * this.store.stepsPerHour() }, (_, index) => ({
+      slotCount: index + 1,
+      text: formatHours(this.minutesOf(index + 1)),
     })),
   );
 
@@ -193,7 +195,11 @@ export class Lessons {
     () => sharedMinutes(this.lessons()) / 60,
   );
   protected readonly splits = computed(() =>
-    usualSplits(this.course()?.weeklyMinutes ?? null, this.slotMinutes()),
+    usualSplits(
+      this.course()?.weeklyMinutes ?? null,
+      this.hourMinutes(),
+      this.store.stepsPerHour(),
+    ),
   );
   protected readonly teachersText = computed(() =>
     listed([
@@ -287,8 +293,8 @@ export class Lessons {
       [
         {
           count: 1,
-          slotCount: 1,
-          countedMinutes: this.slotMinutes(),
+          slotCount: this.store.stepsPerHour(),
+          countedMinutes: this.hourMinutes(),
           weeks: 'all',
         },
       ],
@@ -300,7 +306,7 @@ export class Lessons {
     const slotCount = Number(text);
     this.update(lesson, {
       slotCount,
-      countedMinutes: slotCount * this.slotMinutes(),
+      countedMinutes: this.minutesOf(slotCount),
     });
   }
 
@@ -317,8 +323,9 @@ export class Lessons {
     );
   }
 
-  /** A lesson of one period never crosses anything */
-  protected canCross = ({ slotCount }: Lesson) => slotCount > 1;
+  /** A lesson of one hour never crosses anything */
+  protected canCross = ({ slotCount }: Lesson) =>
+    slotCount > this.store.stepsPerHour();
 
   /** All the groups or teachers of the course is the same as none in particular */
   protected toggle(

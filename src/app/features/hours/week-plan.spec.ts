@@ -22,6 +22,7 @@ const slot = (
   countedMinutes: 60,
   hasBreakAfter: false,
   hasRecessAfter: false,
+  canStartInside: false,
   ...more,
 });
 
@@ -60,6 +61,13 @@ describe('The hours of a day', () => {
       slot(780, 835),
     ];
     expect(slotsOf(new Map([[1, rowsOf(slots, 1)]]))).toEqual(slots);
+  });
+
+  it('keeps the hours during which another lesson can start', () => {
+    const slots = [slot(480, 535), slot(540, 595, { canStartInside: true })];
+    const rows = rowsOf(slots, 1);
+    expect(rows.map(({ inside }) => inside)).toEqual([undefined, 'yes']);
+    expect(slotsOf(new Map([[1, rows]]))).toEqual(slots);
   });
 
   it('keeps a stop between two lessons that touch', () => {

@@ -148,6 +148,8 @@ const TEXTS: Record<string, string> = {
     'Ces dates ne conviennent pas : la fin vient après le début, dans l’année scolaire.',
   E_INVALID_SLOTS:
     'Deux horaires du même jour se chevauchent. Corrigez leurs heures.',
+  E_LESSONS_TOO_FINE:
+    'Des séances durent une partie d’une heure de cours, comme 1 h 30. Changez d’abord leur durée dans « Séances ».',
   E_HOURS_USED_BY_LESSONS:
     'Des emplois du temps se servent des anciens horaires. Demandez à une personne qui les construit de faire ce changement.',
   E_INVALID_RULE:

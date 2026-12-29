@@ -62,6 +62,7 @@ export class DraftStore {
     board: Board;
     issues: Issue[];
     slots: Slot[];
+    stepsPerHour: number;
     choices: Choices;
   } | null>(null);
   private readonly past = signal<Step[]>([]);
@@ -78,6 +79,9 @@ export class DraftStore {
   });
   readonly choices = computed(() => this.loaded()?.choices ?? null);
   readonly slots = computed(() => this.loaded()?.slots ?? []);
+
+  /** How many parts an hour of lesson is cut in */
+  readonly stepsPerHour = computed(() => this.loaded()?.stepsPerHour ?? 1);
   readonly issues = computed(() => this.loaded()?.issues ?? []);
   readonly canUndo = computed(() => this.past().length > 0 && !this.saving());
   readonly canRedo = computed(() => this.future().length > 0 && !this.saving());
@@ -223,7 +227,7 @@ export class DraftStore {
       ? [known.choices]
       : this.api.call('schedules.choices');
     const slots = known
-      ? [{ slots: known.slots }]
+      ? [{ slots: known.slots, stepsPerHour: known.stepsPerHour }]
       : this.api.call('school_hours.slots', { params: { id: this.yearId } });
     return forkJoin({
       board: this.api.call('lessons.index', { params }),
@@ -233,7 +237,8 @@ export class DraftStore {
     }).pipe(
       tap((read) => {
         if (id !== this.openId) return;
-        this.loaded.set({ ...read, slots: read.slots.slots });
+        const { slots: hours, stepsPerHour } = read.slots;
+        this.loaded.set({ ...read, slots: hours, stepsPerHour });
       }),
     );
   }

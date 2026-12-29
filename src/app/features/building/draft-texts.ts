@@ -218,6 +218,8 @@ export class DraftBook {
         return `Pas assez de temps pour le repas, pour ${target}.`;
       case 'recess':
         return 'Cette séance traverse une récréation.';
+      case 'start':
+        return 'Cette séance commence au milieu d’une heure de cours.';
       case 'travel':
         return `Pas assez de temps pour changer de site, pour ${target}.`;
       case 'link_together':

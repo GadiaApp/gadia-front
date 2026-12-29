@@ -6,8 +6,13 @@ import { writeMinute } from '../timetable/schedule';
 
 export type Slot = Response<'school_hours.slots'>['slots'][number];
 
-/** A line of a day: a lesson, a break or a meal, with its hours as "08:55" */
-export type DayRow = Record<'kind' | 'from' | 'to' | 'counted', string>;
+/**
+ * A line of a day: a lesson, a break or a meal, with its hours as "08:55". "inside" is "yes" when
+ * another lesson can start during this one.
+ */
+export type DayRow = Record<'kind' | 'from' | 'to' | 'counted', string> & {
+  inside?: string;
+};
 
 /** The lines of each day, from 1, a Monday, to 7 */
 export type WeekPlan = ReadonlyMap<number, DayRow[]>;
@@ -66,7 +71,10 @@ export function rowsOf(slots: Slot[], weekday: number): DayRow[] {
     .sort((one, other) => one.startMinute - other.startMinute);
   return day.flatMap((slot, index) => {
     const { startMinute, endMinute, countedMinutes } = slot;
-    const own = line('lesson', startMinute, endMinute, countedMinutes);
+    const own = {
+      ...line('lesson', startMinute, endMinute, countedMinutes),
+      ...(slot.canStartInside && { inside: 'yes' }),
+    };
     const next = day.at(index + 1);
     if (!next || !(slot.hasBreakAfter || slot.hasRecessAfter)) return [own];
     const kind = slot.hasBreakAfter ? 'meal' : 'recess';
@@ -91,6 +99,7 @@ export function slotsOf(plan: WeekPlan): Required<Slot>[] {
           countedMinutes: Number(row.counted),
           hasBreakAfter: has('meal'),
           hasRecessAfter: has('recess') && !has('meal'),
+          canStartInside: row.inside === 'yes',
         },
       ];
     }),

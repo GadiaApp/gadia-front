@@ -133,9 +133,13 @@ export function listCourses(book: DraftBook, shown: Shown): TimetableCourse[] {
   });
 }
 
+/** The school does not want a lesson to start here: the place would only hide the others */
+const isForbiddenStart = ({ issues }: Place) =>
+  issues.some(({ code }) => code === 'start');
+
 /**
- * Where a lesson can go. A place is as high as one period, so that those that follow stay
- * separate, even for a lesson of two hours.
+ * Where a lesson can go. A place is as high as one period, or stops at the next place of the same
+ * period, so that those that follow stay separate, even for a lesson of two hours.
  */
 export function listPlaces(
   book: DraftBook,
@@ -144,17 +148,25 @@ export function listPlaces(
   slots: Slot[],
   ownIds: string[],
 ): TimetablePlace[] {
-  return places.map((place) => {
+  const offered = places.filter((place) => !isForbiddenStart(place));
+  return offered.map((place) => {
     const reasons = book.reasonsOf(place.issues, ownIds);
+    const { weekday, startMinute } = place;
     const slot = slots.find(
-      ({ weekday, startMinute }) =>
-        weekday === place.weekday && startMinute === place.startMinute,
+      (one) =>
+        one.weekday === weekday &&
+        one.startMinute <= startMinute &&
+        startMinute < one.endMinute,
     );
+    const later = offered
+      .filter((one) => one.weekday === weekday && one.startMinute > startMinute)
+      .map((one) => one.startMinute);
+    const end = Math.min(slot?.endMinute ?? place.endMinute, ...later);
     return {
       id: keyOf(place),
       day: weekdays.indexOf(place.weekday),
       from: place.startMinute / 60,
-      to: (slot?.endMinute ?? place.endMinute) / 60,
+      to: end / 60,
       ...(place.week && { week: place.week === 'a' ? 'A' : 'B' }),
       ...(place.state === 'impossible' && { conflict: reasons[0] }),
       ...(place.state === 'discouraged' && { discouraged: reasons[0] }),
