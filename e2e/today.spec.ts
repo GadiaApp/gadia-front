@@ -85,9 +85,9 @@ test('settles the lessons of a teacher who is away', async ({
     await expect(page.getByText(/: annulé/).first()).toBeVisible();
   }
   await expect(page.getByRole('heading', { name: 'Déjà réglé' })).toBeVisible();
+  await letMessagesLeave(page);
   await checkScreen(page);
 
-  await letMessagesLeave(page);
   await page
     .getByRole('button', { name: /^Revenir au cours normal/ })
     .first()

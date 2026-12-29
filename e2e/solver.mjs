@@ -100,6 +100,19 @@ function* listPlaces({ days, cycle, rooms }, session) {
     }
 }
 
+/** Only one room for each time, the one that the fewest lessons keep: there would be too much to try. */
+function keepOneRoom(places) {
+  const best = new Map();
+  for (const one of places) {
+    const { dayId, firstSlot, weekIds } = one.place;
+    const time = `${dayId} ${firstSlot} ${weekIds}`;
+    const known = best.get(time);
+    if (!known || one.blockers.length < known.blockers.length)
+      best.set(time, one);
+  }
+  return [...best.values()];
+}
+
 /**
  * Keeps what has a place of its own, and gives one to the others: the first free one, or that of
  * lessons that can go elsewhere. The order of the lessons changes with their identifiers, and some
@@ -137,13 +150,15 @@ function complete(problem, kept, pastSlots = []) {
         .map((key) => taken.get(key)),
     );
   const settle = (id, pushes, moving = new Set()) => {
-    const places = [...listPlaces(problem, sessions.get(id))]
+    const possible = [...listPlaces(problem, sessions.get(id))]
       .filter((place) => isOpen(id, place))
       .map((place) => ({ place, blockers: [...listBlockers(id, place)] }))
       .filter(({ blockers }) =>
         blockers.every((one) => !locked.has(one) && !moving.has(one)),
-      )
-      .sort((one, other) => one.blockers.length - other.blockers.length);
+      );
+    const places = keepOneRoom(possible).sort(
+      (one, other) => one.blockers.length - other.blockers.length,
+    );
     for (const { place, blockers } of places) {
       if (blockers.length > pushes) return false;
       const before = blockers.map((one) => [one, placed.get(one)]);

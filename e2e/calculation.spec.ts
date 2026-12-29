@@ -72,7 +72,9 @@ test('calculates a draft, compares, and makes another draft of it', async ({
   await expect(
     page.getByRole('heading', { name: 'Aucune grille complète n’existe' }),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText('laissez-les d’abord bouger')).toBeVisible();
+  await expect(
+    page.getByText('assouplir des contraintes pour ce calcul'),
+  ).toBeVisible();
   await checkScreen(page);
 
   await page.getByRole('button', { name: 'Revenir aux réglages' }).click();
