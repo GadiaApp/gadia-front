@@ -23,9 +23,19 @@ async function letMessagesLeave(page: Page) {
   await expect(page.locator('.ae-toast')).toHaveCount(0, { timeout: 15_000 });
 }
 
-/** On a phone, a button stays at the bottom of the screen, above what is not at the end yet */
-const goToEnd = (page: Page) =>
-  page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+/**
+ * On a phone, a button stays at the bottom of the screen, above what is not at the end yet. It
+ * covers nothing on a screen as tall as the page.
+ */
+async function checkWholePage(page: Page) {
+  const size = page.viewportSize()!;
+  const height = await page.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  await page.setViewportSize({ ...size, height });
+  await checkScreen(page);
+  await page.setViewportSize(size);
+}
 
 test('settles the lessons of a teacher who is away', async ({
   page,
@@ -90,8 +100,7 @@ test('settles the lessons of a teacher who is away', async ({
   }
   await expect(page.getByRole('heading', { name: 'Déjà réglé' })).toBeVisible();
   await letMessagesLeave(page);
-  await goToEnd(page);
-  await checkScreen(page);
+  await checkWholePage(page);
 
   await page
     .getByRole('button', { name: /^Revenir au cours normal/ })
