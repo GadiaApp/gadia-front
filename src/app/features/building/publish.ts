@@ -331,7 +331,12 @@ export class Publish {
       : one.isMoved
         ? 'déplacé'
         : 'modifié';
-    return `${this.book()!.subjectOf(one.courseId)}, ${this.book()!.courseGroups(one.courseId)}, ${fullDay(one.heldOn).toLowerCase()} à ${writeMinute(one.startMinute)} : ${what}`;
+    const { courseId, title } = one;
+    const name = courseId
+      ? `${this.book()!.subjectOf(courseId)}, ${this.book()!.courseGroups(courseId)}`
+      : `${title}, cours ajouté`;
+    const when = `${fullDay(one.heldOn).toLowerCase()} à ${writeMinute(one.startMinute)}`;
+    return `${name}, ${when} : ${what}`;
   }
 
   protected describeReplaced({ name, endsOn }: Report['replaced'][number]) {

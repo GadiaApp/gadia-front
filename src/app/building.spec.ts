@@ -303,6 +303,7 @@ describe('Building a timetable', () => {
       endMinute: 535,
       isCancelled: true,
       isMoved: false,
+      title: null,
     };
     const at = (weekday: number) => ({
       weekday,
@@ -347,7 +348,16 @@ describe('Building a timetable', () => {
       issues: [clash],
       keptChanges: [],
       lostChanges: [change],
-      troubledChanges: [],
+      troubledChanges: [
+        {
+          ...change,
+          occurrenceId: 'o2',
+          courseId: null,
+          title: 'Devoir commun',
+          isCancelled: false,
+          codes: ['pupils_busy'],
+        },
+      ],
     };
 
     async function openPublish() {
@@ -387,6 +397,12 @@ describe('Building a timetable', () => {
       expect(text()).toContain('60 élèves et 1 professeur.');
       expect(text()).toContain(
         'mardi 9 mars à 8\u00a0h : annulé'.replace('\u00a0', ' '),
+      );
+      expect(text()).toContain(
+        'Devoir commun, cours ajouté, mardi 9 mars à 8\u00a0h'.replace(
+          '\u00a0',
+          ' ',
+        ),
       );
       expect(publishButton().disabled).toBeTrue();
       await press('Accepter ce conflit');
