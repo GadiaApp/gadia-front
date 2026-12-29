@@ -23,6 +23,10 @@ async function letMessagesLeave(page: Page) {
   await expect(page.locator('.ae-toast')).toHaveCount(0, { timeout: 15_000 });
 }
 
+/** On a phone, a button stays at the bottom of the screen, above what is not at the end yet */
+const goToEnd = (page: Page) =>
+  page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+
 test('settles the lessons of a teacher who is away', async ({
   page,
   request,
@@ -86,6 +90,7 @@ test('settles the lessons of a teacher who is away', async ({
   }
   await expect(page.getByRole('heading', { name: 'Déjà réglé' })).toBeVisible();
   await letMessagesLeave(page);
+  await goToEnd(page);
   await checkScreen(page);
 
   await page
