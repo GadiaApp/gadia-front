@@ -79,10 +79,10 @@ describe('What a lesson says when it opens', () => {
 
   it('never names a room that is still to confirm', () => {
     const pending = lesson({ rooms: [], isRoomPending: true });
-    const room = factsOf(pending, 'pupil').find(
+    const found = factsOf(pending, 'pupil').find(
       ({ label }) => label === 'Salle',
     );
-    expect(room?.value).toBe('Salle à confirmer');
+    expect(found?.value).toBe('Salle à confirmer');
   });
 
   it('gives a teacher the subject with the class', () => {
