@@ -12,11 +12,11 @@
           (click)="open('settings')"
         >
           {{
-            plan()!.sites.length > 1
-              ? isWide()
-                ? "Sites et types de salle"
-                : "Types et sites"
-              : "Types de salle"
+            isWide()
+              ? plan()!.sites.length > 1
+                ? "Sites, types et matériel"
+                : "Types de salle et matériel"
+              : "Types et matériel"
           }}
         </button>
         @if (isWide()) {

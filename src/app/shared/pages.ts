@@ -80,6 +80,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('timetable.view'),
   },
   {
+    address: '/reservations',
+    group: 'Emploi du temps',
+    icon: 'calendar-plus',
+    label: 'Réservations',
+    detail: 'Demandez une salle ou du matériel, et suivez la réponse.',
+    button: 'Voir les réservations',
+    isOpen: (abilities) => abilities.can('room.book'),
+  },
+  {
     address: '/emploi-du-temps/construire',
     group: 'Emploi du temps',
     icon: 'grid-four',

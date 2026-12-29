@@ -28,6 +28,7 @@ import {
   AeOverviewTable,
   AeOverviewWeek,
   AePrintSheet,
+  OverviewCourse,
   OverviewRow,
 } from '@gadia/aether-ui/timetable';
 import { EMPTY, forkJoin, Subscription } from 'rxjs';
@@ -136,6 +137,9 @@ interface Sorting {
   rooms: Response<'rooms.index'>;
 }
 
+import { LessonFrame } from './lesson-frame';
+import { previewOf } from './lesson-texts';
+
 /**
  * Every class, teacher or room of the school, for a day or a week, and who is free at an hour.
  */
@@ -157,6 +161,7 @@ interface Sorting {
     AeSearchField,
     AeSegmentedControl,
     AeSkeletonRows,
+    LessonFrame,
     PageLayout,
   ],
   templateUrl: './overview.html',
@@ -317,6 +322,16 @@ export class Overview {
     };
   });
 
+  /** The lesson whose detail is open, while the week that is shown has it */
+  protected readonly chosenId = signal<string | null>(null);
+  protected readonly chosen = computed(
+    () => this.find(this.chosenId() ?? '') ?? null,
+  );
+  protected readonly preview = (id: string) => {
+    const lesson = this.find(id);
+    return lesson ? previewOf(lesson, this.lines().kind) : null;
+  };
+
   protected readonly printedOn = computed(() => {
     const { day, minute } = momentOf(new Date());
     return this.known() ? `${formatDay(day)} à ${writeMinute(minute)}` : '';
@@ -414,6 +429,14 @@ export class Overview {
     void this.router.navigate([this.lines().address, id], {
       queryParams: { jour: this.day() === today() ? null : this.day() },
     });
+  }
+
+  protected press({ id }: OverviewCourse) {
+    this.chosenId.set(id === this.chosenId() ? null : (id ?? null));
+  }
+
+  private find(id: string) {
+    return this.known()?.schedule.lessons.find((lesson) => lesson.id === id);
   }
 
   protected clear() {

@@ -49,6 +49,13 @@ describe('The calculation of a draft', () => {
     jasmine.clock().uninstall();
   });
 
+  it('checks the draft with the rules that are set aside', () => {
+    open(null, null);
+    store.verify('placed', ['lunch']);
+    const { request } = http.expectOne('/api/timetables/d/solver-check');
+    expect(request.body).toEqual({ keeps: 'placed', relaxed: ['lunch'] });
+  });
+
   it('knows that the solver is free once the calculation ends', () => {
     open(BUSY, { id: 'c', state: 'running' });
     jasmine.clock().tick(POLL_MS);

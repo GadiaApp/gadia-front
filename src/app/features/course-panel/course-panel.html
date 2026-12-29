@@ -93,6 +93,17 @@
           ></ae-missing
         >
       }
+      @if (canShare()) {
+        <ae-segmented-control
+          label="Ces professeurs travaillent"
+          [options]="sharing"
+          [value]="sharesHours()"
+          (valueChange)="sharesHours.set(!!$event)"
+        />
+        @if (shareGap()) {
+          <ae-warning>{{ shareGap() }}</ae-warning>
+        }
+      }
       @for (member of team(); track $index) {
         <div aePickBox>
           <div class="flex items-center gap-2.5">
@@ -111,6 +122,24 @@
               ></button>
             }
           </div>
+          @if (
+            canShare() && sharesHours() && member.isWhole && !member.isOver
+          ) {
+            <ae-field
+              label="Sa part par semaine, facultative"
+              help="En heures. Vide, elle est égale à celle des autres."
+            >
+              <input
+                #part
+                aeInput
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="6"
+                [value]="member.hours"
+                (input)="changeMember($index, { hours: part.value })"
+              />
+            </ae-field>
+          }
           @if (!member.isWhole && !member.isOver) {
             <div class="grid grid-cols-2 gap-2">
               <ae-field label="Début">
@@ -121,7 +150,7 @@
                   [min]="year().startsOn"
                   [max]="year().endsOn"
                   [value]="member.startsOn"
-                  (input)="changeDates($index, { startsOn: from.value })"
+                  (input)="changeMember($index, { startsOn: from.value })"
                 />
               </ae-field>
               <ae-field label="Fin">
@@ -132,7 +161,7 @@
                   [min]="member.startsOn"
                   [max]="year().endsOn"
                   [value]="member.endsOn"
-                  (input)="changeDates($index, { endsOn: until.value })"
+                  (input)="changeMember($index, { endsOn: until.value })"
                 />
               </ae-field>
             </div>

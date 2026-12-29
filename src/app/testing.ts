@@ -20,6 +20,15 @@ export const PAUL = {
   canLend: false,
 };
 
+/** Shows the pages as on a computer, whatever the size of the window of the tests */
+export function useComputer() {
+  spyOn(window, 'matchMedia').and.returnValue({
+    matches: true,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  } as unknown as MediaQueryList);
+}
+
 /**
  * The whole application in a test, with a false API and without any page load.
  */

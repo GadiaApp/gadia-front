@@ -17,6 +17,7 @@ import {
   AeModal,
   AeToaster,
 } from '@gadia/aether-ui';
+import { AePickMany } from '@gadia/aether-ui/timetable';
 
 import { counted } from '@shared/texts';
 
@@ -30,7 +31,6 @@ import {
   writeValue,
 } from './rule-texts';
 import { Named, RulesStore } from './rules-store';
-import { TargetPicker } from './target-picker';
 
 /** Follows the school, has another value, or no limit at all */
 type Choice = 'school' | 'own' | 'none';
@@ -53,7 +53,7 @@ interface Answer {
     AeFooter,
     AeInput,
     AeModal,
-    TargetPicker,
+    AePickMany,
   ],
   templateUrl: './limits-drawer.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

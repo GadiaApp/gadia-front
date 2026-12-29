@@ -75,17 +75,22 @@ function listClosed({ teachers, groups, rooms, profiles, cycle }, pastSlots) {
   return closed;
 }
 
-function* listPlaces({ days, cycle, rooms }, session) {
-  const { slotCount, frequency, roomTypeId } = session;
-  const weeks =
-    frequency.kind === "everyWeek"
-      ? [cycle.map(({ id }) => id)]
-      : frequency.weekIds.map((id) => [id]);
-  const roomIds = roomTypeId
+/** Null alone for a lesson that needs no room */
+const listRooms = ({ rooms }, { roomTypeId }) =>
+  roomTypeId
     ? rooms
         .filter(({ typeIds }) => typeIds.includes(roomTypeId))
         .map(({ id }) => id)
     : [null];
+
+function* listPlaces(problem, session) {
+  const { days, cycle } = problem;
+  const { slotCount, frequency } = session;
+  const weeks =
+    frequency.kind === "everyWeek"
+      ? [cycle.map(({ id }) => id)]
+      : frequency.weekIds.map((id) => [id]);
+  const roomIds = listRooms(problem, session);
   for (const { id: dayId, slots } of days)
     for (
       let firstSlot = 0;
@@ -98,6 +103,19 @@ function* listPlaces({ days, cycle, rooms }, session) {
         for (const roomId of roomIds)
           yield { dayId, firstSlot, weekIds, roomId };
     }
+}
+
+/** Only one room for each time, the one that the fewest lessons keep: there would be too much to try. */
+function keepOneRoom(places) {
+  const best = new Map();
+  for (const one of places) {
+    const { dayId, firstSlot, weekIds } = one.place;
+    const time = `${dayId} ${firstSlot} ${weekIds}`;
+    const known = best.get(time);
+    if (!known || one.blockers.length < known.blockers.length)
+      best.set(time, one);
+  }
+  return [...best.values()];
 }
 
 /**
@@ -130,20 +148,28 @@ function complete(problem, kept, pastSlots = []) {
     !Array.from({ length: sessions.get(id).slotCount }).some((_, index) =>
       closed.has(`${place.dayId} ${place.firstSlot + index}`),
     );
-  const listBlockers = (id, place) =>
-    new Set(
-      keysOf(id, place)
-        .filter((key) => taken.has(key))
-        .map((key) => taken.get(key)),
-    );
+  const listTaken = (keys) =>
+    new Set(keys.filter((key) => taken.has(key)).map((key) => taken.get(key)));
+  const listBlockers = (id, place) => listTaken(keysOf(id, place));
+  const known = new Map();
+  const listOpen = (id) => {
+    if (!known.has(id)) {
+      const open = [...listPlaces(problem, sessions.get(id))]
+        .filter((place) => isOpen(id, place))
+        .map((place) => ({ place, keys: keysOf(id, place) }));
+      known.set(id, open);
+    }
+    return known.get(id);
+  };
   const settle = (id, pushes, moving = new Set()) => {
-    const places = [...listPlaces(problem, sessions.get(id))]
-      .filter((place) => isOpen(id, place))
-      .map((place) => ({ place, blockers: [...listBlockers(id, place)] }))
+    const possible = listOpen(id)
+      .map(({ place, keys }) => ({ place, blockers: [...listTaken(keys)] }))
       .filter(({ blockers }) =>
         blockers.every((one) => !locked.has(one) && !moving.has(one)),
-      )
-      .sort((one, other) => one.blockers.length - other.blockers.length);
+      );
+    const places = keepOneRoom(possible).sort(
+      (one, other) => one.blockers.length - other.blockers.length,
+    );
     for (const { place, blockers } of places) {
       if (blockers.length > pushes) return false;
       const before = blockers.map((one) => [one, placed.get(one)]);
@@ -164,9 +190,24 @@ function complete(problem, kept, pastSlots = []) {
     for (const [id, place] of history) if (!placed.has(id)) add(id, place);
   };
 
-  for (const { sessionId, ...place } of kept)
-    if (locked.has(sessionId) || !listBlockers(sessionId, place).size)
+  const withRoom = (id, { roomId, ...place }) => {
+    const session = sessions.get(id);
+    const isFree = (one) =>
+      !one ||
+      listKeys([one], place, session.slotCount).every((key) => !taken.has(key));
+    const found = (roomId ? [roomId] : listRooms(problem, session)).find(
+      isFree,
+    );
+    return { ...place, roomId: found ?? roomId ?? null };
+  };
+  const isLocked = ({ sessionId }) => locked.has(sessionId);
+  for (const { sessionId, ...place } of kept.filter(isLocked))
+    add(sessionId, withRoom(sessionId, place));
+  for (const { sessionId, ...place } of kept.filter((one) => !isLocked(one))) {
+    const isRoomMissing = sessions.get(sessionId).roomTypeId && !place.roomId;
+    if (!isRoomMissing && !listBlockers(sessionId, place).size)
       add(sessionId, place);
+  }
   const start = new Map(placed);
   const left = problem.sessions.filter(({ id }) => !placed.has(id));
   const tryOrder = (first, pushes) => {

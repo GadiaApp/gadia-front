@@ -45,6 +45,7 @@ const SLOTS = [1, 2, 3, 4, 5].flatMap((weekday) =>
     startMinute,
     endMinute,
     hasBreakAfter: false,
+    hasRecessAfter: false,
   })),
 );
 
@@ -62,6 +63,11 @@ const lesson = (id: string, slot: number, more: object = {}) => ({
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
   replacedTeachers: [],
   rooms: [{ id: 'r1', name: 'B204' }],
+  isRoomPending: false,
+  isExtra: false,
+  title: null,
+  note: null,
+  isReplaced: false,
   isAway: false,
   ...more,
 });
@@ -82,6 +88,7 @@ const schedule = (lessons: object[], more: object = {}) => ({
   slots: SLOTS,
   closures: [],
   lessons,
+  duties: [],
   next: null,
   ...more,
 });
@@ -404,6 +411,191 @@ describe('Timetable', () => {
     expect(app.title()).toBe('Enzo Rey');
     await app.click('Imprimer');
     expect(app.page.print).toHaveBeenCalled();
+  });
+
+  describe('a lesson that opens', () => {
+    const CHANGER = {
+      ...ADMIN,
+      actions: [...ADMIN.actions, 'timetable.change'],
+    };
+    const OPEN = '/api/occurrences/a';
+    const detailOf = (actions: string[], more: object = {}) => ({
+      lesson: {
+        ...LESSONS[0],
+        version: 4,
+        pupilCount: 30,
+        hasBegun: false,
+        isCalled: false,
+        isOuting: false,
+        keptRooms: LESSONS[0].rooms,
+        ...more,
+      },
+      actions,
+      shownAt: null,
+    });
+    const panel = () =>
+      app.element
+        .querySelector('ae-detail-layout .ae-detail')!
+        .textContent!.replace(/\s+/g, ' ');
+
+    async function openLesson(account: object) {
+      await open('/emploi-du-temps/classes/g1', account);
+      await app.answer('/api/schedules/choices?day=2027-03-09', CHOICES);
+      await app.answer(`/api/groups/g1/schedule?${WEEK}`, schedule(LESSONS));
+      app.element
+        .querySelector<HTMLElement>('ae-schedule-week [data-preview]')!
+        .click();
+      await app.settle();
+    }
+
+    it('shows what the timetable knows, and asks nothing for a reader', async () => {
+      await openLesson(ADMIN);
+      app.http.expectNone(OPEN);
+      expect(panel()).toContain('Hélène Faure');
+      expect(panel()).not.toContain('Changer de salle');
+    });
+
+    it('changes the room of that lesson only, then reads the week again', async () => {
+      await openLesson(CHANGER);
+      await app.answer(OPEN, detailOf(['rooms', 'move', 'cancel']));
+      expect(panel()).toContain('Un changement ne vaut que pour ce cours');
+      await app.click('Changer de salle');
+      await app.answer(`${OPEN}/rooms`, {
+        rooms: [
+          { id: 'r1', name: 'B204', capacity: 30, hasRightType: true },
+          { id: 'r2', name: 'B205', capacity: 20, hasRightType: true },
+        ],
+      });
+      expect(panel()).toContain('Trop petites');
+      app.element
+        .querySelector<HTMLElement>('gadia-room-step ae-choice-list input')!
+        .click();
+      await app.settle();
+      expect(text()).toContain('Il manque 10 places pour 30 élèves.');
+      await app.click('Choisir quand même cette salle');
+      const sent = app.http.expectOne(
+        ({ url, method }) => url === `${OPEN}/rooms` && method !== 'GET',
+      );
+      expect(sent.request.body).toEqual({
+        version: 4,
+        isUrgent: false,
+        roomIds: ['r2'],
+        isPending: false,
+        until: undefined,
+      });
+      sent.flush({ success: true, data: { changed: 1, skipped: [] } });
+      await app.settle();
+      app.http.expectOne(OPEN);
+      app.http.expectOne(`/api/groups/g1/schedule?${WEEK}`);
+    });
+
+    it('changes the same lesson until a day, and lists where it could not', async () => {
+      await openLesson(CHANGER);
+      await app.answer(OPEN, detailOf(['rooms']));
+      await app.click('Changer de salle');
+      const free = { id: 'r2', name: 'B205', capacity: 40, hasRightType: true };
+      await app.answer(`${OPEN}/rooms`, { rooms: [free] });
+      app.element
+        .querySelector<HTMLElement>('gadia-room-step ae-choice-list input')!
+        .click();
+      [...app.element.querySelectorAll<HTMLElement>('gadia-until-field label')]
+        .find((one) => one.textContent!.includes('Jusqu’à une date'))!
+        .click();
+      await app.settle();
+      const save = () =>
+        [
+          ...app.element.querySelectorAll<HTMLButtonElement>(
+            'gadia-room-step button',
+          ),
+        ].find((one) => one.textContent!.trim() === 'Changer de salle')!;
+      expect(save().disabled).toBeTrue();
+      const last = app.element.querySelector<HTMLInputElement>(
+        'gadia-until-field input[type="date"]',
+      )!;
+      last.value = '2027-04-06';
+      last.dispatchEvent(new Event('input'));
+      await app.settle();
+      save().click();
+      const sent = app.http.expectOne(
+        ({ url, method }) => url === `${OPEN}/rooms` && method === 'PUT',
+      );
+      expect(sent.request.body.until).toBe('2027-04-06');
+      const skipped = [{ day: '2027-03-16', reason: 'taken' }];
+      sent.flush({ success: true, data: { changed: 4, skipped } });
+      await app.settle();
+      await app.answer(OPEN, detailOf(['rooms']));
+      expect(text()).toContain(
+        '1 cours garde sa salle : mardi 16 mars (pris à cette heure).',
+      );
+    });
+
+    it('keeps the rare actions in a menu', async () => {
+      await openLesson(CHANGER);
+      const actions = ['rooms', 'teachers', 'move', 'hours', 'join', 'note'];
+      await app.answer(OPEN, detailOf([...actions, 'cancel']));
+      const menu = app.element.querySelector('ae-detail-layout ae-menu')!;
+      expect(menu.querySelectorAll('button').length).toBe(4);
+      await app.click('Changer les heures');
+      const [, end] = app.element.querySelectorAll<HTMLInputElement>(
+        'gadia-hours-step input[type="time"]',
+      );
+      end.value = '09:30';
+      end.dispatchEvent(new Event('input'));
+      await app.settle();
+      await app.click('Changer les heures');
+      const { request } = app.http.expectOne(`${OPEN}/hours`);
+      expect(request.body).toEqual({
+        version: 4,
+        isUrgent: false,
+        startMinute: 535,
+        endMinute: 570,
+      });
+    });
+
+    it('lets a teacher write a word on their own lesson, and nothing else', async () => {
+      const actions = [...TEACHER.actions, 'lesson.note'];
+      await open('/emploi-du-temps', { ...TEACHER, actions });
+      await app.answer('/api/schedules/mine', {
+        schedules: [{ ...EMILE, kind: 'teacher', id: 't1', className: null }],
+      });
+      const mine = lesson('a', 1);
+      app.http.expectOne(`/api/teachers/t1/schedule?${WEEK}`).flush({
+        success: true,
+        data: schedule([mine], {
+          duties: [
+            {
+              title: 'Jury',
+              startsOn: '2027-03-10',
+              startMinute: 840,
+              endsOn: '2027-03-10',
+              endMinute: 960,
+            },
+          ],
+        }),
+      });
+      await app.answer(COMING, changesOf({ kind: 'teacher', id: 't1' }, []));
+      expect(text()).toContain('Jury : mercredi 10 mars, 14 h à 16 h');
+      app.element
+        .querySelector<HTMLElement>('ae-schedule-week [data-preview]')!
+        .click();
+      await app.settle();
+      app.http.expectNone(OPEN);
+      await app.click('Écrire un mot');
+      await app.answer(`${OPEN}/note`, { version: 2, note: null });
+      app.type('Mot aux élèves', 'Apporter la blouse');
+      await app.settle();
+      await app.click('Enregistrer le mot');
+      const { request } = app.http.expectOne(
+        ({ url, method }) => url === `${OPEN}/note` && method === 'PUT',
+      );
+      expect(request.body).toEqual({ version: 2, note: 'Apporter la blouse' });
+    });
+
+    it('says why it can no longer be changed', async () => {
+      await openLesson(CHANGER);
+      await app.answer(OPEN, detailOf([], { hasBegun: true }));
+      expect(panel()).toContain('Vous ne pouvez plus le changer.');
+    });
   });
 
   it('refuses the overview to a family, and an unknown room to anybody', async () => {

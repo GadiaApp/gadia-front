@@ -8,6 +8,9 @@ export interface NewLesson {
   countedMinutes: number;
   weeks: Lesson['weeks'];
   roomTypeId?: string | null;
+  needsRoom?: boolean;
+  canCrossRecess?: boolean;
+  isRoomPending?: boolean;
 }
 
 export const WEEKS = {
@@ -66,23 +69,29 @@ export function stateOfCourse(
 }
 
 /**
- * Usual ways to share the hours of a week: only hours, one lesson of two hours, or only lessons
- * of two hours. Nothing when the hours do not fall right.
+ * Usual ways to share the hours of a week: only hours, one lesson of two hours, only lessons of two
+ * hours, or of an hour and a half once the hours are cut. Nothing when they do not fall right.
  */
-export function usualSplits(weeklyMinutes: number | null, slotMinutes: number) {
-  if (!weeklyMinutes || weeklyMinutes % slotMinutes) return [];
-  const total = weeklyMinutes / slotMinutes;
+export function usualSplits(
+  weeklyMinutes: number | null,
+  hourMinutes: number,
+  stepsPerHour = 1,
+) {
+  if (!weeklyMinutes) return [];
+  const total = weeklyMinutes / hourMinutes;
   if (total > 10) return [];
-  const lesson = (count: number, slotCount: number): NewLesson => ({
+  const lesson = (count: number, hours: number): NewLesson => ({
     count,
-    slotCount,
-    countedMinutes: slotCount * slotMinutes,
+    slotCount: hours * stepsPerHour,
+    countedMinutes: hours * hourMinutes,
     weeks: 'all',
   });
+  const isWhole = Number.isInteger(total);
   const splits = [
-    [lesson(total, 1)],
-    ...(total > 2 ? [[lesson(total - 2, 1), lesson(1, 2)]] : []),
+    ...(isWhole ? [[lesson(total, 1)]] : []),
+    ...(isWhole && total > 2 ? [[lesson(total - 2, 1), lesson(1, 2)]] : []),
     ...(total % 2 === 0 ? [[lesson(total / 2, 2)]] : []),
+    ...(stepsPerHour > 1 ? listHalves(total, lesson) : []),
   ];
   return splits.map((lessons) => ({
     label: lessons
@@ -95,11 +104,25 @@ export function usualSplits(weeklyMinutes: number | null, slotMinutes: number) {
   }));
 }
 
+/** With lessons of an hour and a half: only them, or one of them and hours */
+function listHalves(
+  total: number,
+  lesson: (count: number, hours: number) => NewLesson,
+) {
+  if (total % 1.5 === 0) return [[lesson(total / 1.5, 1.5)]];
+  return total % 1 === 0.5 && total > 1.5
+    ? [[lesson(total - 1.5, 1), lesson(1, 1.5)]]
+    : [];
+}
+
 /** The same lessons, ready to be created for another course: what is alike is counted */
 export function copyLessons(lessons: Lesson[]): NewLesson[] {
   const found = new Map<string, NewLesson>();
-  for (const { slotCount, countedMinutes, weeks, roomTypeId } of lessons) {
-    const key = [slotCount, countedMinutes, weeks, roomTypeId].join(' ');
+  for (const lesson of lessons) {
+    const { slotCount, countedMinutes, weeks, roomTypeId } = lesson;
+    const { needsRoom, canCrossRecess, isRoomPending } = lesson;
+    const own = [slotCount, countedMinutes, weeks, roomTypeId];
+    const key = [...own, needsRoom, canCrossRecess, isRoomPending].join(' ');
     const known = found.get(key);
     if (known) known.count += 1;
     else
@@ -109,6 +132,9 @@ export function copyLessons(lessons: Lesson[]): NewLesson[] {
         countedMinutes,
         weeks,
         roomTypeId,
+        needsRoom,
+        canCrossRecess,
+        isRoomPending,
       });
   }
   return [...found.values()];

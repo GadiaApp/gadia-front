@@ -60,8 +60,11 @@ const STATES: Record<CourseState, { icon: IconName; text: string }> = {
   ready: { icon: 'check-circle', text: 'Tout est réparti' },
 };
 
+/** What the list of the room types gives for a lesson that takes none */
+const NO_ROOM = 'none';
+
 /** Long enough for an afternoon of practical work */
-const LENGTHS = [1, 2, 3, 4];
+const LONGEST = 4;
 
 /**
  * Shares the hours of each course into lessons, before they are placed on the grid.
@@ -104,6 +107,7 @@ export class Lessons {
   protected readonly states = STATES;
   protected readonly links = LINKS;
   protected readonly weeks = Object.entries(WEEKS);
+  protected readonly noRoom = NO_ROOM;
 
   readonly annee = input<string>();
   readonly version = input<string>();
@@ -113,14 +117,16 @@ export class Lessons {
   protected readonly onlyTodo = signal(false);
   protected readonly roomTypes = signal<Response<'room_types.index'>>([]);
 
-  /** Counted minutes of one period of the day */
-  private readonly slotMinutes = computed(
+  /** Counted minutes of one hour of lesson, and of the parts that it is cut in */
+  private readonly hourMinutes = computed(
     () => this.store.slots().at(0)?.countedMinutes ?? 60,
   );
+  private readonly minutesOf = (slotCount: number) =>
+    Math.round((slotCount * this.hourMinutes()) / this.store.stepsPerHour());
   protected readonly lengths = computed(() =>
-    LENGTHS.map((slotCount) => ({
-      slotCount,
-      text: formatHours(slotCount * this.slotMinutes()),
+    Array.from({ length: LONGEST * this.store.stepsPerHour() }, (_, index) => ({
+      slotCount: index + 1,
+      text: formatHours(this.minutesOf(index + 1)),
     })),
   );
 
@@ -189,7 +195,11 @@ export class Lessons {
     () => sharedMinutes(this.lessons()) / 60,
   );
   protected readonly splits = computed(() =>
-    usualSplits(this.course()?.weeklyMinutes ?? null, this.slotMinutes()),
+    usualSplits(
+      this.course()?.weeklyMinutes ?? null,
+      this.hourMinutes(),
+      this.store.stepsPerHour(),
+    ),
   );
   protected readonly teachersText = computed(() =>
     listed([
@@ -203,6 +213,25 @@ export class Lessons {
     return [
       ...new Map(teachers.map(({ teacher }) => [teacher.id, teacher])).values(),
     ];
+  });
+
+  /** What each teacher gives, when each lesson has one of them */
+  protected readonly shares = computed(() => {
+    const course = this.course();
+    if (!course?.sharesHours) return [];
+    return this.team().map((teacher) => {
+      const own = this.lessons().filter(({ teacherIds }) =>
+        teacherIds?.includes(teacher.id),
+      );
+      const wanted = course.teachers.find(
+        (one) => one.teacher.id === teacher.id,
+      )?.weeklyMinutes;
+      return {
+        name: nameOf(teacher),
+        given: formatHours(sharedMinutes(own)),
+        wanted: wanted ? formatHours(wanted) : '',
+      };
+    });
   });
 
   /** Only a course with several groups or teachers has something to choose in a lesson */
@@ -264,8 +293,8 @@ export class Lessons {
       [
         {
           count: 1,
-          slotCount: 1,
-          countedMinutes: this.slotMinutes(),
+          slotCount: this.store.stepsPerHour(),
+          countedMinutes: this.hourMinutes(),
           weeks: 'all',
         },
       ],
@@ -277,7 +306,7 @@ export class Lessons {
     const slotCount = Number(text);
     this.update(lesson, {
       slotCount,
-      countedMinutes: slotCount * this.slotMinutes(),
+      countedMinutes: this.minutesOf(slotCount),
     });
   }
 
@@ -286,8 +315,17 @@ export class Lessons {
   }
 
   protected changeRoomType(lesson: Lesson, id: string) {
-    this.update(lesson, { roomTypeId: id || null });
+    this.update(
+      lesson,
+      id === NO_ROOM
+        ? { needsRoom: false }
+        : { needsRoom: true, roomTypeId: id || null },
+    );
   }
+
+  /** A lesson of one hour never crosses anything */
+  protected canCross = ({ slotCount }: Lesson) =>
+    slotCount > this.store.stepsPerHour();
 
   /** All the groups or teachers of the course is the same as none in particular */
   protected toggle(
@@ -381,7 +419,7 @@ export class Lessons {
     );
   }
 
-  private update(
+  protected update(
     { id, version }: Lesson,
     change: Partial<
       Pick<
@@ -390,6 +428,9 @@ export class Lessons {
         | 'countedMinutes'
         | 'weeks'
         | 'roomTypeId'
+        | 'needsRoom'
+        | 'canCrossRecess'
+        | 'isRoomPending'
         | 'groupIds'
         | 'teacherIds'
       >

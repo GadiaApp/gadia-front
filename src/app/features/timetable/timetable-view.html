@@ -71,6 +71,18 @@
   }
 }
 @if (schedule()) {
+  @if (duties().length) {
+    <ae-banner
+      tone="info"
+      [heading]="own() ? 'Vous êtes demandé ailleurs' : 'Demandé ailleurs'"
+    >
+      <ul>
+        @for (duty of duties(); track $index) {
+          <li>{{ duty }}</li>
+        }
+      </ul>
+    </ae-banner>
+  }
   @if (!isWide()) {
     <ae-day-nav (moved)="moveDay($event)">
       <ae-day-picker
@@ -111,42 +123,59 @@
         </div>
       </section>
     }
-  } @else if (isWide() && week()) {
-    <ae-schedule-week
-      [label]="heading() + ', ' + weekName()"
-      [days]="week()!.days"
-      [lessons]="week()!.lessons"
-      [slots]="week()!.slots"
-      [breaks]="week()!.breaks"
-      [closed]="week()!.closed"
-      [today]="week()!.today"
-    />
   } @else {
-    <div class="flex flex-col gap-2.5" aeSwipe (swiped)="moveDay($event)">
-      @for (line of lines(); track $index) {
-        @if (line.kind === "lesson") {
-          <ae-lesson-row
-            [subject]="line.lesson.subject"
-            [code]="line.lesson.code"
-            [color]="line.lesson.color"
-            [from]="line.lesson.from"
-            [to]="line.lesson.to"
-            [room]="line.lesson.room"
-            [teacher]="line.lesson.detail"
-            [change]="line.lesson.change"
-            [changeText]="line.lesson.changeText"
-            [moment]="line.lesson.moment"
-            [startsIn]="startsIn()"
-          />
-        } @else {
-          <ae-lesson-pause
-            [from]="line.pause.from"
-            [to]="line.pause.to"
-            [meal]="line.pause.isMeal"
-          />
-        }
+    <gadia-lesson-frame
+      [lesson]="chosen()"
+      [owner]="owner().kind"
+      [isMine]="own()"
+      (closed)="chosenId.set(null)"
+      (changed)="reload()"
+    >
+      @if (isWide() && week()) {
+        <ae-schedule-week
+          pressable
+          [label]="heading() + ', ' + weekName()"
+          [days]="week()!.days"
+          [lessons]="week()!.lessons"
+          [slots]="week()!.slots"
+          [breaks]="week()!.breaks"
+          [closed]="week()!.closed"
+          [today]="week()!.today"
+          [preview]="preview"
+          [(chosen)]="chosenId"
+        />
+      } @else {
+        <div class="flex flex-col gap-2.5" aeSwipe (swiped)="moveDay($event)">
+          @for (line of lines(); track $index) {
+            @if (line.kind === "lesson") {
+              <ae-lesson-row
+                pressable
+                [subject]="line.lesson.subject"
+                [code]="line.lesson.code"
+                [color]="line.lesson.color"
+                [from]="line.lesson.from"
+                [to]="line.lesson.to"
+                [room]="line.lesson.room"
+                [teacher]="line.lesson.detail"
+                [change]="line.lesson.change"
+                [changeText]="line.lesson.changeText"
+                [note]="line.lesson.note"
+                [moment]="line.lesson.moment"
+                [startsIn]="startsIn()"
+                [chosen]="line.lesson.id === chosenId()"
+                (pressed)="chosenId.set(line.lesson.id)"
+              />
+            } @else {
+              <ae-lesson-pause
+                [from]="line.pause.from"
+                [to]="line.pause.to"
+                [meal]="line.pause.isMeal"
+              />
+            }
+          }
+        </div>
       }
-    </div>
+    </gadia-lesson-frame>
   }
 } @else if (!problem()) {
   <ae-skeleton-rows [rows]="8" />

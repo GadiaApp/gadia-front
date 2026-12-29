@@ -63,10 +63,10 @@
       </div>
     }
     @if (!target()) {
-      <gadia-target-picker
+      <ae-pick-many
         [label]="words().heading"
         [searchLabel]="'Chercher : ' + words().one"
-        [targets]="targets()"
+        [items]="targets()"
         [(chosen)]="chosen"
       />
     }

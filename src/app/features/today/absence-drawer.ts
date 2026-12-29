@@ -19,7 +19,9 @@ import {
   AeIcon,
   AeInput,
   AeModal,
+  AeSegmentedControl,
 } from '@gadia/aether-ui';
+import { AePickMany } from '@gadia/aether-ui/timetable';
 
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
@@ -55,12 +57,24 @@ const FEW = 6;
  */
 @Component({
   selector: 'gadia-absence-drawer',
-  imports: [AeBanner, AeButton, AeField, AeFooter, AeIcon, AeInput, AeModal],
+  imports: [
+    AeBanner,
+    AeButton,
+    AeField,
+    AeFooter,
+    AeIcon,
+    AeInput,
+    AeModal,
+    AePickMany,
+    AeSegmentedControl,
+  ],
   template: `
     <ae-modal
       width="500px"
       placement="side"
-      [heading]="absence() ? 'Modifier une absence' : 'Déclarer une absence'"
+      [heading]="
+        absence() ? 'Modifier une absence' : 'Un professeur n’est pas là'
+      "
       [description]="absence() ? nameOf(absence()!.teacher) : undefined"
       [open]="true"
       (openChange)="$event || closed.emit()"
@@ -74,16 +88,40 @@ const FEW = 6;
           <ae-banner tone="danger">{{ text }}</ae-banner>
         }
         @if (!absence()) {
-          <ae-field label="Professeur">
-            <select #who aeInput required (change)="teacherId.set(who.value)">
-              <option value="">Choisissez un professeur</option>
-              @for (one of teachers(); track one.id) {
-                <option [value]="one.id" [selected]="one.id === teacherId()">
-                  {{ listedName(one) }}
-                </option>
-              }
-            </select>
-          </ae-field>
+          <ae-segmented-control
+            label="Pourquoi"
+            [options]="kinds"
+            [value]="isDuty()"
+            (valueChange)="isDuty.set(!!$event)"
+          />
+          @if (isMany()) {
+            <ae-pick-many
+              label="Professeurs"
+              searchLabel="Chercher un professeur"
+              [items]="items()"
+              [(chosen)]="teacherIds"
+            />
+          } @else {
+            <ae-field label="Professeur">
+              <select #who aeInput required (change)="teacherId.set(who.value)">
+                <option value="">Choisissez un professeur</option>
+                @for (one of teachers(); track one.id) {
+                  <option [value]="one.id" [selected]="one.id === teacherId()">
+                    {{ listedName(one) }}
+                  </option>
+                }
+              </select>
+            </ae-field>
+            <button
+              aeButton
+              size="sm"
+              variant="quiet"
+              class="self-start"
+              (click)="chooseMany()"
+            >
+              Plusieurs professeurs
+            </button>
+          }
         }
         <div class="grid gap-3 sm:grid-cols-2">
           <ae-field label="Début">
@@ -114,7 +152,22 @@ const FEW = 6;
             />
           </ae-field>
         </div>
-        @if (!absence()) {
+        @if (!absence() && isDuty()) {
+          <ae-field
+            label="Objet"
+            help="Le professeur le lit dans son emploi du temps, et tout le personnel aussi."
+          >
+            <input
+              #what
+              aeInput
+              required
+              autocomplete="off"
+              maxlength="100"
+              placeholder="Jury, réunion, conseil"
+              (input)="duty.set(what.value)"
+            />
+          </ae-field>
+        } @else if (!absence()) {
           <ae-field label="Motif, facultatif">
             <input
               #why
@@ -163,10 +216,16 @@ const FEW = 6;
           type="submit"
           form="absence"
           variant="primary"
-          [disabled]="!span() || !teacherId()"
+          [disabled]="!canSave()"
           [loading]="change.sending()"
         >
-          {{ absence() ? 'Enregistrer les dates' : 'Déclarer l’absence' }}
+          {{
+            absence()
+              ? 'Enregistrer les dates'
+              : isDuty()
+                ? 'Noter la demande'
+                : 'Déclarer l’absence'
+          }}
         </button>
       </div>
     </ae-modal>
@@ -203,6 +262,30 @@ export class AbsenceDrawer implements OnInit {
     return writeField(endsOn ?? this.day(), endMinute ?? DAY.to);
   });
   protected readonly span = computed(() => spanOf(this.start(), this.end()));
+  protected readonly kinds = [
+    { value: false, label: 'Absent' },
+    { value: true, label: 'Demandé ailleurs' },
+  ];
+  protected readonly isDuty = signal(false);
+  protected readonly duty = signal('');
+
+  /** Several people at once, as for a strike */
+  protected readonly isMany = signal(false);
+  protected readonly teacherIds = signal<string[]>([]);
+  protected readonly items = computed(() =>
+    this.teachers().map((one) => ({ id: one.id, name: listedName(one) })),
+  );
+  private readonly chosenIds = computed(() =>
+    this.isMany()
+      ? this.teacherIds()
+      : [this.teacherId()].filter((id) => id !== ''),
+  );
+  protected readonly canSave = computed(
+    () =>
+      !!this.span() &&
+      this.chosenIds().length > 0 &&
+      (!this.isDuty() || !!this.duty().trim() || !!this.absence()),
+  );
   protected readonly problem = signal('');
   protected readonly reason = signal('');
   protected readonly typedReason = signal('');
@@ -229,7 +312,8 @@ export class AbsenceDrawer implements OnInit {
 
   constructor() {
     effect((onCleanup) => {
-      const [id, span] = [this.teacherId(), this.span()];
+      const id = this.isMany() ? '' : this.teacherId();
+      const span = this.span();
       this.lessons.set(null);
       if (!id || !span) return;
       const { startsOn: from, endsOn } = span;
@@ -262,6 +346,12 @@ export class AbsenceDrawer implements OnInit {
       });
   }
 
+  /** Who was already chosen stays so */
+  protected chooseMany() {
+    this.teacherIds.set(this.chosenIds());
+    this.isMany.set(true);
+  }
+
   protected readReason() {
     const params = { id: this.absence()!.id };
     this.change.send(
@@ -283,15 +373,36 @@ export class AbsenceDrawer implements OnInit {
       );
       return;
     }
-    const teacherId = this.teacherId();
-    const teacher = this.teachers().find(({ id }) => id === teacherId)!;
-    const body = {
-      ...span,
-      teacherId,
-      reason: this.typedReason().trim() || null,
-    };
-    this.change.send(this.api.call('absences.declare_teacher', { body }), () =>
-      this.done.emit(`Absence de ${nameOf(teacher)} déclarée.`),
+    const teacherIds = this.chosenIds();
+    const said = this.isDuty()
+      ? { duty: this.duty().trim() }
+      : { reason: this.typedReason().trim() || null };
+    this.change.send(
+      this.api.call('absences.declare_teacher', {
+        body: { ...span, teacherIds, ...said },
+      }),
+      ({ ids, alreadyAway }) => this.done.emit(this.describe(ids, alreadyAway)),
     );
+  }
+
+  /** Those who were already away keep the absence that they had */
+  private describe(ids: string[], alreadyAway: string[]) {
+    const nameAll = (known: string[]) =>
+      listed(
+        this.teachers()
+          .filter(({ id }) => known.includes(id))
+          .map(nameOf),
+      );
+    if (!ids.length)
+      return 'Ces professeurs étaient déjà notés à ces heures : rien n’a changé.';
+    const what = this.isDuty() ? 'demandé ailleurs' : 'absent';
+    const count = this.chosenIds().length - alreadyAway.length;
+    const text =
+      count === 1
+        ? `${nameAll(this.chosenIds().filter((id) => !alreadyAway.includes(id)))} ${what} : c’est noté.`
+        : `${count} professeurs sont notés ${what}s.`;
+    return alreadyAway.length
+      ? `${text} Déjà noté : ${nameAll(alreadyAway)}.`
+      : text;
   }
 }

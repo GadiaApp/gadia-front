@@ -44,7 +44,7 @@ test('adds rooms, corrects one and names a type', async ({
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(page.getByText(`${prefix}-02 est supprimée.`)).toBeVisible();
 
-  await page.getByRole('button', { name: 'Types de salle' }).click();
+  await page.getByRole('button', { name: /ypes.* et matériel$/ }).click();
   await page.getByRole('button', { name: 'Ajouter un type' }).click();
   await expect(page.locator('input:focus')).toHaveValue('Nouveau type');
   await page.keyboard.type(`Atelier ${prefix}`);

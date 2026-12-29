@@ -61,6 +61,11 @@ const lesson: RollCall['lesson'] = {
   teachers: [],
   replacedTeachers: [],
   rooms: [{ id: 'r', name: 'B204' }],
+  isRoomPending: false,
+  isExtra: false,
+  title: null,
+  note: null,
+  isReplaced: false,
   isAway: false,
 };
 

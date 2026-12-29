@@ -10,6 +10,45 @@
   une personne ou une classe.
 </p>
 <gadia-broken-lessons [codes]="codes" />
+<section class="ae-card flex flex-col gap-3 p-5" aria-label="Récréations">
+  @if (canChange()) {
+    <ae-switch
+      label="Aucun cours ne traverse une récréation"
+      [value]="protectsRecess()"
+      (valueChange)="askRecess($event)"
+    />
+  } @else {
+    <p class="ae-ui ae-strong">
+      {{ protectsRecess() ? "Aucun cours ne traverse une récréation" : "Les cours
+    peuvent traverser les récréations" }}
+    </p>
+  }
+  <p class="ae-ui ae-muted">
+    Les récréations se règlent dans « Horaires ». Une séance peut garder le
+    droit de les traverser, dans « Séances ».
+  </p>
+  @if (isAskingRecess()) {
+    <ae-inline-question
+      tone="warning"
+      [question]="
+        longLessonCount() > 1
+          ? longLessonCount() + ' séances sont trop longues'
+          : 'Une séance est trop longue'
+      "
+      [detail]="
+        (longLessonCount() > 1 ? 'Elles ne tiennent' : 'Elle ne tient') +
+        ' pas entre deux récréations. Sans exception, aucune grille complète n’est possible.'
+      "
+      [action]="
+        longLessonCount() > 1 ? 'Les laisser traverser' : 'La laisser traverser'
+      "
+      keep="Ne rien changer"
+      [sending]="sending()"
+      (kept)="isAskingRecess.set(false)"
+      (confirmed)="saveRecess(true, true)"
+    />
+  }
+</section>
 <section class="ae-card gap-0 p-0" aria-label="Limites de l’école">
   <ul>
     @for (row of rows(); track row.kind) {
@@ -83,7 +122,9 @@
                     {{ target.name }}</button
                   >{{ $last ? "" : ", " }}
                 } @else {
-                  {{ target.name }}{{ $last ? "" : ", " }}
+                  {{ target.name
+                  }}{{ $last ? "" : ",
+          " }}
                 }
               }
               <span class="ae-muted">: {{ exception.text }}</span>

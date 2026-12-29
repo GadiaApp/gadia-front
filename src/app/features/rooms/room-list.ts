@@ -10,6 +10,7 @@ export interface RoomPlan {
   rooms: Room[];
   sites: Site[];
   types: RoomType[];
+  equipment: { id: string; name: string }[];
 }
 
 export const LONGEST_SERIES = 100;

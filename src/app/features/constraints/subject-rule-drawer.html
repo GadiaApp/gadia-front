@@ -47,10 +47,10 @@
           }
         </select>
       </ae-field>
-      <gadia-target-picker
+      <ae-pick-many
         label="Matières"
         searchLabel="Chercher une matière"
-        [targets]="subjectChoices()"
+        [items]="subjectChoices()"
         [(chosen)]="subjectIds"
       />
     } @else {

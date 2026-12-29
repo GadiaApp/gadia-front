@@ -176,32 +176,44 @@
         </ae-empty-state>
       </div>
     } @else {
-      @if (isWeek()) {
-        <ae-overview-week
-          opensRows
-          [label]="'Vue d’ensemble, ' + period()"
-          [rowLabel]="lines().label"
-          [days]="weekDays()"
-          [rows]="rows()"
-          (rowChosen)="open($event)"
-        />
-      } @else {
-        <ae-overview-table
-          readOnly
-          opensRows
-          [label]="'Vue d’ensemble, ' + period()"
-          [rowLabel]="lines().label"
-          [hours]="hours()"
-          [rows]="rows()"
-          [(freeAt)]="freeAt"
-          (rowChosen)="open($event)"
-        />
-      }
+      <gadia-lesson-frame
+        [lesson]="chosen()"
+        [owner]="lines().kind"
+        (closed)="chosenId.set(null)"
+        (changed)="load()"
+      >
+        @if (isWeek()) {
+          <ae-overview-week
+            opensRows
+            pressable
+            [preview]="preview"
+            [chosenId]="chosenId()"
+            (chosen)="press($event)"
+            [label]="'Vue d’ensemble, ' + period()"
+            [rowLabel]="lines().label"
+            [days]="weekDays()"
+            [rows]="rows()"
+            (rowChosen)="open($event)"
+          />
+        } @else {
+          <ae-overview-table
+            opensRows
+            [preview]="preview"
+            [chosenId]="chosenId()"
+            (chosen)="press($event)"
+            [label]="'Vue d’ensemble, ' + period()"
+            [rowLabel]="lines().label"
+            [hours]="hours()"
+            [rows]="rows()"
+            [(freeAt)]="freeAt"
+            (rowChosen)="open($event)"
+          />
+        }
+      </gadia-lesson-frame>
       <p class="ae-small ae-muted">
         {{ counted(rows().length, lines().one) }}. Choisissez un nom pour ouvrir
-        ou imprimer son emploi du temps{{
-          isWeek() ? "." : ", ou une heure pour voir qui est libre."
-        }}
+        ou imprimer son emploi du temps{{ isWeek() ? "." : ", ou une heure pour voir
+    qui est libre." }}
       </p>
       <section class="hidden print:block" data-print>
         <ae-print-sheet

@@ -6,6 +6,8 @@ const slot = (weekday: number, startMinute: number, endMinute: number) => ({
   endMinute,
   countedMinutes: 60,
   hasBreakAfter: false,
+  hasRecessAfter: false,
+  canStartInside: false,
 });
 const SLOTS = [
   slot(1, 480, 535),

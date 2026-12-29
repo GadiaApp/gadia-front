@@ -35,6 +35,29 @@
         <button aeButton icon="bus" (click)="panel.set({ kind: 'outing' })">
           Une classe en sortie
         </button>
+        <button aeButton icon="dots-three" [aePanelTrigger]="more">
+          Autres actions
+        </button>
+        <ae-menu #more label="Autres actions pour cette journée">
+          <button
+            aeMenuItem
+            (click)="more.close(); panel.set({ kind: 'extra' })"
+          >
+            Ajouter un cours
+          </button>
+          <button
+            aeMenuItem
+            (click)="more.close(); panel.set({ kind: 'closure' })"
+          >
+            Fermer une salle
+          </button>
+          <a
+            aeMenuItem
+            routerLink="/emploi-du-temps/aujourd-hui/plusieurs"
+            [queryParams]="{ jour: day() }"
+            >Annuler plusieurs cours</a
+          >
+        </ae-menu>
         <button
           aeButton
           variant="primary"
@@ -67,11 +90,11 @@
               <ae-lesson-to-fix
                 [time]="writeMinute(lesson.startMinute)"
                 [end]="writeMinute(lesson.endMinute)"
-                [subject]="lesson.subject.name"
+                [subject]="subjectOf(lesson)"
                 [code]="lesson.subject.shortName"
                 [color]="lesson.subject.colour"
                 [classroom]="describePlace(lesson)"
-                [detail]="describeAbsent(lesson)"
+                [detail]="describeObstacle(lesson)"
                 [urgency]="urgencyOf(lesson, now())"
               >
                 @if (!lesson.hasBegun) {
@@ -81,15 +104,27 @@
                     class="flex flex-wrap gap-2"
                     [attr.aria-label]="nameLesson(lesson)"
                   >
-                    @if (isWide()) {
+                    @if (needsRoom(lesson)) {
                       <button
                         aeButton
                         size="sm"
                         variant="primary"
-                        (click)="open('replace', lesson)"
+                        (click)="open('room', lesson)"
                       >
-                        Remplacer
+                        Changer de salle
                       </button>
+                    }
+                    @if (isWide()) {
+                      @if (lesson.absentTeacherIds.length) {
+                        <button
+                          aeButton
+                          size="sm"
+                          variant="primary"
+                          (click)="open('replace', lesson)"
+                        >
+                          Remplacer
+                        </button>
+                      }
                       <button
                         aeButton
                         size="sm"
@@ -137,14 +172,14 @@
             <li>
               <ae-lesson-to-fix
                 [time]="settledTime(lesson)"
-                [subject]="lesson.subject.name"
+                [subject]="subjectOf(lesson)"
                 [code]="lesson.subject.shortName"
                 [color]="lesson.subject.colour"
                 [classroom]="groupsOf(lesson)"
                 [decision]="decisionOf(lesson, day())"
                 [detail]="bylineOf(lesson, now())"
               >
-                @if (!lesson.hasBegun) {
+                @if (!lesson.hasBegun && isRestorable(lesson)) {
                   <button
                     aeActions
                     aeButton
@@ -155,6 +190,16 @@
                     (click)="open('restore', lesson)"
                   >
                     Revenir au cours normal
+                  </button>
+                } @else if (!lesson.hasBegun) {
+                  <button
+                    aeActions
+                    aeButton
+                    size="sm"
+                    [attr.aria-label]="'Annuler : ' + nameLesson(lesson)"
+                    (click)="open('cancel', lesson)"
+                  >
+                    Annuler
                   </button>
                 }
               </ae-lesson-to-fix>
@@ -173,6 +218,11 @@
             >
               <span class="ae-ui min-w-0 flex-1 basis-60">
                 <strong>{{ nameOf(absence.teacher) }}</strong>,
+                {{
+                  absence.title
+                    ? "demandé ailleurs (" + absence.title + "),"
+                    : ""
+                }}
                 {{ describeSpan(absence, day()) }}
               </span>
               <button
@@ -218,6 +268,32 @@
         </ul>
       </section>
     }
+    @if (known.closures.length) {
+      <section class="ae-card flex flex-col gap-3" aria-labelledby="closures">
+        <h2 id="closures" class="ae-subheading">Salles fermées</h2>
+        <ul class="flex flex-col">
+          @for (closure of known.closures; track closure.id) {
+            <li
+              class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border py-2.5 first:border-t-0"
+            >
+              <span class="ae-ui min-w-0 flex-1 basis-60">
+                <strong>{{ closure.room.name }}</strong>, {{ closure.title }},
+                {{ describeSpan(closure, day()) }}
+              </span>
+              <button
+                aeButton
+                size="sm"
+                [attr.aria-label]="'Rouvrir ' + closure.room.name"
+                [loading]="change.sending()"
+                (click)="reopen(closure)"
+              >
+                Rouvrir
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
   } @else if (!problem()) {
     <ae-skeleton-rows />
   }
@@ -249,6 +325,21 @@
       <gadia-outing-drawer
         [day]="day()"
         [shownAt]="shownAt()"
+        [seenAt]="seenAt()"
+        (done)="finish($event)"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("closure") {
+      <gadia-closure-drawer
+        [day]="day()"
+        (done)="finish($event)"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("extra") {
+      <gadia-extra-drawer
+        [day]="day()"
         [seenAt]="seenAt()"
         (done)="finish($event)"
         (closed)="panel.set(null)"
@@ -308,6 +399,14 @@
         (done)="finish(nameLesson(lesson) + ' : ' + $event + '.')"
         (switched)="open($event, lesson)"
         (retried)="load()"
+        (closed)="panel.set(null)"
+      />
+    }
+    @case ("room") {
+      <gadia-room-drawer
+        [lesson]="lesson"
+        [seenAt]="seenAt()"
+        (done)="finish($event)"
         (closed)="panel.set(null)"
       />
     }

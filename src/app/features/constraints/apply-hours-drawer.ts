@@ -14,12 +14,12 @@ import {
   AeModal,
   AeToaster,
 } from '@gadia/aether-ui';
+import { AePickMany } from '@gadia/aether-ui/timetable';
 
 import { counted } from '@shared/texts';
 
 import { HoursRule } from './hours-plan';
 import { Named, RulesStore, TargetKind } from './rules-store';
-import { TargetPicker } from './target-picker';
 
 /** How each kind of target is called on the page */
 export const TARGET_WORDS: Record<
@@ -51,7 +51,7 @@ export const TARGET_WORDS: Record<
  */
 @Component({
   selector: 'gadia-apply-hours-drawer',
-  imports: [AeBanner, AeButton, AeFooter, AeModal, TargetPicker],
+  imports: [AeBanner, AeButton, AeFooter, AeModal, AePickMany],
   template: `
     <ae-modal
       placement="side"
@@ -60,10 +60,10 @@ export const TARGET_WORDS: Record<
       [open]="true"
       (openChange)="$event || closed.emit()"
     >
-      <gadia-target-picker
+      <ae-pick-many
         [label]="words().heading"
         [searchLabel]="words().search"
-        [targets]="others()"
+        [items]="others()"
         [(chosen)]="chosen"
       />
       <div aeFooter class="flex flex-col gap-3">

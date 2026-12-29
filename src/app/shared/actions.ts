@@ -24,7 +24,11 @@ export const ACTION_NAMES: Record<Action, string> = {
   'timetable.build': 'Construire et publier l’emploi du temps',
   'timetable.change':
     'Noter les absences des professeurs et les sorties, et changer les cours du jour',
+  'lesson.note': 'Écrire un mot aux élèves sur ses propres cours',
+  'room.book': 'Demander une salle ou du matériel',
   'attendance.call': 'Faire l’appel',
+  'attendance.study':
+    'Faire l’appel en permanence et au CDI, et voir qui peut sortir',
   'attendance.correct':
     'Corriger les appels des jours passés, et voir ce qui a été corrigé',
   'attendance.day': 'Voir les absents du jour et les appels qui manquent',

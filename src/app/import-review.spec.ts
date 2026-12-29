@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { PAUL, TestApp } from './testing';
+import { PAUL, TestApp, useComputer } from './testing';
 
 const JADE = {
   ...PAUL,
@@ -171,11 +171,7 @@ describe('Import review', () => {
     (app.button(name) as HTMLButtonElement).disabled;
 
   beforeEach(() => {
-    spyOn(window, 'matchMedia').and.returnValue({
-      matches: true,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    } as unknown as MediaQueryList);
+    useComputer();
     app = new TestApp();
   });
   afterEach(() => {

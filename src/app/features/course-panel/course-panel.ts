@@ -24,7 +24,9 @@ import {
   AeModal,
   AePeriodBars,
   AePickBox,
+  AeSegmentedControl,
   AeTag,
+  AeWarning,
 } from '@gadia/aether-ui';
 import { forkJoin, map, Observable } from 'rxjs';
 
@@ -39,7 +41,13 @@ import { NameSearch } from '@shared/name-search';
 import { listedName, nameOf } from '@shared/person-name';
 import { listed } from '@shared/texts';
 
-import { describeRole, Member, readTeam, writeTeam } from './course-draft';
+import {
+  describeRole,
+  gapOfShares,
+  Member,
+  readTeam,
+  writeTeam,
+} from './course-draft';
 
 type Group = Course['groups'][number];
 type Search = 'teacher' | 'substitute';
@@ -64,7 +72,9 @@ type Search = 'teacher' | 'substitute';
     AeModal,
     AePeriodBars,
     AePickBox,
+    AeSegmentedControl,
     AeTag,
+    AeWarning,
     NameSearch,
   ],
   templateUrl: './course-panel.html',
@@ -108,6 +118,23 @@ export class CoursePanel {
     const base = this.base();
     return base ? readTeam(base, this.year()) : [];
   });
+  protected readonly sharesHours = linkedSignal(
+    () => this.base()?.sharesHours ?? false,
+  );
+
+  /** Two people at least, all year long: a substitute takes the place of somebody */
+  protected readonly canShare = computed(
+    () => this.team().filter((one) => one.isWhole && !one.isOver).length > 1,
+  );
+  protected readonly shareGap = computed(() =>
+    this.canShare() && this.sharesHours()
+      ? gapOfShares(this.team(), readHours(this.hours()) ?? null)
+      : '',
+  );
+  protected readonly sharing = [
+    { value: false, label: 'Ensemble' },
+    { value: true, label: 'Se partagent les heures' },
+  ];
   protected readonly search = linkedSignal<Search | null>(() =>
     this.base()?.teachers.length === 0 ? 'teacher' : null,
   );
@@ -244,7 +271,7 @@ export class CoursePanel {
   }
 
   protected roleOf = (member: Member) =>
-    describeRole(member, this.team(), this.year());
+    describeRole(member, this.team(), this.year(), this.sharesHours());
 
   protected addGroup(id: string) {
     const group = this.allGroups().find((one) => one.id === id);
@@ -282,6 +309,7 @@ export class CoursePanel {
       origin,
       startsOn: isWhole ? startsOn : dayWithin(this.year()),
       endsOn: '',
+      hours: '',
     };
     this.team.update((team) => [...team, member]);
     this.search.set(null);
@@ -291,9 +319,9 @@ export class CoursePanel {
     this.team.update((team) => team.filter((_, index) => index !== at));
   }
 
-  protected changeDates(
+  protected changeMember(
     at: number,
-    dates: Partial<Pick<Member, 'startsOn' | 'endsOn'>>,
+    dates: Partial<Pick<Member, 'startsOn' | 'endsOn' | 'hours'>>,
   ) {
     this.team.update((team) =>
       team.map((one, index) => (index === at ? { ...one, ...dates } : one)),
@@ -312,6 +340,8 @@ export class CoursePanel {
     if (readHours(this.hours()) === undefined)
       return 'Écrivez la durée en heures, par exemple 1,5, ou laissez-la vide.';
     const team = this.team();
+    if (team.some(({ hours }) => readHours(hours) === undefined))
+      return 'Écrivez la part de chaque professeur en heures, ou laissez-la vide.';
     if (team.some(({ startsOn }) => !startsOn))
       return 'Choisissez le premier jour du remplaçant.';
     if (team.some(({ startsOn, endsOn }) => endsOn && endsOn < startsOn))
@@ -330,6 +360,7 @@ export class CoursePanel {
       subjectId: this.subjectId(),
       groupIds: this.groups().map(({ id }) => id),
       weeklyMinutes: readHours(this.hours()) ?? null,
+      sharesHours: this.canShare() && this.sharesHours(),
       teachers: writeTeam(this.team()),
     };
     const names = this.newcomers();

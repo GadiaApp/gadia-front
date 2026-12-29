@@ -124,6 +124,47 @@
     </div>
   </section>
   @if (canChange()) {
+    <section class="ae-card gap-3" aria-labelledby="steps">
+      <h2 id="steps" class="ae-heading">Cours plus courts ou plus longs</h2>
+      <p class="ae-ui ae-muted">
+        Pour des cours d’1 h 30 ou de 45 minutes, découpez chaque heure de
+        cours. Vos séances gardent leur place et leur durée.
+      </p>
+      <ae-radio-group
+        label="Un cours peut durer"
+        [options]="stepChoices()"
+        [value]="steps()"
+        (valueChange)="$event && steps.set($event)"
+      />
+      @if (steps() > 1) {
+        <h3 class="ae-subheading">Commencer au milieu d’une heure de cours</h3>
+        <ae-radio-group
+          label="Un cours peut commencer au milieu d’une heure de cours"
+          [options]="insideChoices"
+          [value]="insideStarts()"
+          (valueChange)="$event && insideStarts.set($event)"
+        />
+      }
+      @if (steps() > 1 && insideStarts() !== "always" && insides().length) {
+        <fieldset class="flex flex-col gap-1.5">
+          <legend class="ae-ui ae-strong">
+            {{ dayName() }} : exceptions, où tous les cours peuvent commencer au
+            milieu
+          </legend>
+          <p class="ae-small ae-muted">
+            Facultatif. Par exemple, pour qu’un cours d’une heure suive tout de
+            suite un cours d’1 h 30.
+          </p>
+          @for (one of insides(); track one.index) {
+            <ae-checkbox
+              [label]="one.label"
+              [value]="one.isOpen"
+              (valueChange)="openInside(one.index, $event)"
+            />
+          }
+        </fieldset>
+      }
+    </section>
     <div class="flex flex-col items-start gap-3">
       @if (change.problem()) {
         <ae-banner tone="danger">{{ change.problem() }}</ae-banner>

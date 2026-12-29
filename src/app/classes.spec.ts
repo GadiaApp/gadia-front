@@ -89,11 +89,13 @@ const teaching = (
   teacher,
   startsOn,
   endsOn,
+  weeklyMinutes: null,
 });
 const course = (id: string, name: string, more: object = {}) => ({
   id,
   subject: { id: `s-${id}`, name, shortName: name, colour: 3 },
   weeklyMinutes: 180,
+  sharesHours: false,
   version: 1,
   groups: [{ id: 'g2', kind: 'class', name: '2de B' }],
   teachers: [teaching(MARTIN, '2020-09-01', '2990-08-31')],
@@ -936,7 +938,7 @@ describe('Classes', () => {
       await app.settle();
       await inWindow('Enregistrer');
       expect((await accept('/api/courses/c2')).teachers).toEqual([
-        { teacherId: 'p3' },
+        { teacherId: 'p3', weeklyMinutes: null },
       ]);
       await app.answer('/api/groups/g2', SHEET);
     });
@@ -979,10 +981,44 @@ describe('Classes', () => {
         subjectId: 's-c1',
         groupIds: ['g2', 'g4'],
         weeklyMinutes: 90,
+        sharesHours: false,
         teachers: [],
       });
       await app.answer('/api/groups/g2', SHEET);
       expect(app.text()).toContain('L’enseignement est créé.');
+    });
+
+    it('lets two teachers share the hours', async () => {
+      await openPanel('Modifier EPS');
+      expect(windowText()).toContain('Professeurs ensemble, toute l’année');
+      [
+        ...app.element.querySelectorAll<HTMLElement>(
+          'dialog[open] ae-segmented-control label',
+        ),
+      ]
+        .find((one) => one.textContent?.trim() === 'Se partagent les heures')!
+        .click();
+      await app.settle();
+      const parts = [
+        ...app.element.querySelectorAll<HTMLInputElement>(
+          'dialog[open] [aePickBox] input[inputmode="decimal"]',
+        ),
+      ];
+      ['2', '0,5'].forEach((value, index) => {
+        parts[index].value = value;
+        parts[index].dispatchEvent(new Event('input'));
+      });
+      await app.settle();
+      expect(windowText()).toContain('sans professeur');
+      await inWindow('Enregistrer');
+      const body = await accept('/api/courses/c3');
+      expect(body.sharesHours).toBeTrue();
+      expect(
+        body.teachers.map(
+          (one: { weeklyMinutes: number }) => one.weeklyMinutes,
+        ),
+      ).toEqual([120, 30]);
+      await app.answer('/api/groups/g2', SHEET);
     });
 
     it('refuses an impossible duration', async () => {
@@ -1009,7 +1045,8 @@ describe('Classes', () => {
         groupIds: ['g2'],
         weeklyMinutes: null,
         version: 1,
-        teachers: [{ teacherId: 'p2' }],
+        sharesHours: false,
+        teachers: [{ teacherId: 'p2', weeklyMinutes: null }],
       });
       await app.answer('/api/groups/g2', SHEET);
     });
@@ -1049,10 +1086,16 @@ describe('Classes', () => {
         {
           id: 't-2020-09-01',
           teacherId: 'p1',
+          weeklyMinutes: null,
           startsOn: '2020-09-01',
           endsOn: '2990-08-31',
         },
-        { teacherId: 'p3', startsOn: '2989-03-03', endsOn: '2989-03-21' },
+        {
+          teacherId: 'p3',
+          weeklyMinutes: null,
+          startsOn: '2989-03-03',
+          endsOn: '2989-03-21',
+        },
       ]);
       await app.answer('/api/groups/g2', SHEET);
       expect(app.text()).toContain('un nouveau code pour Enzo Rey');

@@ -226,7 +226,10 @@ const PARTS: Record<Action, string> = {
   'timetable.build': 'les contraintes de l’emploi du temps',
   'pupil.timetable': 'l’emploi du temps',
   'timetable.change': 'les cours du jour',
+  'lesson.note': 'le mot d’un cours',
+  'room.book': 'les réservations',
   'attendance.call': 'l’appel d’un cours',
+  'attendance.study': 'l’appel en permanence ou les sorties',
   'attendance.correct': 'l’appel d’un cours passé',
   'attendance.day': 'les absents du jour',
   'attendance.class': 'les absences d’une classe',
@@ -265,6 +268,7 @@ function describeTarget(access: Access) {
     return `un justificatif ${of(inside(targetPerson))}`;
   if (targetKind === 'withdrawn_message') return 'un message d’absence retiré';
   if (targetKind === 'absence') return 'une absence ou une sortie';
+  if (targetKind === 'booking') return 'une réservation ou une salle fermée';
   if (targetKind === 'lesson') return 'un cours du jour';
   if (targetKind === 'import') return 'un import de fichiers';
   if (targetKind === 'list') return LISTS[action] ?? 'une liste';

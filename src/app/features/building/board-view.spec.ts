@@ -20,6 +20,8 @@ const SLOTS = [1, 2, 3].flatMap((weekday) =>
     endMinute,
     countedMinutes: 60,
     hasBreakAfter: false,
+    hasRecessAfter: false,
+    canStartInside: false,
   })),
 );
 
@@ -31,6 +33,9 @@ const lesson = (id: string, courseId: string, more: Partial<Lesson> = {}) =>
     countedMinutes: 60,
     weeks: 'all',
     roomTypeId: null,
+    canCrossRecess: false,
+    needsRoom: true,
+    isRoomPending: false,
     weekday: null,
     startMinute: null,
     endMinute: null,
@@ -60,9 +65,11 @@ const course = (
       teacher: { id: teacher[0], firstName: teacher[1], lastName: teacher[2] },
       startsOn: '2027-09-01',
       endsOn: null,
+      weeklyMinutes: null,
     },
   ],
   weeklyMinutes: 120,
+  sharesHours: false,
   remainingMinutes: 0,
 });
 
@@ -117,6 +124,34 @@ const showClass = {
   inConflict: new Set<string>(),
   exchanges: null,
 };
+
+describe('The places of a lesson once the hours are cut', () => {
+  it('stop where the next one starts, without those where nothing starts', () => {
+    const book = makeBook([lesson('1', 'fr')]);
+    const at = (startMinute: number, issues: Issue[] = []): Place => ({
+      weekday: 1,
+      startMinute,
+      endMinute: startMinute + 90,
+      week: null,
+      state: issues.length ? 'impossible' : 'free',
+      issues,
+    });
+    const inside: Issue = {
+      code: 'start',
+      level: 'required',
+      targetId: null,
+      lessonIds: ['1'],
+    };
+    const places = [at(480), at(510, [inside]), at(535), at(565)];
+    const shown = listPlaces(book, places, [1, 2, 3], SLOTS, ['1']);
+    const minutes = shown.map(({ from, to }) => [from * 60, to * 60]);
+    expect(minutes.map((one) => one.map(Math.round))).toEqual([
+      [480, 535],
+      [535, 565],
+      [565, 590],
+    ]);
+  });
+});
 
 describe('The grid of a draft', () => {
   it('shows the lessons of a class, those of its groups included', () => {

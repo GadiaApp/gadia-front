@@ -21,7 +21,9 @@ import { RoomPlan } from './room-list';
     <ae-modal
       placement="side"
       description="Les noms s’enregistrent pendant la saisie."
-      [heading]="hasSites() ? 'Sites et types de salle' : 'Types de salle'"
+      [heading]="
+        hasSites() ? 'Sites, types et matériel' : 'Types de salle et matériel'
+      "
       [open]="true"
       (openChange)="$event || closed.emit()"
     >
@@ -42,6 +44,16 @@ import { RoomPlan } from './room-list';
         <p class="ae-small ae-muted">
           Un site ou un type qui a des salles ne peut pas être supprimé. Changez
           d’abord ses salles.
+        </p>
+        <gadia-name-list
+          kind="equipment"
+          mayBeEmpty
+          [rows]="equipment()"
+          (changed)="changed.emit()"
+        />
+        <p class="ae-small ae-muted">
+          Un objet par ligne, comme « Chariot de portables 1 ». Les professeurs
+          le demandent dans « Réservations ».
         </p>
         @if (plan().sites.length === 1 && !isAdding()) {
           <div class="flex flex-col gap-2 border-t border-border pt-4">
@@ -84,6 +96,9 @@ export class RoomSettings {
       rooms: rooms.filter(({ siteId }) => siteId === id).length,
     }));
   });
+  protected readonly equipment = computed(() =>
+    this.plan().equipment.map(({ id, name }) => ({ id, name, rooms: 0 })),
+  );
   protected readonly types = computed(() => {
     const { rooms, types } = this.plan();
     return types.map(({ id, name }) => ({

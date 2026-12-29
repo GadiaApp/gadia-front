@@ -189,6 +189,22 @@ export const routes: Routes = [
       (await withTimetable(import('@features/today/repair-day'))).RepairDayPage,
   },
   {
+    path: 'emploi-du-temps/aujourd-hui/plusieurs',
+    title: 'Annuler plusieurs cours',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'timetable.change' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/today/several'))).Several,
+  },
+  {
+    path: 'reservations',
+    title: 'Réservations',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'room.book' },
+    loadComponent: async () =>
+      (await withTimetable(import('@features/bookings/bookings'))).Bookings,
+  },
+  {
     path: 'emploi-du-temps/construire',
     title: 'Construire',
     canActivate: [signedInGuard, abilityGuard],

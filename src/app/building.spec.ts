@@ -43,6 +43,7 @@ const SLOTS = [1, 2].flatMap((weekday) =>
     endMinute,
     countedMinutes: 60,
     hasBreakAfter: false,
+    hasRecessAfter: false,
   })),
 );
 const CHOICES = {
@@ -69,6 +70,9 @@ const lesson = (
   countedMinutes: 60,
   weeks: 'all',
   roomTypeId: null,
+  needsRoom: true,
+  isRoomPending: false,
+  canCrossRecess: false,
   weekday,
   startMinute: weekday ? 480 : null,
   endMinute: weekday ? 535 : null,
@@ -90,9 +94,11 @@ const course = (id: string, name: string, groupId: string) => ({
       teacher: CHOICES.teachers[0],
       startsOn: '2026-09-01',
       endsOn: null,
+      weeklyMinutes: null,
     },
   ],
   weeklyMinutes: 120,
+  sharesHours: false,
   remainingMinutes: 0,
 });
 const boardOf = (lessons: object[]) => ({
@@ -297,6 +303,7 @@ describe('Building a timetable', () => {
       endMinute: 535,
       isCancelled: true,
       isMoved: false,
+      title: null,
     };
     const at = (weekday: number) => ({
       weekday,
@@ -341,7 +348,16 @@ describe('Building a timetable', () => {
       issues: [clash],
       keptChanges: [],
       lostChanges: [change],
-      troubledChanges: [],
+      troubledChanges: [
+        {
+          ...change,
+          occurrenceId: 'o2',
+          courseId: null,
+          title: 'Devoir commun',
+          isCancelled: false,
+          codes: ['pupils_busy'],
+        },
+      ],
     };
 
     async function openPublish() {
@@ -381,6 +397,12 @@ describe('Building a timetable', () => {
       expect(text()).toContain('60 élèves et 1 professeur.');
       expect(text()).toContain(
         'mardi 9 mars à 8\u00a0h : annulé'.replace('\u00a0', ' '),
+      );
+      expect(text()).toContain(
+        'Devoir commun, cours ajouté, mardi 9 mars à 8\u00a0h'.replace(
+          '\u00a0',
+          ' ',
+        ),
       );
       expect(publishButton().disabled).toBeTrue();
       await press('Accepter ce conflit');
@@ -501,6 +523,21 @@ describe('Building a timetable', () => {
       sent.flush({ success: true, data: { isUnplaced: true } });
       await answerDraft();
       expect(text()).toContain('Elle retourne dans « À placer ».');
+    });
+
+    it('tells a lesson without any room from one that takes any', async () => {
+      await openLessons('?enseignement=c2');
+      await change('Type de salle', 'none');
+      const without = app.http.expectOne('/api/lessons/b');
+      expect(without.request.body).toEqual({ version: 1, needsRoom: false });
+      without.flush({ success: true, data: { isUnplaced: false } });
+      await answerDraft();
+      await change('Type de salle', 'lab');
+      expect(app.http.expectOne('/api/lessons/b').request.body).toEqual({
+        version: 1,
+        needsRoom: true,
+        roomTypeId: 'lab',
+      });
     });
 
     it('links lessons in the order they are chosen', async () => {

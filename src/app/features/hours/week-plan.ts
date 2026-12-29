@@ -6,8 +6,13 @@ import { writeMinute } from '../timetable/schedule';
 
 export type Slot = Response<'school_hours.slots'>['slots'][number];
 
-/** A line of a day: a lesson, a break or a meal, with its hours as "08:55" */
-export type DayRow = Record<'kind' | 'from' | 'to' | 'counted', string>;
+/**
+ * A line of a day: a lesson, a break or a meal, with its hours as "08:55". "inside" is "yes" when
+ * another lesson can start during this one.
+ */
+export type DayRow = Record<'kind' | 'from' | 'to' | 'counted', string> & {
+  inside?: string;
+};
 
 /** The lines of each day, from 1, a Monday, to 7 */
 export type WeekPlan = ReadonlyMap<number, DayRow[]>;
@@ -19,9 +24,6 @@ export const KINDS = [
 ];
 
 const NOON = 12 * 60;
-
-/** In minutes: below, it is only the way from one room to another */
-const SHORTEST_RECESS = 10;
 
 /** "08:55" */
 export const writeTime = (minute: number) =>
@@ -60,40 +62,44 @@ export const USUAL_DAY: DayRow[] = [
 const isLesson = ({ kind }: DayRow) => kind === 'lesson';
 
 /**
- * The lines of a day. The API only knows the lessons, and whether a longer one can go through
- * the time that follows: what is between them is a break, or else a meal.
+ * The lines of a day. The API only knows the lessons, and what follows each of them: a break, a
+ * meal, or only the way from one room to another.
  */
 export function rowsOf(slots: Slot[], weekday: number): DayRow[] {
   const day = slots
     .filter((slot) => slot.weekday === weekday)
     .sort((one, other) => one.startMinute - other.startMinute);
   return day.flatMap((slot, index) => {
-    const { startMinute, endMinute, countedMinutes, hasBreakAfter } = slot;
-    const own = line('lesson', startMinute, endMinute, countedMinutes);
+    const { startMinute, endMinute, countedMinutes } = slot;
+    const own = {
+      ...line('lesson', startMinute, endMinute, countedMinutes),
+      ...(slot.canStartInside && { inside: 'yes' }),
+    };
     const next = day.at(index + 1);
-    const pause = next ? next.startMinute - endMinute : 0;
-    if (!next || (pause < SHORTEST_RECESS && !hasBreakAfter)) return [own];
-    const kind = hasBreakAfter ? 'meal' : 'recess';
+    if (!next || !(slot.hasBreakAfter || slot.hasRecessAfter)) return [own];
+    const kind = slot.hasBreakAfter ? 'meal' : 'recess';
     return [own, line(kind, endMinute, next.startMinute)];
   });
 }
 
 /** What the API keeps of the lines, once none of them is wrong */
-export function slotsOf(plan: WeekPlan): Slot[] {
+export function slotsOf(plan: WeekPlan): Required<Slot>[] {
   return [...plan].flatMap(([weekday, rows]) =>
     rows.flatMap((row, index) => {
       if (!isLesson(row)) return [];
       const following = rows.slice(index + 1);
       const next = following.findIndex(isLesson);
+      const pauses = following.slice(0, Math.max(next, 0));
+      const has = (kind: string) => pauses.some((one) => one.kind === kind);
       return [
         {
           weekday,
           startMinute: readTime(row.from)!,
           endMinute: readTime(row.to)!,
           countedMinutes: Number(row.counted),
-          hasBreakAfter: following
-            .slice(0, Math.max(next, 0))
-            .some(({ kind }) => kind === 'meal'),
+          hasBreakAfter: has('meal'),
+          hasRecessAfter: has('recess') && !has('meal'),
+          canStartInside: row.inside === 'yes',
         },
       ];
     }),
