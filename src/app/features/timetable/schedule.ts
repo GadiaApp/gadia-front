@@ -109,6 +109,10 @@ const isOut = ({ isCancelled, isAway }: Lesson) => isCancelled || isAway;
 const teacherNames = ({ teachers }: Lesson) =>
   listed(teachers.map((one) => `${one.firstName} ${one.lastName}`));
 
+/** Somebody joined the usual teacher, and nobody left */
+const isGivenTogether = ({ teachers, replacedTeachers }: Lesson) =>
+  teachers.length > 1 && !replacedTeachers.length;
+
 export interface Change {
   kind: CourseChange;
   /** Said next to the lesson, which already shows its room and its hour */
@@ -127,8 +131,12 @@ export function changeOf(
   owner: OwnerKind,
   ownerId?: string,
 ): Change | undefined {
-  if (lesson.isCancelled)
-    return { kind: 'cancelled', text: 'Annulé', alone: 'Annulé' };
+  if (lesson.isCancelled) {
+    const text = lesson.isReplaced
+      ? 'Annulé, autre cours à la place'
+      : 'Annulé';
+    return { kind: 'cancelled', text, alone: text };
+  }
   if (lesson.isAway)
     return {
       kind: 'cancelled',
@@ -143,9 +151,12 @@ export function changeOf(
     const text = names ? `Cours donné par ${names}` : 'Cours sans vous';
     return { kind: 'substitute', text, alone: text };
   }
+  if (lesson.isExtra)
+    return { kind: 'added', text: 'Cours ajouté', alone: 'Cours ajouté' };
   if (lesson.hasOtherTeachers) {
-    const text =
-      owner === 'teacher'
+    const text = isGivenTogether(lesson)
+      ? 'Avec un autre professeur'
+      : owner === 'teacher'
         ? 'Remplacement'
         : lesson.teachers.length
           ? `Remplacé par ${teacherNames(lesson)}`
@@ -155,13 +166,18 @@ export function changeOf(
   const { planned } = lesson;
   if (planned) {
     const hour = writeMinute(planned.startMinute);
-    const text =
-      planned.date === lesson.date
+    const isSameTime =
+      planned.date === lesson.date &&
+      planned.startMinute < lesson.endMinute &&
+      lesson.startMinute < planned.endMinute;
+    const text = isSameTime
+      ? `Heures changées, prévu de ${hour} à ${writeMinute(planned.endMinute)}`
+      : planned.date === lesson.date
         ? `Déplacé, prévu à ${hour}`
         : `Déplacé, prévu ${fullDay(planned.date).toLowerCase()} à ${hour}`;
     return { kind: 'moved', text, alone: text };
   }
-  if (!lesson.hasOtherRooms) return undefined;
+  if (!lesson.hasOtherRooms || lesson.isRoomPending) return undefined;
   const rooms = listed(lesson.rooms.map(({ name }) => name));
   return {
     kind: 'room',
@@ -177,16 +193,22 @@ const groupNames = (lesson: Lesson, kinds = ['class', 'group']) =>
       .map(({ name }) => name),
   );
 
+/** An extra lesson can have a name of its own, such as "Devoir commun" */
+export const subjectOf = ({
+  title,
+  subject,
+}: Pick<Lesson, 'title' | 'subject'>) => title ?? subject.name;
+
 /**
  * What stands out on a lesson, and what is written smaller. A teacher looks for the class, and
  * the others for the subject.
  */
 export function headingOf(lesson: Lesson, owner: OwnerKind) {
-  const { subject } = lesson;
+  const subject = subjectOf(lesson);
   if (owner === 'teacher')
     return {
-      subject: groupNames(lesson) || subject.name,
-      detail: groupNames(lesson) ? subject.name : undefined,
+      subject: groupNames(lesson) || subject,
+      detail: groupNames(lesson) ? subject : undefined,
     };
   const people =
     owner !== 'pupil' && changeOf(lesson, owner)?.kind === 'substitute'
@@ -199,11 +221,14 @@ export function headingOf(lesson: Lesson, owner: OwnerKind) {
         ? groupNames(lesson, ['group'])
         : '';
   const isSaidByChange =
-    lesson.hasOtherTeachers && !lesson.isCancelled && owner === 'pupil';
+    lesson.hasOtherTeachers &&
+    !isGivenTogether(lesson) &&
+    !lesson.isCancelled &&
+    owner === 'pupil';
   const detail = [pupils, isSaidByChange ? '' : people]
     .filter(Boolean)
     .join(', ');
-  return { subject: subject.name, detail: detail || undefined };
+  return { subject, detail: detail || undefined };
 }
 
 /**
@@ -225,8 +250,10 @@ export function momentsOf(lessons: Lesson[], { day, minute }: Moment) {
   ]);
 }
 
-const roomOf = ({ rooms }: Lesson) =>
-  rooms.map(({ name }) => name).join(', ') || undefined;
+const roomOf = ({ rooms, isRoomPending }: Lesson) =>
+  isRoomPending
+    ? 'À confirmer'
+    : rooms.map(({ name }) => name).join(', ') || undefined;
 
 /** A lesson as the parts of Aether show it, without its day */
 export function showLesson(
@@ -245,6 +272,7 @@ export function showLesson(
     room: owner === 'room' ? undefined : roomOf(lesson),
     change: change?.kind,
     changeText: change?.text,
+    note: lesson.note ?? undefined,
     moment: moments.get(lesson.id),
   };
 }

@@ -1,4 +1,5 @@
 import {
+  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -13,6 +14,9 @@ import {
 import {
   AeBanner,
   AeButton,
+  AeMenu,
+  AeMenuItem,
+  AePanelTrigger,
   AeToaster,
   isWideScreen,
   subjectClass,
@@ -30,28 +34,69 @@ import { Subscription } from 'rxjs';
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { injectChange } from '@shared/change';
+import { counted } from '@shared/texts';
 
 import { peopleOf } from '../today/day-texts';
 import { MoveForm } from '../today/move-form';
+import { HoursStep } from './hours-step';
+import { JoinStep } from './join-step';
 import {
   factsOf,
   limitOf,
   OpenLesson,
   statusOf,
+  StepResult,
   titleOf,
   whenOf,
 } from './lesson-texts';
+import { NoteStep } from './note-step';
 import { RoomStep } from './room-step';
 import { Lesson, momentOf, OwnerKind, writeMoment } from './schedule';
+import { TeachersStep } from './teachers-step';
 
 type Step = OpenLesson['actions'][number];
 
+type Confirmed = Extract<Step, 'cancel' | 'restore' | 'remove'>;
+
 const STEPS: Record<Step, string> = {
   rooms: 'Changer de salle',
+  teachers: 'Professeurs de ce cours',
   move: 'Déplacer ou échanger',
+  hours: 'Changer les heures',
+  join: 'Réunir avec un autre cours',
+  note: 'Mot aux élèves',
   cancel: 'Annuler ce cours ?',
   restore: 'Revenir au cours normal ?',
+  remove: 'Supprimer ce cours ajouté ?',
 };
+
+/** What needs no other choice than yes: what it does, and the word of the button */
+const QUESTIONS: Record<Confirmed, { text: string; action: string }> = {
+  cancel: {
+    text: 'Il restera dans l’emploi du temps, barré, avec le mot « Annulé ». Vous pourrez revenir en arrière.',
+    action: 'Annuler ce cours',
+  },
+  restore: {
+    text: 'Le cours reprend son heure, son professeur et sa salle de l’emploi du temps.',
+    action: 'Revenir au cours normal',
+  },
+  remove: {
+    text: 'Il disparaît de l’emploi du temps. Les cours qu’il remplaçait reviennent.',
+    action: 'Supprimer ce cours',
+  },
+};
+
+const DONE: Record<Confirmed, string> = {
+  cancel: 'Cours annulé.',
+  restore: 'Le cours est revenu à la normale.',
+  remove: 'Cours supprimé.',
+};
+
+/** On a phone, there is not enough room to choose these */
+const NEEDS_ROOM: Step[] = ['move', 'teachers', 'hours', 'join'];
+
+const isConfirmed = (step: Step | null): step is Confirmed =>
+  step !== null && step in QUESTIONS;
 
 /**
  * A timetable, and the detail of the lesson that is open in it. Everybody reads what the
@@ -67,9 +112,16 @@ const STEPS: Record<Step, string> = {
     AeDetailBody,
     AeDetailLayout,
     AeFactList,
+    AeMenu,
+    AeMenuItem,
     AeNotifyBlock,
+    AePanelTrigger,
+    HoursStep,
+    JoinStep,
     MoveForm,
+    NoteStep,
     RoomStep,
+    TeachersStep,
   ],
   template: `
     <ae-detail-layout
@@ -98,6 +150,30 @@ const STEPS: Record<Step, string> = {
                 (done)="finish($event)"
               />
             }
+            @case ('teachers') {
+              <gadia-teachers-step
+                [lesson]="open()!.lesson"
+                [seenAt]="seenAt()"
+                (done)="finish($event)"
+              />
+            }
+            @case ('hours') {
+              <gadia-hours-step
+                [lesson]="open()!.lesson"
+                [seenAt]="seenAt()"
+                (done)="finish($event)"
+              />
+            }
+            @case ('join') {
+              <gadia-join-step
+                [lesson]="open()!.lesson"
+                [seenAt]="seenAt()"
+                (done)="finish($event)"
+              />
+            }
+            @case ('note') {
+              <gadia-note-step [lessonId]="shown.id" (done)="finish($event)" />
+            }
             @case ('move') {
               <gadia-move-form
                 #form
@@ -106,7 +182,7 @@ const STEPS: Record<Step, string> = {
                 [shownAt]="open()!.shownAt"
                 [seenAt]="seenAt()"
                 (retried)="load()"
-                (done)="finish('Cours ' + $event + '.')"
+                (done)="finish({ text: 'Cours ' + $event + '.', left: '' })"
               />
               <button
                 aeButton
@@ -120,6 +196,14 @@ const STEPS: Record<Step, string> = {
               </button>
             }
             @case (null) {
+              @if (left()) {
+                <ae-banner
+                  tone="warning"
+                  heading="Certains cours n’ont pas changé"
+                >
+                  {{ left() }}
+                </ae-banner>
+              }
               @if (newer()) {
                 <ae-banner tone="info" heading="Ce cours vient de changer">
                   Vous voyez la version à jour. Votre page n’a pas bougé.
@@ -134,15 +218,7 @@ const STEPS: Record<Step, string> = {
               @if (change.problem()) {
                 <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
               }
-              <p class="ae-ui">
-                @if (step() === 'cancel') {
-                  Il restera dans l’emploi du temps, barré, avec le mot
-                  «&nbsp;Annulé&nbsp;». Vous pourrez revenir en arrière.
-                } @else {
-                  Le cours reprend son heure, son professeur et sa salle de
-                  l’emploi du temps.
-                }
-              </p>
+              <p class="ae-ui">{{ question()?.text }}</p>
               <ae-notify-block
                 [people]="peopleOf([open()!.lesson])"
                 [seenAt]="seenAt()"
@@ -151,15 +227,11 @@ const STEPS: Record<Step, string> = {
               <button
                 aeButton
                 class="self-start"
-                [variant]="step() === 'cancel' ? 'danger' : 'primary'"
+                [variant]="step() === 'restore' ? 'primary' : 'danger'"
                 [loading]="change.sending()"
                 (click)="confirm()"
               >
-                {{
-                  step() === 'cancel'
-                    ? 'Annuler ce cours'
-                    : 'Revenir au cours normal'
-                }}
+                {{ question()?.action }}
               </button>
             }
           }
@@ -175,6 +247,18 @@ const STEPS: Record<Step, string> = {
             >
               {{ button.label }}
             </button>
+          }
+          @if (others().length) {
+            <button aeButton icon="dots-three" [aePanelTrigger]="more">
+              Autres actions
+            </button>
+            <ae-menu #more label="Autres actions sur ce cours">
+              @for (other of others(); track other.step) {
+                <button aeMenuItem (click)="more.close(); step.set(other.step)">
+                  {{ other.label }}
+                </button>
+              }
+            </ae-menu>
           }
         </ng-template>
       }
@@ -193,6 +277,9 @@ export class LessonFrame {
   /** The one that is open, as the timetable shows it */
   readonly lesson = input.required<Lesson | null>();
   readonly owner = input.required<OwnerKind>();
+
+  /** The person who reads gives these lessons */
+  readonly isMine = input(false, { transform: booleanAttribute });
   readonly closed = output<void>();
 
   /** The timetable has to be read again */
@@ -205,6 +292,14 @@ export class LessonFrame {
   protected readonly open = signal<OpenLesson | null>(null);
   private readonly failure = signal<ApiFailure | null>(null);
   private pending = Subscription.EMPTY;
+  private readonly canNote = inject(Abilities).can('lesson.note');
+
+  /** What the last change could not do. It stays until something else is done. */
+  protected readonly left = signal('');
+  protected readonly question = computed(() => {
+    const step = this.step();
+    return isConfirmed(step) ? QUESTIONS[step] : null;
+  });
 
   /** What the API knows is newer than what the timetable shows */
   private readonly current = computed<Lesson | null>(() => {
@@ -219,6 +314,7 @@ export class LessonFrame {
       open && {
         ...open.lesson,
         absentTeacherIds: [],
+        closedRoomIds: [],
         changedBy: null,
         changedAt: null,
         shownAt: null,
@@ -264,7 +360,7 @@ export class LessonFrame {
     if (!open) return '';
     return (
       limitOf(open) ||
-      'Un changement ne vaut que pour ce cours. L’emploi du temps de l’année ne change pas.'
+      'Un changement ne vaut que pour ce cours, sauf si vous choisissez une date de fin.'
     );
   });
   protected readonly state = computed<DetailState>(() => {
@@ -282,7 +378,7 @@ export class LessonFrame {
     return shownAt ? writeMoment(shownAt, momentOf(new Date())) : undefined;
   });
 
-  /** On a phone, moving a lesson needs more room than there is */
+  /** What people do most is in sight, and the rest is in a menu */
   protected readonly buttons = computed(() =>
     (
       [
@@ -294,9 +390,38 @@ export class LessonFrame {
           variant: 'secondary',
         },
         { step: 'cancel', label: 'Annuler ce cours', variant: 'secondary' },
+        ...(this.canOnlyNote()
+          ? ([
+              { step: 'note', label: 'Écrire un mot', variant: 'primary' },
+            ] as const)
+          : []),
       ] as const
     ).filter(({ step }) => this.can(step)),
   );
+  protected readonly others = computed(() =>
+    this.canOnlyNote()
+      ? []
+      : (
+          [
+            { step: 'teachers', label: 'Changer les professeurs' },
+            { step: 'hours', label: 'Changer les heures' },
+            { step: 'join', label: 'Réunir avec un autre cours' },
+            { step: 'note', label: 'Écrire un mot aux élèves' },
+            { step: 'remove', label: 'Supprimer ce cours' },
+          ] as const
+        ).filter(({ step }) => this.can(step)),
+  );
+
+  /** A teacher has no other action on their own lesson, until it is over */
+  private readonly canOnlyNote = computed(() => {
+    const lesson = this.lesson();
+    if (this.canChange || !this.canNote || !this.isMine() || !lesson)
+      return false;
+    const { day, minute } = momentOf(new Date());
+    const isOver =
+      lesson.date < day || (lesson.date === day && lesson.endMinute <= minute);
+    return !lesson.isCancelled && !lesson.isAway && !isOver;
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.pending.unsubscribe());
@@ -306,6 +431,7 @@ export class LessonFrame {
         if (id === this.openId) return;
         this.openId = id;
         this.step.set(null);
+        this.left.set('');
         this.open.set(null);
         this.failure.set(null);
         if (id) this.load();
@@ -316,7 +442,8 @@ export class LessonFrame {
   private openId: string | undefined;
 
   protected can(step: Step) {
-    const isShown = step !== 'move' || this.isWide();
+    if (step === 'note' && this.canOnlyNote()) return true;
+    const isShown = !NEEDS_ROOM.includes(step) || this.isWide();
     return isShown && !!this.open()?.actions.includes(step);
   }
 
@@ -333,27 +460,34 @@ export class LessonFrame {
     });
   }
 
-  protected finish(text: string) {
+  protected finish({ text, left }: StepResult) {
     this.toaster.show(text, { tone: 'success' });
+    this.left.set(left);
     this.step.set(null);
     this.load();
     this.changed.emit();
   }
 
   protected confirm() {
+    const step = this.step();
+    if (!isConfirmed(step)) return;
     const { id, version } = this.open()!.lesson;
     const request = {
       params: { id },
       body: { version, isUrgent: this.isUrgent() },
     };
-    if (this.step() === 'cancel') {
-      this.change.send(this.api.call('day_changes.cancel', request), () =>
-        this.finish('Cours annulé.'),
-      );
-      return;
-    }
-    this.change.send(this.api.call('day_changes.restore', request), () =>
-      this.finish('Le cours est revenu à la normale.'),
+    const sent = {
+      cancel: () => this.api.call('day_changes.cancel', request),
+      restore: () => this.api.call('day_changes.restore', request),
+      remove: () => this.api.call('day_changes.remove', request),
+    }[step];
+    this.change.send(sent(), ({ keptCancelled }) =>
+      this.finish({
+        text: DONE[step],
+        left: keptCancelled.length
+          ? `${counted(keptCancelled.length, 'cours remplacé reste annulé', 'cours remplacés restent annulés')} : le professeur, la salle ou les élèves sont pris à cette heure.`
+          : '',
+      }),
     );
   }
 }

@@ -138,6 +138,11 @@ const TEXTS: Record<string, string> = {
     'Cet élève est déjà dispensé de cette matière pendant ces dates.',
   E_RECIPIENTS_CHANGED:
     'La liste des responsables vient de changer. Relisez-la, puis recommencez.',
+  E_BOOKING_CLASH:
+    'La salle ou le matériel est déjà pris à cette heure, par un cours ou par une réservation.',
+  E_BOOKING_NOT_FOUND: 'Cette réservation n’existe plus, ou n’est pas à vous.',
+  E_BOOKING_PERIOD:
+    'Ces heures ne conviennent pas : une réservation tient en un jour, et n’est pas déjà passée.',
   E_ABSENCE_OVERLAP: 'Une absence est déjà notée pendant ces dates.',
   E_ABSENCE_PERIOD:
     'Ces dates ne conviennent pas : la fin vient après le début, dans l’année scolaire.',

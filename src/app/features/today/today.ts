@@ -17,7 +17,10 @@ import {
   AeEmptyState,
   AeFooter,
   AeIconButton,
+  AeMenu,
+  AeMenuItem,
   AeModal,
+  AePanelTrigger,
   AeSkeletonRows,
   AeToaster,
   isWideScreen,
@@ -37,14 +40,17 @@ import {
   fullDay,
   momentOf,
   readDay,
+  subjectOf,
   weekdayOf,
   writeMinute,
   writeMoment,
 } from '../timetable/schedule';
 import { AbsenceDrawer } from './absence-drawer';
+import { ClosureDrawer } from './closure-drawer';
 import { ConfirmDrawer } from './confirm-drawer';
 import {
   bylineOf,
+  Closure,
   Day,
   DayLesson,
   dayToSettle,
@@ -59,17 +65,26 @@ import {
   titleOf,
   urgencyOf,
 } from './day-texts';
+import { ExtraDrawer } from './extra-drawer';
 import { MoveDrawer } from './move-drawer';
 import { OutingDrawer } from './outing-drawer';
 import { ReplaceDrawer } from './replace-drawer';
+import { RoomDrawer } from './room-drawer';
 
 const CLOCK_MS = 30_000;
 const SUNDAY = 7;
 
-type LessonPanel = 'replace' | 'other' | 'cancel' | 'restore';
+type LessonPanel = 'replace' | 'room' | 'other' | 'cancel' | 'restore';
 
 interface Panel {
-  kind: LessonPanel | 'absence' | 'back' | 'outing' | 'unout';
+  kind:
+    | LessonPanel
+    | 'absence'
+    | 'back'
+    | 'closure'
+    | 'extra'
+    | 'outing'
+    | 'unout';
   lessonId?: string;
   absence?: TeacherAbsence;
   outing?: Outing;
@@ -91,13 +106,19 @@ interface Panel {
     AeFooter,
     AeIconButton,
     AeLessonToFix,
+    AeMenu,
+    AeMenuItem,
     AeModal,
+    AePanelTrigger,
     AeSkeletonRows,
+    ClosureDrawer,
     ConfirmDrawer,
+    ExtraDrawer,
     MoveDrawer,
     OutingDrawer,
     PageLayout,
     ReplaceDrawer,
+    RoomDrawer,
     RouterLink,
   ],
   templateUrl: './today.html',
@@ -117,6 +138,7 @@ export class Today {
   protected readonly describeSpan = describeSpan;
   protected readonly urgencyOf = urgencyOf;
   protected readonly writeMinute = writeMinute;
+  protected readonly subjectOf = subjectOf;
 
   readonly jour = input<string>();
 
@@ -280,9 +302,38 @@ export class Today {
       .filter(Boolean)
       .join(', ');
 
-  protected describeAbsent({ teachers, absentTeacherIds }: DayLesson) {
+  /** The room is closed, or nobody knows it yet: the teacher can still be there */
+  protected needsRoom = ({ closedRoomIds, isRoomPending }: DayLesson) =>
+    closedRoomIds.length > 0 || isRoomPending;
+
+  /** An extra lesson has no usual state, until it is moved or cancelled */
+  protected isRestorable = ({ isExtra, isCancelled, planned }: DayLesson) =>
+    !isExtra || isCancelled || planned !== null;
+
+  /** Everything that stops a lesson, or is still missing */
+  protected describeObstacle(lesson: DayLesson) {
+    const { teachers, absentTeacherIds, rooms, closedRoomIds } = lesson;
     const away = teachers.filter(({ id }) => absentTeacherIds.includes(id));
-    return `${listed(away.map(nameOf))} ${away.length > 1 ? 'sont absents' : 'est absent'}`;
+    const closed = rooms.filter(({ id }) => closedRoomIds.includes(id));
+    return [
+      away.length
+        ? `${listed(away.map(nameOf))} ${away.length > 1 ? 'ne sont pas là' : 'n’est pas là'}`
+        : '',
+      closed.length
+        ? `${listed(closed.map(({ name }) => name))} n’est pas disponible`
+        : closedRoomIds.length
+          ? 'La salle réservée n’est pas disponible'
+          : '',
+      lesson.isRoomPending ? 'Salle à confirmer' : '',
+    ]
+      .filter(Boolean)
+      .join('. ');
+  }
+
+  protected reopen({ id, room }: Closure) {
+    this.change.send(this.api.call('bookings.remove', { params: { id } }), () =>
+      this.finish(`Salle ${room.name} rouverte.`),
+    );
   }
 
   /** A lesson that went to another day is looked for where it was */

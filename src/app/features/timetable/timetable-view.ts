@@ -66,7 +66,7 @@ import {
 } from './schedule';
 import { CalendarDrawer } from './calendar-drawer';
 import { LessonFrame } from './lesson-frame';
-import { previewOf } from './lesson-texts';
+import { describeDuty, previewOf } from './lesson-texts';
 import { Owner, ScheduleReader } from './schedule-reader';
 
 const CLOCK_MS = 30_000;
@@ -144,6 +144,11 @@ export class TimetableView {
     const lesson = this.find(id);
     return lesson ? previewOf(lesson, this.owner().kind) : null;
   };
+
+  /** What the teacher is asked for elsewhere, this week */
+  protected readonly duties = computed(() =>
+    (this.schedule()?.duties ?? []).map(describeDuty),
+  );
 
   /** When what is shown was read, once the connection is lost */
   protected readonly readBefore = signal('');

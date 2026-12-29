@@ -258,6 +258,13 @@
                       </option>
                     }
                   </select>
+                  @if (lesson.needsRoom) {
+                    <ae-checkbox
+                      label="Salle à confirmer"
+                      [value]="lesson.isRoomPending"
+                      (valueChange)="update(lesson, { isRoomPending: $event })"
+                    />
+                  }
                   @if (canCross(lesson)) {
                     <ae-checkbox
                       label="Peut traverser une récréation"

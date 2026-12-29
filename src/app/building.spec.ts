@@ -71,6 +71,7 @@ const lesson = (
   weeks: 'all',
   roomTypeId: null,
   needsRoom: true,
+  isRoomPending: false,
   canCrossRecess: false,
   weekday,
   startMinute: weekday ? 480 : null,

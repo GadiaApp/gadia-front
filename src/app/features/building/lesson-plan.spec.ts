@@ -8,6 +8,7 @@ const lesson = (more: Partial<Lesson>) =>
     weeks: 'all',
     roomTypeId: null,
     needsRoom: true,
+    isRoomPending: false,
     canCrossRecess: false,
     ...more,
   }) as Lesson;

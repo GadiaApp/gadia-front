@@ -14,6 +14,7 @@ import {
   headingOf,
   Lesson,
   OwnerKind,
+  subjectOf,
   writeMinute,
 } from './schedule';
 
@@ -21,8 +22,18 @@ import {
 export type OpenLesson = Response<'days.lesson'>;
 export type FreeRoom = Response<'days.rooms'>['rooms'][number];
 
+/** What a step tells once it is done */
+export interface StepResult {
+  text: string;
+
+  /** What could not be changed. Empty when everything was. */
+  left: string;
+}
+
 const names = (rows: { name: string }[]) =>
   listed(rows.map(({ name }) => name));
+const roomless = ({ isRoomPending }: Lesson) =>
+  isRoomPending ? 'Salle à confirmer' : 'Sans salle';
 const people = (rows: Lesson['teachers']) =>
   listed(rows.map((one) => `${one.firstName} ${one.lastName}`));
 
@@ -55,15 +66,18 @@ export function previewOf(lesson: Lesson, owner: OwnerKind): ItemPreview {
     names(lesson.groups),
   ];
   return {
-    title: lesson.subject.name,
+    title: subjectOf(lesson),
     lines: [
       { icon: 'clock', text: hoursOf(lesson) } as const,
-      { icon: 'map-pin', text: rooms || 'Sans salle' } as const,
+      { icon: 'map-pin', text: rooms || roomless(lesson) } as const,
       ...(owner !== 'teacher'
         ? [{ icon: 'user', text: teachers || 'Professeur à venir' } as const]
         : []),
       ...(owner !== 'pupil' && groups
         ? [{ icon: 'users', text: groups } as const]
+        : []),
+      ...(lesson.note
+        ? [{ icon: 'note-pencil', text: lesson.note } as const]
         : []),
     ],
     status: statusOf(lesson, owner),
@@ -98,7 +112,7 @@ export function factsOf(
     {
       label: 'Salle',
       icon: 'map-pin',
-      value: names(lesson.rooms) || 'Sans salle',
+      value: names(lesson.rooms) || roomless(lesson),
     },
     {
       label: lesson.teachers.length > 1 ? 'Professeurs' : 'Professeur',
@@ -113,6 +127,11 @@ export function factsOf(
       icon: 'student',
       value: String(pupilCount),
     },
+    lesson.note !== null && {
+      label: 'Mot aux élèves',
+      icon: 'note-pencil',
+      value: lesson.note,
+    },
   ];
   return facts.filter((fact) => fact !== false);
 }
@@ -120,8 +139,8 @@ export function factsOf(
 /** The heading of the detail: the subject, whatever stands out on the timetable */
 export const titleOf = (lesson: Lesson, owner: OwnerKind) =>
   owner === 'teacher' && headingOf(lesson, owner).detail
-    ? `${lesson.subject.name}, ${headingOf(lesson, owner).subject}`
-    : lesson.subject.name;
+    ? `${subjectOf(lesson)}, ${headingOf(lesson, owner).subject}`
+    : subjectOf(lesson);
 
 /** Why some actions are not there. It is said before anybody looks for them. */
 export function limitOf({ lesson, actions }: OpenLesson) {
@@ -155,4 +174,38 @@ export function missingSeats(room: FreeRoom | undefined, pupilCount: number) {
   const missing = pupilCount - (room?.capacity ?? pupilCount);
   if (missing <= 0) return '';
   return `Il manque ${counted(missing, 'place')} pour ${counted(pupilCount, 'élève')}.`;
+}
+
+type Skipped = Response<'day_changes.change_rooms'>['skipped'];
+
+const REASONS: Record<Skipped[number]['reason'], string> = {
+  changed: 'déjà changé',
+  taken: 'pris à cette heure',
+  refused: 'pas possible',
+};
+
+/**
+ * The weeks where the same change could not be made. Empty when it was made everywhere. "was" is
+ * what these lessons keep.
+ */
+export function describeSkipped(skipped: Skipped, was: string) {
+  if (!skipped.length) return '';
+  const days = skipped.map(
+    ({ day, reason }) => `${fullDay(day).toLowerCase()} (${REASONS[reason]})`,
+  );
+  const count = counted(skipped.length, 'cours garde', 'cours gardent');
+  return `${count} ${was} : ${listed(days)}.`;
+}
+
+type Duty = Response<'schedules.teacher'>['duties'][number];
+
+/** "Jury : mardi 9 mars, 14 h à 16 h" */
+export function describeDuty(duty: Duty) {
+  const { title, startsOn, endsOn, startMinute, endMinute } = duty;
+  const [first, last] = [startsOn, endsOn].map((day) =>
+    fullDay(day).toLowerCase(),
+  );
+  return startsOn === endsOn
+    ? `${title} : ${first}, ${hoursOf({ startMinute, endMinute })}`
+    : `${title} : du ${first} à ${writeMinute(startMinute)} au ${last} à ${writeMinute(endMinute)}`;
 }

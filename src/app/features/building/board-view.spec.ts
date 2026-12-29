@@ -33,6 +33,7 @@ const lesson = (id: string, courseId: string, more: Partial<Lesson> = {}) =>
     roomTypeId: null,
     canCrossRecess: false,
     needsRoom: true,
+    isRoomPending: false,
     weekday: null,
     startMinute: null,
     endMinute: null,

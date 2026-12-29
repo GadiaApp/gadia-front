@@ -423,6 +423,7 @@ export class Lessons {
         | 'roomTypeId'
         | 'needsRoom'
         | 'canCrossRecess'
+        | 'isRoomPending'
         | 'groupIds'
         | 'teacherIds'
       >

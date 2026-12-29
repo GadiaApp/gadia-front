@@ -40,6 +40,7 @@ describe('Rooms', () => {
     await app.answer('/api/rooms', rooms);
     await app.answer('/api/sites', sites);
     await app.answer('/api/room-types', TYPES);
+    await app.answer('/api/equipment', []);
   }
 
   async function open(
@@ -162,7 +163,7 @@ describe('Rooms', () => {
 
   it('renames, adds and deletes a type', async () => {
     await open(JADE, [room('r1', 'B201')], [MAIN]);
-    await app.click('Types de salle');
+    await app.click('Types de salle et matériel');
     expect(app.text()).not.toContain('Supprimer un site');
     const name = app.element.querySelector<HTMLInputElement>(
       '[aria-label="Nom du type 1"]',

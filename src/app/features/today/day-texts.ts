@@ -10,6 +10,7 @@ import {
   fullDay,
   Moment,
   momentOf,
+  subjectOf,
   weekdayOf,
   writeMinute,
   writeMoment,
@@ -19,6 +20,7 @@ export type Day = Response<'days.show'>;
 export type DayLesson = Day['pending'][number];
 export type TeacherAbsence = Day['absences'][number];
 export type Outing = Day['outings'][number];
+export type Closure = Day['closures'][number];
 type Substitute = Response<'days.substitutes'>['teachers'][number];
 
 export interface Span {
@@ -46,12 +48,17 @@ export function dayToSettle({ day, minute }: Moment) {
 export const groupsOf = ({ groups }: Pick<DayLesson, 'groups'>) =>
   listed(groups.map(({ name }) => name));
 
-export const roomsOf = ({ rooms }: Pick<DayLesson, 'rooms'>) =>
-  listed(rooms.map(({ name }) => name)) || 'sans salle';
+export const roomsOf = ({
+  rooms,
+  isRoomPending,
+}: Pick<DayLesson, 'rooms' | 'isRoomPending'>) =>
+  listed(rooms.map(({ name }) => name)) ||
+  (isRoomPending ? 'salle à confirmer' : 'sans salle');
 
 /** "Anglais, 2de B" */
-export const titleOf = (lesson: Pick<DayLesson, 'groups' | 'subject'>) =>
-  [lesson.subject.name, groupsOf(lesson)].filter(Boolean).join(', ');
+export const titleOf = (
+  lesson: Pick<DayLesson, 'groups' | 'subject' | 'title'>,
+) => [subjectOf(lesson), groupsOf(lesson)].filter(Boolean).join(', ');
 
 /** "Mardi 9 mars, 10 h à 10 h 55, B204" */
 export const placeOf = (lesson: DayLesson) =>
@@ -199,3 +206,17 @@ export function describeSpan(span: Span, day: string) {
     ? `${from}à ${writeMinute(span.endMinute)}`
     : `jusqu’à ${writeMinute(span.endMinute)}`;
 }
+
+type Clash = Response<'days.check_extra'>['clashes'][number];
+
+const CLASHES: Record<Clash, string> = {
+  teacher_busy: 'Un professeur a déjà un cours à cette heure.',
+  teacher_away: 'Un professeur n’est pas là à cette heure.',
+  pupils_busy: 'Des élèves ont déjà un cours à cette heure.',
+  pupils_away: 'Des élèves ne sont pas là à cette heure.',
+  room_busy: 'La salle est déjà prise à cette heure.',
+};
+
+/** Why a lesson cannot take place, or nothing */
+export const describeClashes = (clashes: Clash[]) =>
+  clashes.map((code) => CLASHES[code]).join(' ');

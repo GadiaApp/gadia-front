@@ -25,7 +25,15 @@ import { injectChange } from '@shared/change';
 import { counted } from '@shared/texts';
 
 import { peopleOf } from '../today/day-texts';
-import { FreeRoom, missingSeats, OpenLesson, sortRooms } from './lesson-texts';
+import {
+  describeSkipped,
+  FreeRoom,
+  missingSeats,
+  OpenLesson,
+  sortRooms,
+  StepResult,
+} from './lesson-texts';
+import { UntilField } from './until-field';
 
 /**
  * Chooses a free room for one lesson. A room that is too small can be chosen, once the person has
@@ -40,6 +48,7 @@ import { FreeRoom, missingSeats, OpenLesson, sortRooms } from './lesson-texts';
     AeChoiceList,
     AeNotifyBlock,
     AeSkeletonRows,
+    UntilField,
   ],
   template: `
     @if (problem() || change.problem(); as text) {
@@ -53,6 +62,20 @@ import { FreeRoom, missingSeats, OpenLesson, sortRooms } from './lesson-texts';
         {{ counted(lesson().pupilCount, 'élève') }} dans ce cours. Voici les
         salles libres à cette heure.
       </p>
+      @if (keptRoom(); as kept) {
+        <ae-banner tone="info" [heading]="kept.name + ' est réservée'">
+          Personne ne le sait encore : le cours affiche « Salle à confirmer ».
+          <button
+            aeActions
+            aeButton
+            size="sm"
+            [loading]="change.sending()"
+            (click)="confirmKept()"
+          >
+            Confirmer {{ kept.name }}
+          </button>
+        </ae-banner>
+      }
       @if (groups().length) {
         @for (group of groups(); track group.label) {
           <section class="flex flex-col gap-2">
@@ -72,6 +95,9 @@ import { FreeRoom, missingSeats, OpenLesson, sortRooms } from './lesson-texts';
             {{ missing() }}
           </ae-banner>
         }
+        @if (!lesson().isExtra) {
+          <gadia-until-field [from]="lesson().date" [(until)]="until" />
+        }
         <ae-notify-block
           [people]="peopleOf([lesson()])"
           [seenAt]="seenAt()"
@@ -81,7 +107,7 @@ import { FreeRoom, missingSeats, OpenLesson, sortRooms } from './lesson-texts';
           aeButton
           variant="primary"
           class="self-start"
-          [disabled]="!room()"
+          [disabled]="!room() || !isDated()"
           [loading]="change.sending()"
           (click)="save()"
         >
@@ -90,7 +116,12 @@ import { FreeRoom, missingSeats, OpenLesson, sortRooms } from './lesson-texts';
           }}
         </button>
       } @else {
-        <ae-banner tone="warning" heading="Aucune salle libre">
+        <ae-banner
+          tone="warning"
+          [heading]="
+            keptRoom() ? 'Aucune autre salle libre' : 'Aucune salle libre'
+          "
+        >
           Toutes les salles sont prises, même les petites.
           @if (canMove()) {
             Vous pouvez déplacer le cours à une autre heure.
@@ -101,6 +132,22 @@ import { FreeRoom, missingSeats, OpenLesson, sortRooms } from './lesson-texts';
             </button>
           }
         </ae-banner>
+      }
+      @if (!lesson().isRoomPending) {
+        <div class="flex flex-col items-start gap-2">
+          <p class="ae-ui ae-muted">
+            Vous ne savez pas encore où ? Le cours affichera « Salle à confirmer
+            », et restera dans « Aujourd’hui ».
+          </p>
+          <button
+            aeButton
+            size="sm"
+            [loading]="change.sending()"
+            (click)="leavePending()"
+          >
+            Salle à confirmer
+          </button>
+        </div>
       }
     } @else if (!problem()) {
       <ae-skeleton-rows />
@@ -118,7 +165,7 @@ export class RoomStep {
   readonly lesson = input.required<OpenLesson['lesson']>();
   readonly seenAt = input<string>();
   readonly canMove = input(false);
-  readonly done = output<string>();
+  readonly done = output<StepResult>();
   readonly moved = output<void>();
 
   /** Null until the first answer */
@@ -126,6 +173,17 @@ export class RoomStep {
   protected readonly problem = signal('');
   protected readonly roomId = signal<string | null>(null);
   protected readonly isUrgent = signal(false);
+  protected readonly until = signal<string | undefined>(undefined);
+  protected readonly isDated = computed(() => {
+    const until = this.until();
+    return until === undefined || until >= this.lesson().date;
+  });
+
+  /** A room that nobody is told about yet */
+  protected readonly keptRoom = computed(() => {
+    const { isRoomPending, keptRooms } = this.lesson();
+    return isRoomPending ? keptRooms.at(0) : undefined;
+  });
   private pending = Subscription.EMPTY;
 
   protected readonly room = computed(() =>
@@ -135,7 +193,7 @@ export class RoomStep {
     missingSeats(this.room(), this.lesson().pupilCount),
   );
   protected readonly groups = computed(() => {
-    const { rooms: own, pupilCount } = this.lesson();
+    const { keptRooms: own, pupilCount } = this.lesson();
     const others = (this.rooms() ?? []).filter(
       ({ id }) => !own.some((room) => room.id === id),
     );
@@ -174,11 +232,31 @@ export class RoomStep {
   protected save() {
     const room = this.room();
     if (!room) return;
+    this.send([room.id], false, `Le cours a lieu en ${room.name}.`);
+  }
+
+  protected confirmKept() {
+    const ids = this.lesson().keptRooms.map(({ id }) => id);
+    this.send(ids, false, `Le cours a lieu en ${this.keptRoom()!.name}.`);
+  }
+
+  protected leavePending() {
+    this.send([], true, 'La salle est à confirmer.');
+  }
+
+  private send(roomIds: string[], isPending: boolean, text: string) {
     const { id, version } = this.lesson();
-    const body = { version, isUrgent: this.isUrgent(), roomIds: [room.id] };
+    const body = {
+      version,
+      isUrgent: this.isUrgent(),
+      roomIds,
+      isPending,
+      until: this.until(),
+    };
     this.change.send(
       this.api.call('day_changes.change_rooms', { params: { id }, body }),
-      () => this.done.emit(`Le cours a lieu en ${room.name}.`),
+      ({ skipped }) =>
+        this.done.emit({ text, left: describeSkipped(skipped, 'sa salle') }),
     );
   }
 }

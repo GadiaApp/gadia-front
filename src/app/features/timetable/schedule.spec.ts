@@ -49,6 +49,11 @@ const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
   replacedTeachers: [],
   rooms: [{ id: 'r1', name: 'B204' }],
+  isRoomPending: false,
+  isExtra: false,
+  title: null,
+  note: null,
+  isReplaced: false,
   isAway: false,
   ...more,
 });
@@ -62,6 +67,7 @@ const schedule = (more: Partial<Schedule> = {}): Schedule => ({
   ],
   closures: [],
   lessons: [],
+  duties: [],
   next: null,
   ...more,
 });
@@ -354,5 +360,37 @@ describe('The overview', () => {
     ]);
     expect(showFree(row, 0).slots[0].courses).toEqual([]);
     expect(showFree(row, 1).slots[1].courses.length).toBe(1);
+  });
+});
+
+describe('What differs from the usual week', () => {
+  const textOf = (
+    more: Partial<Lesson>,
+    owner: 'pupil' | 'teacher' = 'pupil',
+  ) => plainText(changeOf(lesson('a', more), owner)?.text);
+
+  it('tells a lesson that is added, replaced or given by two people', () => {
+    expect(textOf({ isExtra: true })).toBe('Cours ajouté');
+    expect(textOf({ isCancelled: true, isReplaced: true })).toBe(
+      'Annulé, autre cours à la place',
+    );
+    const gone = [{ id: 't2', firstName: 'Enzo', lastName: 'Rey' }];
+    const teachers = [...lesson('a').teachers, ...gone];
+    expect(textOf({ hasOtherTeachers: true, teachers })).toBe(
+      'Avec un autre professeur',
+    );
+    expect(textOf({ hasOtherTeachers: true, replacedTeachers: gone })).toBe(
+      'Remplacé par Hélène Faure',
+    );
+  });
+
+  it('tells other hours from another moment', () => {
+    const planned = { date: '2027-03-09', startMinute: 480, endMinute: 535 };
+    expect(textOf({ endMinute: 510, planned })).toBe(
+      'Heures changées, prévu de 8 h à 8 h 55',
+    );
+    expect(textOf({ startMinute: 600, endMinute: 655, planned })).toBe(
+      'Déplacé, prévu à 8 h',
+    );
   });
 });

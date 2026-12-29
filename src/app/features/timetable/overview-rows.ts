@@ -8,6 +8,7 @@ import { Response } from '@core/api-client';
 
 import {
   headingOf,
+  subjectOf,
   Lesson,
   longestDay,
   OwnerKind,
@@ -58,14 +59,14 @@ function showCourse(lesson: Lesson, kind: OverviewKind): OverviewCourse {
   );
   return {
     id: lesson.id,
-    subject: kind === 'room' ? groups || lesson.subject.name : subject,
+    subject: kind === 'room' ? groups || subjectOf(lesson) : subject,
     code: lesson.subject.shortName,
     color: lesson.subject.colour,
     room:
       kind === 'room'
-        ? lesson.subject.name
+        ? subjectOf(lesson)
         : lesson.rooms.map(({ name }) => name).join(', ') || undefined,
-    teacher: kind === 'teacher' ? lesson.subject.name : teachers || undefined,
+    teacher: kind === 'teacher' ? subjectOf(lesson) : teachers || undefined,
     variant,
   };
 }

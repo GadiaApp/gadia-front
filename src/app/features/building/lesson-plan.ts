@@ -10,6 +10,7 @@ export interface NewLesson {
   roomTypeId?: string | null;
   needsRoom?: boolean;
   canCrossRecess?: boolean;
+  isRoomPending?: boolean;
 }
 
 export const WEEKS = {
@@ -102,9 +103,9 @@ export function copyLessons(lessons: Lesson[]): NewLesson[] {
   const found = new Map<string, NewLesson>();
   for (const lesson of lessons) {
     const { slotCount, countedMinutes, weeks, roomTypeId } = lesson;
-    const { needsRoom, canCrossRecess } = lesson;
+    const { needsRoom, canCrossRecess, isRoomPending } = lesson;
     const own = [slotCount, countedMinutes, weeks, roomTypeId];
-    const key = [...own, needsRoom, canCrossRecess].join(' ');
+    const key = [...own, needsRoom, canCrossRecess, isRoomPending].join(' ');
     const known = found.get(key);
     if (known) known.count += 1;
     else
@@ -116,6 +117,7 @@ export function copyLessons(lessons: Lesson[]): NewLesson[] {
         roomTypeId,
         needsRoom,
         canCrossRecess,
+        isRoomPending,
       });
   }
   return [...found.values()];

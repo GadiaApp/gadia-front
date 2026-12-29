@@ -25,6 +25,11 @@ const lesson = (more: Partial<Lesson> = {}): Lesson => ({
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
   replacedTeachers: [],
   rooms: [{ id: 'r1', name: 'B204' }],
+  isRoomPending: false,
+  isExtra: false,
+  title: null,
+  note: null,
+  isReplaced: false,
   isAway: false,
   ...more,
 });
@@ -72,6 +77,14 @@ describe('What a lesson says when it opens', () => {
     );
   });
 
+  it('never names a room that is still to confirm', () => {
+    const pending = lesson({ rooms: [], isRoomPending: true });
+    const room = factsOf(pending, 'pupil').find(
+      ({ label }) => label === 'Salle',
+    );
+    expect(room?.value).toBe('Salle à confirmer');
+  });
+
   it('gives a teacher the subject with the class', () => {
     expect(titleOf(lesson(), 'pupil')).toBe('Français');
     expect(titleOf(lesson(), 'teacher')).toBe('Français, 2de B');
@@ -90,6 +103,7 @@ describe('What can still be done to a lesson', () => {
       hasBegun: false,
       isCalled: false,
       isOuting: false,
+      keptRooms: [],
       ...more,
     },
     actions,

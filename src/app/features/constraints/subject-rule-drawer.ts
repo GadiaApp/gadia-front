@@ -15,10 +15,10 @@ import {
   AeModal,
   AeToaster,
 } from '@gadia/aether-ui';
+import { AePickMany } from '@gadia/aether-ui/timetable';
 
 import { DEGREES, Gap, GAPS, readValue, SubjectLimit } from './rule-texts';
 import { RulesStore } from './rules-store';
-import { TargetPicker } from './target-picker';
 
 type RuleKind = 'lessons' | 'minutes' | 'lifted' | Gap['kind'];
 
@@ -43,7 +43,7 @@ const MOST_LESSONS = 20;
     AeFooter,
     AeInput,
     AeModal,
-    TargetPicker,
+    AePickMany,
   ],
   templateUrl: './subject-rule-drawer.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

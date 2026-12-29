@@ -32,10 +32,11 @@ export interface Named {
 const KINDS = {
   sites: { title: 'Sites', one: 'site' },
   room_types: { title: 'Types de salle', one: 'type' },
+  equipment: { title: 'Matériel à réserver', one: 'objet' },
 } as const;
 
 /**
- * The sites, or the types of room: their names are saved while typing.
+ * The sites, the types of room, or the equipment: their names are saved while typing.
  */
 @Component({
   selector: 'gadia-name-list',
@@ -60,9 +61,11 @@ const KINDS = {
             (input)="wait(row, field.value)"
             (change)="rename(row, field.value)"
           />
-          <span class="ae-small ae-muted w-[62px]">{{
-            counted(row.rooms, 'salle')
-          }}</span>
+          @if (kind() !== 'equipment') {
+            <span class="ae-small ae-muted w-[62px]">{{
+              counted(row.rooms, 'salle')
+            }}</span>
+          }
           <span class="w-[44px]">
             @if (!row.rooms && canEmpty()) {
               <button

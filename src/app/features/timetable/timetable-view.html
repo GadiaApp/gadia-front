@@ -71,6 +71,18 @@
   }
 }
 @if (schedule()) {
+  @if (duties().length) {
+    <ae-banner
+      tone="info"
+      [heading]="own() ? 'Vous êtes demandé ailleurs' : 'Demandé ailleurs'"
+    >
+      <ul>
+        @for (duty of duties(); track $index) {
+          <li>{{ duty }}</li>
+        }
+      </ul>
+    </ae-banner>
+  }
   @if (!isWide()) {
     <ae-day-nav (moved)="moveDay($event)">
       <ae-day-picker
@@ -115,6 +127,7 @@
     <gadia-lesson-frame
       [lesson]="chosen()"
       [owner]="owner().kind"
+      [isMine]="own()"
       (closed)="chosenId.set(null)"
       (changed)="reload()"
     >
@@ -146,6 +159,7 @@
                 [teacher]="line.lesson.detail"
                 [change]="line.lesson.change"
                 [changeText]="line.lesson.changeText"
+                [note]="line.lesson.note"
                 [moment]="line.lesson.moment"
                 [startsIn]="startsIn()"
                 [chosen]="line.lesson.id === chosenId()"

@@ -148,6 +148,7 @@ export class Rooms {
       rooms: this.api.call('rooms.index'),
       sites: this.api.call('sites.index'),
       types: this.api.call('room_types.index'),
+      equipment: this.api.call('equipment.index'),
     }).subscribe({
       next: (plan) => this.plan.set(plan),
       error: (failure: ApiFailure) =>
