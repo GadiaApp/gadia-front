@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { PAUL, TestApp } from './testing';
+import { PAUL, TestApp, useComputer } from './testing';
 
 const STAFF = {
   ...PAUL,
@@ -70,6 +70,7 @@ describe('Acting on a day', () => {
   let app: TestApp;
 
   beforeEach(async () => {
+    useComputer();
     app = new TestApp();
     await app.answer('/api/auth/session', STAFF);
   });

@@ -136,14 +136,24 @@
         [value]="steps()"
         (valueChange)="$event && steps.set($event)"
       />
-      @if (steps() > 1 && insides().length) {
+      @if (steps() > 1) {
+        <h3 class="ae-subheading">Commencer au milieu d’une heure de cours</h3>
+        <ae-radio-group
+          label="Un cours peut commencer au milieu d’une heure de cours"
+          [options]="insideChoices"
+          [value]="insideStarts()"
+          (valueChange)="$event && insideStarts.set($event)"
+        />
+      }
+      @if (steps() > 1 && insideStarts() !== "always" && insides().length) {
         <fieldset class="flex flex-col gap-1.5">
           <legend class="ae-ui ae-strong">
-            {{ dayName() }} : heures où un autre cours peut aussi commencer
+            {{ dayName() }} : exceptions, où tous les cours peuvent commencer au
+            milieu
           </legend>
           <p class="ae-small ae-muted">
-            Sans cela, un cours commence toujours avec une heure de cours. Après
-            un cours d’1 h 30, permettez l’heure où il se termine.
+            Facultatif. Par exemple, pour qu’un cours d’une heure suive tout de
+            suite un cours d’1 h 30.
           </p>
           @for (one of insides(); track one.index) {
             <ae-checkbox

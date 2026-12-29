@@ -59,11 +59,30 @@ const COLUMNS = [
 ];
 
 type Steps = Response<'school_hours.slots'>['stepsPerHour'];
+type InsideStarts = Response<'school_hours.slots'>['insideStarts'];
 
 const STEPS: { value: Steps; label: string }[] = [
   { value: 1, label: 'Des heures de cours entières' },
   { value: 2, label: 'Des demi-heures' },
   { value: 4, label: 'Des quarts d’heure' },
+];
+
+const INSIDE_STARTS: { value: InsideStarts; label: string; hint: string }[] = [
+  {
+    value: 'never',
+    label: 'Jamais',
+    hint: 'Tous les cours commencent avec une heure de cours.',
+  },
+  {
+    value: 'uneven',
+    label: 'Seulement un cours qui ne dure pas des heures entières',
+    hint: 'Deux cours d’1 h 30 peuvent se suivre. Un cours d’une heure commence toujours avec une heure de cours.',
+  },
+  {
+    value: 'always',
+    label: 'Toujours',
+    hint: 'Un cours d’une heure peut aussi être à cheval sur deux heures.',
+  },
 ];
 
 /** Longest time that a lesson can count for */
@@ -112,6 +131,7 @@ export class SlotsForm {
     version: number;
     plan: WeekPlan;
     steps: Steps;
+    insideStarts: InsideStarts;
   } | null>(null);
   protected readonly plan = linkedSignal<WeekPlan>(
     () => this.origin()?.plan ?? new Map(),
@@ -120,6 +140,11 @@ export class SlotsForm {
   protected readonly steps = linkedSignal<Steps>(
     () => this.origin()?.steps ?? 1,
   );
+  /** When a lesson can start inside an hour, once the hours are cut */
+  protected readonly insideStarts = linkedSignal<InsideStarts>(
+    () => this.origin()?.insideStarts ?? 'uneven',
+  );
+  protected readonly insideChoices = INSIDE_STARTS;
   protected readonly stepChoices = computed(() =>
     STEPS.map(({ value, label }) => ({
       value,
@@ -136,6 +161,7 @@ export class SlotsForm {
   readonly isChanged = computed(
     () =>
       this.steps() !== (this.origin()?.steps ?? 1) ||
+      this.insideStarts() !== (this.origin()?.insideStarts ?? 'uneven') ||
       JSON.stringify([...this.plan()]) !==
         JSON.stringify([...(this.origin()?.plan ?? [])]),
   );
@@ -165,7 +191,7 @@ export class SlotsForm {
     this.rows().some(({ kind }) => kind === 'lesson'),
   );
 
-  /** The hours of the day during which another lesson can start, once they are cut */
+  /** The hours of the day during which any lesson can start, whatever the rule of the school */
   protected readonly insides = computed(() =>
     this.rows().flatMap((row, index) => {
       const [from, to] = [readTime(row.from), readTime(row.to)];
@@ -230,14 +256,14 @@ export class SlotsForm {
     this.lost.set(0);
     this.closed.clear();
     this.api.call('school_hours.slots', { params: { id } }).subscribe({
-      next: ({ version, slots, stepsPerHour: steps }) => {
+      next: ({ version, slots, stepsPerHour: steps, insideStarts }) => {
         if (id !== this.year().id) return;
         const known = slots.map(({ weekday }) => weekday);
         const weekdays = [...new Set([...WORKING_DAYS, ...known])].sort();
         const plan = new Map(
           weekdays.map((weekday) => [weekday, rowsOf(slots, weekday)]),
         );
-        this.origin.set({ version, plan, steps });
+        this.origin.set({ version, plan, steps, insideStarts });
       },
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
@@ -323,6 +349,7 @@ export class SlotsForm {
   protected reset() {
     this.plan.set(this.origin()!.plan);
     this.steps.set(this.origin()!.steps);
+    this.insideStarts.set(this.origin()!.insideStarts);
     this.lost.set(0);
     this.change.problem.set('');
   }
@@ -334,6 +361,7 @@ export class SlotsForm {
       version,
       slots: slotsOf(this.plan()),
       stepsPerHour: this.steps(),
+      insideStarts: this.insideStarts(),
       acceptsUnplaced,
     };
     this.lost.set(0);

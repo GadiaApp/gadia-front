@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 
-import { PAUL, TestApp } from './testing';
+import { PAUL, TestApp, useComputer } from './testing';
 
 const JADE = {
   ...PAUL,
@@ -125,11 +125,7 @@ describe('Import', () => {
     app.http.expectOne((one) => one.method === method && one.url === url);
 
   beforeEach(() => {
-    spyOn(window, 'matchMedia').and.returnValue({
-      matches: true,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    } as unknown as MediaQueryList);
+    useComputer();
     app = new TestApp();
   });
   afterEach(() => {

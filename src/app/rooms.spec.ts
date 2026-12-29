@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 
 import { nameSeries, readCapacity } from '@features/rooms/room-list';
 
-import { PAUL, TestApp } from './testing';
+import { PAUL, TestApp, useComputer } from './testing';
 
 const JADE = {
   ...PAUL,
@@ -35,6 +35,8 @@ const ROOMS = [
 
 describe('Rooms', () => {
   let app: TestApp;
+
+  beforeEach(() => useComputer());
 
   async function answerAll(rooms: object[], sites: object[]) {
     await app.answer('/api/rooms', rooms);

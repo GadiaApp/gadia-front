@@ -36,7 +36,13 @@ describe('The hours of a school', () => {
     await app.settle();
     await app.answer('/api/years', [YEAR]);
     const slots = [hour(480), hour(540)];
-    await app.answer(URL, { version: 3, stepsPerHour: 1, slots, steps: slots });
+    await app.answer(URL, {
+      version: 3,
+      stepsPerHour: 1,
+      insideStarts: 'uneven',
+      slots,
+      steps: slots,
+    });
   });
   afterEach(() => app.element.remove());
 
@@ -51,7 +57,7 @@ describe('The hours of a school', () => {
   };
 
   it('are cut in halves, with the hours where a lesson can start inside', async () => {
-    expect(text()).not.toContain('un autre cours peut aussi commencer');
+    expect(text()).not.toContain('commencer au milieu');
     await tick('Des demi-heures');
     expect(text()).toContain('Un cours dure 30 min, 1 h et 1 h 30');
     await tick('De 9');
@@ -60,6 +66,7 @@ describe('The hours of a school', () => {
     expect(sent.request.body).toEqual({
       version: 3,
       stepsPerHour: 2,
+      insideStarts: 'uneven',
       acceptsUnplaced: false,
       slots: [hour(480), { ...hour(540), canStartInside: true }],
     });
@@ -77,5 +84,18 @@ describe('The hours of a school', () => {
     );
     await app.settle();
     expect(text()).toContain('Changez d’abord leur durée dans « Séances ».');
+  });
+
+  it('need no exception once any lesson can start inside', async () => {
+    await tick('Des demi-heures');
+    expect(text()).toContain('De 9 h à 9 h 55');
+    await tick('Toujours');
+    expect(text()).not.toContain('De 9 h à 9 h 55');
+    await app.click('Enregistrer les horaires');
+    const { request } = app.http.expectOne(URL);
+    expect(request.body.insideStarts).toBe('always');
+    await app.click('Annuler les changements');
+    await tick('Des demi-heures');
+    expect(text()).toContain('De 9 h à 9 h 55');
   });
 });
