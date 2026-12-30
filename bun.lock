@@ -12,7 +12,7 @@
         "@angular/platform-browser": "^22.3.4",
         "@angular/router": "^22.3.4",
         "@angular/service-worker": "^22.3.4",
-        "@gadia/aether-ui": "https://github.com/GadiaApp/aether-ui/releases/download/v0.9.0/gadia-aether-ui-0.9.0.tgz",
+        "@gadia/aether-ui": "https://github.com/GadiaApp/aether-ui/releases/download/v0.10.0/gadia-aether-ui-0.10.0.tgz",
         "@tailwindcss/postcss": "^4.1.11",
         "postcss": "^8.5.6",
         "rxjs": "~7.8.0",
@@ -165,7 +165,13 @@
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
 
-    "@gadia/aether-ui": ["@gadia/aether-ui@https://github.com/GadiaApp/aether-ui/releases/download/v0.9.0/gadia-aether-ui-0.9.0.tgz", { "dependencies": { "tslib": "^2.3.0" }, "peerDependencies": { "@angular/common": "^22.3.4", "@angular/core": "^22.3.4", "@angular/forms": "^22.3.4", "@angular/router": "^22.3.4" } }, "sha512-2PLdPIs2rxYDODL8uQq215r7oofPVZXANcd/XaDe4X3s1hn1aPW9mJDI8mV/DpjqyYaXAHQaNmOtq5zG1zLjTg=="],
+    "@floating-ui/core": ["@floating-ui/core@1.8.1", "", { "dependencies": { "@floating-ui/utils": "^0.2.13" } }, "sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA=="],
+
+    "@floating-ui/dom": ["@floating-ui/dom@1.8.1", "", { "dependencies": { "@floating-ui/core": "^1.8.1", "@floating-ui/utils": "^0.2.13" } }, "sha512-KNnegGZCJPfvsRRI8EdkX2iV2VLeUgpRg2H7kN4a7YlYLHP1bT3KtN9PDMVdHRbKVSNiZTtyo+fLuVWFJ+RvxQ=="],
+
+    "@floating-ui/utils": ["@floating-ui/utils@0.2.13", "", {}, "sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg=="],
+
+    "@gadia/aether-ui": ["@gadia/aether-ui@https://github.com/GadiaApp/aether-ui/releases/download/v0.10.0/gadia-aether-ui-0.10.0.tgz", { "dependencies": { "@floating-ui/dom": "^1.8.1", "tslib": "^2.3.0" }, "peerDependencies": { "@angular/common": "^22.3.4", "@angular/core": "^22.3.4", "@angular/forms": "^22.3.4", "@angular/router": "^22.3.4" } }, "sha512-4sf/QFZ1HVPsZfHk7VFvTp19UUF90QNJLs3wvXCQ2mO6HIScKBv1aVJoHSUYrF8oqzFztOrwaIz0szeEe8O/4w=="],
 
     "@harperfast/extended-iterable": ["@harperfast/extended-iterable@1.0.7", "", {}, "sha512-e2q9txmNwrRWx1Ftatl5HJrayT/EmMISTHVN2kYnNjvc3Yg8ckl+bW5Y5gKTUGTmL6lzVQ2z/jKwXB0E2ZYNnw=="],
 
