@@ -27,8 +27,28 @@
         label="Semaine suivante"
         (click)="moveWeek(1)"
       ></button>
-      @if (schedule()?.lessons?.length) {
-        <button aeButton icon="printer" (click)="page.print()">Imprimer</button>
+      @if (schedule()) {
+        <button
+          aeButton
+          icon="printer"
+          [loading]="isPreparing()"
+          [aePanelTrigger]="printing"
+        >
+          Imprimer
+        </button>
+        <ae-menu #printing label="Imprimer">
+          <button
+            aeMenuItem
+            icon="calendar-blank"
+            [disabled]="!week()?.lessons?.length"
+            (click)="page.print()"
+          >
+            La semaine affichée
+          </button>
+          <button aeMenuItem icon="calendar-dots" (click)="printYear()">
+            L’année, semaine type
+          </button>
+        </ae-menu>
       }
       @if (own()) {
         <ng-container [ngTemplateOutlet]="calendar" />

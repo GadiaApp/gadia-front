@@ -136,10 +136,10 @@ describe('A lesson', () => {
     const planned = { startMinute: 605, endMinute: 660 };
     expect(
       textOf(lesson('a', { planned: { date: '2027-03-09', ...planned } })),
-    ).toBe('Déplacé, prévu à 10 h 05');
+    ).toBe('Cours déplacé, prévu de 10 h 05 à 11 h');
     expect(
       textOf(lesson('a', { planned: { date: '2027-03-11', ...planned } })),
-    ).toBe('Déplacé, prévu jeudi 11 mars à 10 h 05');
+    ).toBe('Cours déplacé, prévu jeudi 11 mars de 10 h 05 à 11 h');
   });
 
   it('shows the class to a teacher, and the teacher to a pupil', () => {
@@ -452,13 +452,23 @@ describe('What differs from the usual week', () => {
     const kinds = changesOf(several, 'pupil').map(({ kind }) => kind);
     expect(kinds).toEqual(['substitute', 'moved', 'room']);
     expect(changeOf(several, 'pupil')?.kind).toBe('substitute');
+    const say = (isShort: boolean) =>
+      changesOf(several, 'pupil').map((one) =>
+        plainText(isShort ? one.short : one.text),
+      );
+    expect(say(true)).toEqual([
+      'Remplacement',
+      'Cours déplacé',
+      'Salle changée',
+    ]);
+    expect(say(false)[1]).toBe('Cours déplacé, prévu de 10 h à 10 h 55');
     const cancelled = { ...several, isCancelled: true };
     expect(changesOf(cancelled, 'pupil').length).toBe(1);
     const at = { day: '2027-03-09', minute: 0 };
     const [{ changes }] = listChanges([several], 'pupil', at);
     expect(changes.map(({ text }) => plainText(text))).toEqual([
       'Remplacé par Hélène Faure',
-      'Déplacé, prévu à 10 h',
+      'Cours déplacé, prévu de 10 h à 10 h 55',
       'Salle changée : B204',
     ]);
   });
@@ -469,7 +479,7 @@ describe('What differs from the usual week', () => {
       'Heures changées, prévu de 8 h à 8 h 55',
     );
     expect(textOf({ startMinute: 600, endMinute: 655, planned })).toBe(
-      'Déplacé, prévu à 8 h',
+      'Cours déplacé, prévu de 8 h à 8 h 55',
     );
   });
 });

@@ -81,13 +81,13 @@ describe('A day to settle', () => {
       'sans professeur',
     );
     const planned = { date: '2027-03-09', startMinute: 480, endMinute: 535 };
-    expect(say({ planned })).toBe('déplacé, prévu à 8 h');
+    expect(say({ planned })).toBe('cours déplacé, prévu de 8 h à 8 h 55');
     expect(say({ planned, date: '2027-03-11' })).toBe(
       'déplacé au jeudi 11 mars, à 10 h',
     );
     expect(say({ hasOtherRooms: true })).toBe('salle B204');
     expect(say({ hasOtherTeachers: true, planned, hasOtherRooms: true })).toBe(
-      'remplacé par Hélène Faure ; déplacé, prévu à 8 h ; salle B204',
+      'remplacé par Hélène Faure ; cours déplacé, prévu de 8 h à 8 h 55 ; salle B204',
     );
   });
 

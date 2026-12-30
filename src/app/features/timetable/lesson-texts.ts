@@ -47,10 +47,14 @@ const hoursOf = (one: { startMinute: number; endMinute: number }) =>
 export const whenOf = (lesson: Lesson) =>
   `${fullDay(lesson.date)}, ${hoursOf(lesson)}`;
 
-/** Every change, where the timetable only has room for one */
-export const statusesOf = (lesson: Lesson, owner: OwnerKind): ItemStatus[] =>
-  changesOf(lesson, owner).map(({ kind, text }) => ({
-    label: text,
+/** Every change, where the timetable only has room for one. A preview says them in a few words. */
+export const statusesOf = (
+  lesson: Lesson,
+  owner: OwnerKind,
+  isShort = false,
+): ItemStatus[] =>
+  changesOf(lesson, owner).map(({ kind, short, text }) => ({
+    label: isShort ? short : text,
     icon: COURSE_CHANGES[kind].icon,
     tone: COURSE_CHANGES[kind].tone,
   }));
@@ -77,7 +81,7 @@ export function previewOf(lesson: Lesson, owner: OwnerKind): ItemPreview {
         ? [{ icon: 'note-pencil', text: lesson.note } as const]
         : []),
     ],
-    statuses: statusesOf(lesson, owner),
+    statuses: statusesOf(lesson, owner, true),
   };
 }
 
