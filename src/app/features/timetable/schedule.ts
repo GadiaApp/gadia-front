@@ -121,70 +121,98 @@ export interface Change {
   alone: string;
 }
 
-/**
- * What differs from the usual week. A cancelled lesson has nothing else to say. A moved one says
- * where it was, because the person looks for it there. With their id, teachers also read who gives
- * their lesson instead.
- */
-export function changeOf(
+/** A room that is kept but not told yet is no change: the lesson already says so */
+function roomChange({ rooms, hasOtherRooms, isRoomPending }: Lesson): Change[] {
+  if (!hasOtherRooms || isRoomPending) return [];
+  const names = listed(rooms.map(({ name }) => name));
+  return [
+    {
+      kind: 'room',
+      text: 'Salle changée',
+      alone: names ? `Salle changée : ${names}` : 'Salle retirée',
+    },
+  ];
+}
+
+/** Where a moved lesson was, because the person looks for it there */
+function timeChange({
+  planned,
+  date,
+  startMinute,
+  endMinute,
+}: Lesson): Change[] {
+  if (!planned) return [];
+  const hour = writeMinute(planned.startMinute);
+  const isSameTime =
+    planned.date === date &&
+    planned.startMinute < endMinute &&
+    startMinute < planned.endMinute;
+  const text = isSameTime
+    ? `Heures changées, prévu de ${hour} à ${writeMinute(planned.endMinute)}`
+    : planned.date === date
+      ? `Déplacé, prévu à ${hour}`
+      : `Déplacé, prévu ${fullDay(planned.date).toLowerCase()} à ${hour}`;
+  return [{ kind: 'moved', text, alone: text }];
+}
+
+/** With their id, teachers also read who gives their lesson instead */
+function teacherChange(
   lesson: Lesson,
   owner: OwnerKind,
   ownerId?: string,
-): Change | undefined {
+): Change[] {
+  const names = teacherNames(lesson);
+  const isGiven =
+    lesson.replacedTeachers.some(({ id }) => id === ownerId) &&
+    lesson.teachers.every(({ id }) => id !== ownerId);
+  const describe = () => {
+    if (isGiven) return names ? `Cours donné par ${names}` : 'Cours sans vous';
+    if (isGivenTogether(lesson)) return 'Avec un autre professeur';
+    if (owner === 'teacher') return 'Remplacement';
+    return names ? `Remplacé par ${names}` : 'Sans professeur';
+  };
+  if (!isGiven && (lesson.isExtra || !lesson.hasOtherTeachers)) return [];
+  const text = describe();
+  return [{ kind: 'substitute', text, alone: text }];
+}
+
+/**
+ * Everything that differs from the usual week, the most important first. A lesson that does not take
+ * place has nothing else to say.
+ */
+export function changesOf(
+  lesson: Lesson,
+  owner: OwnerKind,
+  ownerId?: string,
+): Change[] {
   if (lesson.isCancelled) {
     const text = lesson.isReplaced
       ? 'Annulé, autre cours à la place'
       : 'Annulé';
-    return { kind: 'cancelled', text, alone: text };
+    return [{ kind: 'cancelled', text, alone: text }];
   }
   if (lesson.isAway)
-    return {
-      kind: 'cancelled',
-      text: 'En sortie',
-      alone: 'Votre classe est en sortie',
-    };
-  const isGiven =
-    lesson.replacedTeachers.some(({ id }) => id === ownerId) &&
-    lesson.teachers.every(({ id }) => id !== ownerId);
-  if (isGiven) {
-    const names = teacherNames(lesson);
-    const text = names ? `Cours donné par ${names}` : 'Cours sans vous';
-    return { kind: 'substitute', text, alone: text };
-  }
-  if (lesson.isExtra)
-    return { kind: 'added', text: 'Cours ajouté', alone: 'Cours ajouté' };
-  if (lesson.hasOtherTeachers) {
-    const text = isGivenTogether(lesson)
-      ? 'Avec un autre professeur'
-      : owner === 'teacher'
-        ? 'Remplacement'
-        : lesson.teachers.length
-          ? `Remplacé par ${teacherNames(lesson)}`
-          : 'Sans professeur';
-    return { kind: 'substitute', text, alone: text };
-  }
-  const { planned } = lesson;
-  if (planned) {
-    const hour = writeMinute(planned.startMinute);
-    const isSameTime =
-      planned.date === lesson.date &&
-      planned.startMinute < lesson.endMinute &&
-      lesson.startMinute < planned.endMinute;
-    const text = isSameTime
-      ? `Heures changées, prévu de ${hour} à ${writeMinute(planned.endMinute)}`
-      : planned.date === lesson.date
-        ? `Déplacé, prévu à ${hour}`
-        : `Déplacé, prévu ${fullDay(planned.date).toLowerCase()} à ${hour}`;
-    return { kind: 'moved', text, alone: text };
-  }
-  if (!lesson.hasOtherRooms || lesson.isRoomPending) return undefined;
-  const rooms = listed(lesson.rooms.map(({ name }) => name));
-  return {
-    kind: 'room',
-    text: 'Salle changée',
-    alone: rooms ? `Salle changée : ${rooms}` : 'Salle retirée',
-  };
+    return [
+      {
+        kind: 'cancelled',
+        text: 'En sortie',
+        alone: 'Votre classe est en sortie',
+      },
+    ];
+  const added: Change[] = lesson.isExtra
+    ? [{ kind: 'added', text: 'Cours ajouté', alone: 'Cours ajouté' }]
+    : [];
+  return [
+    ...added,
+    ...teacherChange(lesson, owner, ownerId),
+    ...timeChange(lesson),
+    ...roomChange(lesson),
+  ];
 }
+
+/** The one that a timetable has room for */
+export const changeOf = (lesson: Lesson, owner: OwnerKind) =>
+  changesOf(lesson, owner).at(0);
 
 const groupNames = (lesson: Lesson, kinds = ['class', 'group']) =>
   listed(
@@ -213,7 +241,8 @@ export function headingOf(lesson: Lesson, owner: OwnerKind) {
   const people =
     owner !== 'pupil' && changeOf(lesson, owner)?.kind === 'substitute'
       ? ''
-      : teacherNames(lesson) || 'Professeur à venir';
+      : teacherNames(lesson) ||
+        (lesson.subject.isGeneric ? '' : 'Professeur à venir');
   const pupils =
     owner === 'room'
       ? groupNames(lesson)
@@ -394,32 +423,46 @@ export interface Pause {
 }
 
 export type DayLine =
-  | { kind: 'lesson'; lesson: ReturnType<typeof showLesson> }
+  | { kind: 'lesson'; lesson: Omit<ScheduleLesson, 'day'> }
   | { kind: 'pause'; pause: Pause };
 
 /** In minutes: below, it is only the way from one room to another, or a break */
 const SHORTEST_PAUSE = 40;
 const MEAL = { from: 11 * 60, to: 14 * 60 };
 
-/** The lessons of a day, one under the other, with the long pauses between them */
+interface Booked {
+  date: string;
+  startMinute: number;
+  endMinute: number;
+  shown: Omit<ScheduleLesson, 'day'>;
+}
+
+/**
+ * The lessons of a day, one under the other, with the long pauses between them. A room also has its
+ * bookings.
+ */
 export function listDay(
   lessons: Lesson[],
   owner: OwnerKind,
   day: string,
   now: Moment,
+  booked: Booked[] = [],
 ): DayLine[] {
-  const own = lessons
+  const moments = momentsOf(lessons, now);
+  const own: Booked[] = [
+    ...lessons.map((one) => ({
+      ...one,
+      shown: showLesson(one, owner, moments),
+    })),
+    ...booked,
+  ]
     .filter(({ date }) => date === day)
     .sort((one, other) => one.startMinute - other.startMinute);
-  const moments = momentsOf(own, now);
   let end = own[0]?.startMinute ?? 0;
   return own.flatMap((lesson): DayLine[] => {
     const start = end;
     end = Math.max(end, lesson.endMinute);
-    const line: DayLine = {
-      kind: 'lesson',
-      lesson: showLesson(lesson, owner, moments),
-    };
+    const line: DayLine = { kind: 'lesson', lesson: lesson.shown };
     if (lesson.startMinute - start < SHORTEST_PAUSE) return [line];
     const isMeal = start >= MEAL.from && start < MEAL.to;
     const pause = {
@@ -444,6 +487,17 @@ export function describeHours(lessons: Lesson[], day: string) {
 export const lessonAfter = ({ lessons, next }: Schedule, day: string) =>
   lessons.find((one) => one.date > day && !isOut(one)) ?? next;
 
+/** "Jeudi 11 mars", then its three parts for a small calendar */
+function describeDate(day: string) {
+  const [date, month] = formatShortDay(day).split(/\s/);
+  return {
+    day: fullDay(day),
+    weekday: dayName(day).slice(0, 3),
+    date,
+    month,
+  };
+}
+
 /** What changes from now on, in its order */
 export function listChanges(
   lessons: Lesson[],
@@ -457,16 +511,18 @@ export function listChanges(
         date > now.day || (date === now.day && endMinute > now.minute),
     )
     .flatMap((lesson) => {
-      const change = changeOf(lesson, owner, ownerId);
-      if (!change) return [];
+      const changes = changesOf(lesson, owner, ownerId);
+      if (!changes.length) return [];
       return [
         {
+          ...describeDate(lesson.date),
           id: lesson.id,
-          day: lesson.date,
-          when: `${fullDay(lesson.date)}, ${writeMinute(lesson.startMinute)}`,
+          heldOn: lesson.date,
+          hour: writeMinute(lesson.startMinute),
           subject: headingOf(lesson, owner).subject,
-          change: change.kind,
-          text: change.alone,
+          code: lesson.subject.shortName,
+          color: lesson.subject.colour,
+          changes: changes.map(({ kind, alone }) => ({ kind, text: alone })),
         },
       ];
     });

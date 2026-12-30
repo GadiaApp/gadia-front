@@ -9,7 +9,7 @@ import { Response } from '@core/api-client';
 import { counted, listed } from '@shared/texts';
 
 import {
-  changeOf,
+  changesOf,
   fullDay,
   headingOf,
   Lesson,
@@ -34,6 +34,8 @@ const names = (rows: { name: string }[]) =>
   listed(rows.map(({ name }) => name));
 const roomless = ({ isRoomPending }: Lesson) =>
   isRoomPending ? 'Salle à confirmer' : 'Sans salle';
+const missingPeople = ({ subject }: Lesson) =>
+  subject.isGeneric ? 'Sans intervenant' : 'Professeur à venir';
 const people = (rows: Lesson['teachers']) =>
   listed(rows.map((one) => `${one.firstName} ${one.lastName}`));
 
@@ -45,18 +47,13 @@ const hoursOf = (one: { startMinute: number; endMinute: number }) =>
 export const whenOf = (lesson: Lesson) =>
   `${fullDay(lesson.date)}, ${hoursOf(lesson)}`;
 
-export function statusOf(
-  lesson: Lesson,
-  owner: OwnerKind,
-): ItemStatus | undefined {
-  const change = changeOf(lesson, owner);
-  if (!change) return undefined;
-  return {
-    label: change.text,
-    icon: COURSE_CHANGES[change.kind].icon,
-    tone: change.kind === 'cancelled' ? 'neutral' : 'info',
-  };
-}
+/** Every change, where the timetable only has room for one */
+export const statusesOf = (lesson: Lesson, owner: OwnerKind): ItemStatus[] =>
+  changesOf(lesson, owner).map(({ kind, text }) => ({
+    label: text,
+    icon: COURSE_CHANGES[kind].icon,
+    tone: COURSE_CHANGES[kind].tone,
+  }));
 
 /** What to read of a lesson without opening it. The detail says all of it too. */
 export function previewOf(lesson: Lesson, owner: OwnerKind): ItemPreview {
@@ -71,7 +68,7 @@ export function previewOf(lesson: Lesson, owner: OwnerKind): ItemPreview {
       { icon: 'clock', text: hoursOf(lesson) } as const,
       { icon: 'map-pin', text: rooms || roomless(lesson) } as const,
       ...(owner !== 'teacher'
-        ? [{ icon: 'user', text: teachers || 'Professeur à venir' } as const]
+        ? [{ icon: 'user', text: teachers || missingPeople(lesson) } as const]
         : []),
       ...(owner !== 'pupil' && groups
         ? [{ icon: 'users', text: groups } as const]
@@ -80,7 +77,7 @@ export function previewOf(lesson: Lesson, owner: OwnerKind): ItemPreview {
         ? [{ icon: 'note-pencil', text: lesson.note } as const]
         : []),
     ],
-    status: statusOf(lesson, owner),
+    statuses: statusesOf(lesson, owner),
   };
 }
 
@@ -102,7 +99,9 @@ export function factsOf(
       value: hoursOf(lesson),
       was: planned
         ? [
-            planned.date === lesson.date ? '' : fullDay(planned.date),
+            planned.date === lesson.date
+              ? ''
+              : fullDay(planned.date).toLowerCase(),
             hoursOf(planned),
           ]
             .filter(Boolean)
@@ -115,9 +114,11 @@ export function factsOf(
       value: names(lesson.rooms) || roomless(lesson),
     },
     {
-      label: lesson.teachers.length > 1 ? 'Professeurs' : 'Professeur',
+      label: `${lesson.subject.isGeneric ? 'Intervenant' : 'Professeur'}${lesson.teachers.length > 1 ? 's' : ''}`,
       icon: 'user',
-      value: people(lesson.teachers) || 'À venir',
+      value:
+        people(lesson.teachers) ||
+        (lesson.subject.isGeneric ? 'Aucun' : 'À venir'),
       was: people(lesson.replacedTeachers) || undefined,
     },
     owner !== 'pupil' &&

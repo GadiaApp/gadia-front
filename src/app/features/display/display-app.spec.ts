@@ -158,6 +158,20 @@ describe('Page of a display', () => {
     expect(text()).not.toContain('Mis à jour à');
   });
 
+  it('says that the lessons are over rather than that no room is free', async () => {
+    const pagesOf = (isOpen: boolean) => {
+      const kind = 'free_rooms' as const;
+      const panel = { id: 'n', kind, isOpen, sites: [], rooms: [] };
+      return [{ ...CONTENT.pages[0], panels: [panel] }];
+    };
+    await answer({ pages: pagesOf(true) });
+    expect(text()).toContain('Aucune salle libre');
+    await pass(30_000);
+    await answer({ pages: pagesOf(false) });
+    expect(text()).toContain('Pas de cours en ce moment');
+    expect(text()).not.toContain('Aucune salle libre');
+  });
+
   it('puts an alert first and tells the server that it shows it', async () => {
     const urgent = { ...message('u'), place: 'urgent' as const };
     const messages = { ...CONTENT.messages, urgent };
@@ -195,7 +209,7 @@ describe('Page of a display', () => {
   });
 
   it('shows the door of a room', async () => {
-    const door = { room: 'B204', lessons: [lesson()] };
+    const door = { room: 'B204', taken: [], lessons: [lesson()] };
     await answer({ door, pages: [] });
     expect(text()).toContain('B204');
     expect(text()).toContain('Libre');

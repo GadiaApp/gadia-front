@@ -22,13 +22,14 @@ import {
   AeModal,
 } from '@gadia/aether-ui';
 import { AeNotifyBlock, AePickMany } from '@gadia/aether-ui/timetable';
-import { forkJoin } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
 import { listedName } from '@shared/person-name';
-import { counted } from '@shared/texts';
+import { ROLE_NAMES } from '@shared/roles';
+import { counted, listed } from '@shared/texts';
 
 import { readTime } from '../hours/week-plan';
 import { writeMinute } from '../timetable/schedule';
@@ -37,6 +38,7 @@ import { describeClashes, titleOf } from './day-texts';
 interface Known {
   choices: Response<'schedules.choices'>;
   subjects: Response<'subjects.index'>;
+  staff: Response<'days.staff'>['people'];
 }
 type Check = Response<'days.check_extra'>;
 
@@ -72,28 +74,22 @@ const STEP = 5;
         @if (problem() || change.problem(); as text) {
           <ae-banner tone="danger">{{ text }}</ae-banner>
         }
-        <ae-field label="Matière">
+        <ae-field
+          label="Matière ou activité"
+          help="C’est le nom que tout le monde lit. La direction peut en créer d’autres dans « Matières »."
+        >
           <select #what aeInput required (change)="subjectId.set(what.value)">
-            <option value="">Choisissez une matière</option>
-            @for (one of subjects(); track one.id) {
-              <option [value]="one.id" [selected]="one.id === subjectId()">
-                {{ one.name }}
-              </option>
+            <option value="">Choisissez une matière ou une activité</option>
+            @for (group of subjectGroups(); track group.label) {
+              <optgroup [label]="group.label">
+                @for (one of group.subjects; track one.id) {
+                  <option [value]="one.id" [selected]="one.id === subjectId()">
+                    {{ one.name }}
+                  </option>
+                }
+              </optgroup>
             }
           </select>
-        </ae-field>
-        <ae-field
-          label="Nom du cours, facultatif"
-          help="Il remplace la matière dans l’emploi du temps."
-        >
-          <input
-            #name
-            aeInput
-            autocomplete="off"
-            maxlength="100"
-            placeholder="Devoir commun"
-            (input)="title.set(name.value)"
-          />
         </ae-field>
         <div class="grid gap-3 sm:grid-cols-3">
           <ae-field label="Jour">
@@ -139,10 +135,14 @@ const STEP = 5;
           />
         </section>
         <section class="flex flex-col gap-2">
-          <h3 class="ae-ui ae-strong">Professeurs</h3>
+          <h3 class="ae-ui ae-strong">{{ peopleLabel() }}</h3>
           <ae-pick-many
-            label="Professeurs"
-            searchLabel="Chercher un professeur"
+            [label]="peopleLabel()"
+            [searchLabel]="
+              isGeneric()
+                ? 'Chercher un professeur ou un autre personnel'
+                : 'Chercher un professeur'
+            "
             [items]="teachers()"
             [(chosen)]="teacherIds"
           />
@@ -243,25 +243,61 @@ export class ExtraDrawer implements OnInit {
   protected readonly subjects = computed(() =>
     (this.known()?.subjects ?? []).filter(({ isActive }) => isActive),
   );
+  protected readonly subjectGroups = computed(() =>
+    [
+      {
+        label: 'Activités',
+        subjects: this.subjects().filter(({ isGeneric }) => isGeneric),
+      },
+      {
+        label: 'Matières',
+        subjects: this.subjects().filter(({ isGeneric }) => !isGeneric),
+      },
+    ].filter(({ subjects }) => subjects.length),
+  );
   protected readonly groups = computed(
     () =>
       this.known()?.choices.groups.map(({ id, name }) => ({ id, name })) ?? [],
   );
-  protected readonly teachers = computed(
+
+  /** What is not taught can also be given by the rest of the staff */
+  protected readonly isGeneric = computed(
     () =>
-      this.known()?.choices.teachers.map((one) => ({
+      this.subjects().find(({ id }) => id === this.subjectId())?.isGeneric ??
+      false,
+  );
+  protected readonly peopleLabel = computed(() =>
+    this.isGeneric() ? 'Intervenants' : 'Professeurs',
+  );
+  protected readonly teachers = computed(() => {
+    const { choices, staff = [] } = this.known() ?? {};
+    const teachers = choices?.teachers ?? [];
+    const known = new Set(teachers.map(({ id }) => id));
+    const others = this.isGeneric()
+      ? staff.filter(({ id }) => !known.has(id))
+      : [];
+    return [
+      ...teachers.map((one) => ({ id: one.id, name: listedName(one) })),
+      ...others.map((one) => ({
         id: one.id,
         name: listedName(one),
-      })) ?? [],
-  );
+        hint: listed(one.roles.map((role) => ROLE_NAMES[role])),
+      })),
+    ].sort((one, other) => one.name.localeCompare(other.name, 'fr'));
+  });
 
   protected readonly subjectId = signal('');
-  protected readonly title = signal('');
   protected readonly heldOn = linkedSignal(() => this.day());
   protected readonly from = signal('');
   protected readonly to = signal('');
   protected readonly groupIds = signal<string[]>([]);
-  protected readonly teacherIds = signal<string[]>([]);
+
+  /** Who cannot give the new subject is no longer chosen */
+  protected readonly teacherIds = linkedSignal<{ id: string }[], string[]>({
+    source: this.teachers,
+    computation: (people, former) =>
+      (former?.value ?? []).filter((id) => people.some((one) => one.id === id)),
+  });
   protected readonly roomId = signal('');
   protected readonly isUrgent = signal(false);
   protected readonly replaces = signal(false);
@@ -338,6 +374,9 @@ export class ExtraDrawer implements OnInit {
         query: { day: this.day() },
       }),
       subjects: this.api.call('subjects.index'),
+      staff: this.api
+        .call('days.staff', { params: { day: this.day() } })
+        .pipe(map(({ people }) => people)),
     })
       .pipe(this.whileShown)
       .subscribe({
@@ -350,11 +389,9 @@ export class ExtraDrawer implements OnInit {
   protected save() {
     const [moment, check] = [this.moment(), this.check()];
     if (!moment || !check) return;
-    const title = this.title().trim() || null;
     const isRoomPending = this.roomId() === this.later;
     const body = {
       ...moment,
-      title,
       subjectId: this.subjectId(),
       roomIds: this.roomId() && !isRoomPending ? [this.roomId()] : [],
       isRoomPending,
@@ -363,7 +400,7 @@ export class ExtraDrawer implements OnInit {
     };
     const subject = this.subjects().find(({ id }) => id === this.subjectId())!;
     this.change.send(this.api.call('day_changes.add', { body }), () =>
-      this.done.emit(`Cours ajouté : ${title ?? subject.name}.`),
+      this.done.emit(`Cours ajouté : ${subject.name}.`),
     );
   }
 }

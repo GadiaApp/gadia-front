@@ -6,7 +6,7 @@ import { counted, formatHours, listed } from '@shared/texts';
 
 import {
   addDays,
-  changeOf,
+  changesOf,
   fullDay,
   Moment,
   momentOf,
@@ -74,15 +74,18 @@ export function urgencyOf(
   return left <= SOON ? `Dans ${counted(left, 'minute')}` : undefined;
 }
 
-/** What was decided about a lesson, as it is read after its name */
+/** Everything that was decided about a lesson, as it is read after its name */
 export function decisionOf(lesson: DayLesson, day: string) {
   if (lesson.isCancelled)
     return lesson.isOuting ? 'annulé, classe en sortie' : 'annulé';
-  if (lesson.planned && lesson.date !== day)
-    return `déplacé au ${lowered(fullDay(lesson.date))}, à ${writeMinute(lesson.startMinute)}`;
-  if (!lesson.hasOtherTeachers && !lesson.planned && lesson.hasOtherRooms)
-    return lesson.rooms.length ? `salle ${roomsOf(lesson)}` : 'sans salle';
-  return lowered(changeOf(lesson, 'group')?.text ?? 'Modifié');
+  const decisions = changesOf(lesson, 'group').map(({ kind, text }) => {
+    if (kind === 'moved' && lesson.date !== day)
+      return `déplacé au ${lowered(fullDay(lesson.date))}, à ${writeMinute(lesson.startMinute)}`;
+    if (kind === 'room')
+      return lesson.rooms.length ? `salle ${roomsOf(lesson)}` : 'sans salle';
+    return lowered(text);
+  });
+  return decisions.join(' ; ') || 'modifié';
 }
 
 export function bylineOf(lesson: DayLesson, now: Moment) {
@@ -220,3 +223,7 @@ const CLASHES: Record<Clash, string> = {
 /** Why a lesson cannot take place, or nothing */
 export const describeClashes = (clashes: Clash[]) =>
   clashes.map((code) => CLASHES[code]).join(' ');
+
+/** What the API does: an exchange is undone as a whole */
+export const BACK_TO_NORMAL =
+  'Le cours reprend son heure, son professeur et sa salle de l’emploi du temps. S’il a été échangé, l’autre cours reprend aussi son heure.';

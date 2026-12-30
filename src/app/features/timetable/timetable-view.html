@@ -50,24 +50,14 @@
       <h2 id="changes" class="ae-subheading">
         {{ counted(changes().length, "changement") }} dans les 7 prochains jours
       </h2>
-      <ul class="grid grid-cols-2 gap-x-6 gap-y-3 lg:grid-cols-4">
-        @for (change of changes(); track change.id) {
-          <li class="flex min-w-0 flex-col">
-            <span class="ae-small ae-muted ae-num">{{ change.when }}</span>
-            <span class="ae-ui">{{ change.subject }}</span>
-            <strong class="ae-ui flex items-center gap-1.5">
-              <ae-icon
-                size="sm"
-                weight="bold"
-                [name]="changeIcons[change.change].icon"
-              />{{ change.text }}
-            </strong>
-          </li>
-        }
-      </ul>
+      <ae-change-list [changes]="changes()" (chosen)="openChange($event)" />
     </section>
   } @else {
-    <ae-change-list [changes]="changes()" (chosen)="openChange($event)" />
+    <ae-change-list
+      foldable
+      [changes]="changes()"
+      (chosen)="openChange($event)"
+    />
   }
 }
 @if (schedule()) {
@@ -149,7 +139,8 @@
           @for (line of lines(); track $index) {
             @if (line.kind === "lesson") {
               <ae-lesson-row
-                pressable
+                [pressable]="!line.lesson.plain"
+                [plain]="line.lesson.plain ?? false"
                 [subject]="line.lesson.subject"
                 [code]="line.lesson.code"
                 [color]="line.lesson.color"

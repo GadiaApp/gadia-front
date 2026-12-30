@@ -50,6 +50,7 @@ import { ClosureDrawer } from './closure-drawer';
 import { ConfirmDrawer } from './confirm-drawer';
 import {
   bylineOf,
+  BACK_TO_NORMAL,
   Closure,
   Day,
   DayLesson,
@@ -133,6 +134,7 @@ export class Today {
   protected readonly nameOf = nameOf;
   protected readonly groupsOf = groupsOf;
   protected readonly peopleOf = peopleOf;
+  protected readonly backToNormal = BACK_TO_NORMAL;
   protected readonly bylineOf = bylineOf;
   protected readonly decisionOf = decisionOf;
   protected readonly describeSpan = describeSpan;

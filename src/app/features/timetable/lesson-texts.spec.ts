@@ -6,7 +6,7 @@ import {
   OpenLesson,
   previewOf,
   sortRooms,
-  statusOf,
+  statusesOf,
   titleOf,
 } from './lesson-texts';
 import { Lesson } from './schedule';
@@ -20,7 +20,13 @@ const lesson = (more: Partial<Lesson> = {}): Lesson => ({
   hasOtherTeachers: false,
   hasOtherRooms: false,
   planned: null,
-  subject: { id: 's1', name: 'Français', shortName: 'FR', colour: 2 },
+  subject: {
+    id: 's1',
+    name: 'Français',
+    shortName: 'FR',
+    colour: 2,
+    isGeneric: false,
+  },
   groups: [{ id: 'g1', kind: 'class', name: '2de B' }],
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
   replacedTeachers: [],
@@ -58,7 +64,7 @@ describe('What a lesson says when it opens', () => {
         )[0]?.was,
       );
     expect(was('2027-03-09')).toBe('10 h à 10 h 55');
-    expect(was('2027-03-08')).toBe('Lundi 8 mars, 10 h à 10 h 55');
+    expect(was('2027-03-08')).toBe('lundi 8 mars, 10 h à 10 h 55');
   });
 
   it('says so when nobody or no room is known', () => {
@@ -71,9 +77,9 @@ describe('What a lesson says when it opens', () => {
   });
 
   it('names a change with words and not only a colour', () => {
-    expect(statusOf(lesson(), 'pupil')).toBeUndefined();
-    expect(statusOf(lesson({ isCancelled: true }), 'pupil')).toEqual(
-      jasmine.objectContaining({ label: 'Annulé', tone: 'neutral' }),
+    expect(statusesOf(lesson(), 'pupil')).toEqual([]);
+    expect(statusesOf(lesson({ isCancelled: true }), 'pupil')[0]).toEqual(
+      jasmine.objectContaining({ label: 'Annulé', tone: 'danger' }),
     );
   });
 

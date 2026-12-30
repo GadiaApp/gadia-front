@@ -73,7 +73,11 @@ const FEW = 6;
       width="500px"
       placement="side"
       [heading]="
-        absence() ? 'Modifier une absence' : 'Un professeur n’est pas là'
+        absence()
+          ? isDuty()
+            ? 'Modifier une demande'
+            : 'Modifier une absence'
+          : 'Un professeur n’est pas là'
       "
       [description]="absence() ? nameOf(absence()!.teacher) : undefined"
       [open]="true"
@@ -152,7 +156,7 @@ const FEW = 6;
             />
           </ae-field>
         </div>
-        @if (!absence() && isDuty()) {
+        @if (isDuty()) {
           <ae-field
             label="Objet"
             help="Le professeur le lit dans son emploi du temps, et tout le personnel aussi."
@@ -164,6 +168,7 @@ const FEW = 6;
               autocomplete="off"
               maxlength="100"
               placeholder="Jury, réunion, conseil"
+              [value]="duty()"
               (input)="duty.set(what.value)"
             />
           </ae-field>
@@ -221,7 +226,9 @@ const FEW = 6;
         >
           {{
             absence()
-              ? 'Enregistrer les dates'
+              ? isDuty()
+                ? 'Enregistrer'
+                : 'Enregistrer les dates'
               : isDuty()
                 ? 'Noter la demande'
                 : 'Déclarer l’absence'
@@ -266,8 +273,10 @@ export class AbsenceDrawer implements OnInit {
     { value: false, label: 'Absent' },
     { value: true, label: 'Demandé ailleurs' },
   ];
-  protected readonly isDuty = signal(false);
-  protected readonly duty = signal('');
+  protected readonly isDuty = linkedSignal(
+    () => this.absence()?.kind === 'duty',
+  );
+  protected readonly duty = linkedSignal(() => this.absence()?.title ?? '');
 
   /** Several people at once, as for a strike */
   protected readonly isMany = signal(false);
@@ -284,7 +293,7 @@ export class AbsenceDrawer implements OnInit {
     () =>
       !!this.span() &&
       this.chosenIds().length > 0 &&
-      (!this.isDuty() || !!this.duty().trim() || !!this.absence()),
+      (!this.isDuty() || !!this.duty().trim()),
   );
   protected readonly problem = signal('');
   protected readonly reason = signal('');
@@ -367,9 +376,14 @@ export class AbsenceDrawer implements OnInit {
       this.change.send(
         this.api.call('absences.change_teacher', {
           params: { id: absence.id },
-          body: span,
+          body: this.isDuty() ? { ...span, duty: this.duty().trim() } : span,
         }),
-        () => this.done.emit('Dates de l’absence enregistrées.'),
+        () =>
+          this.done.emit(
+            this.isDuty()
+              ? 'Demande enregistrée.'
+              : 'Dates de l’absence enregistrées.',
+          ),
       );
       return;
     }

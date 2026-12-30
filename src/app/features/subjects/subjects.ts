@@ -147,7 +147,11 @@ export class Subjects {
         colour: colourName(subject.colour),
         count: courses.filter((one) => one.subject.id === subject.id).length,
         teachers: names,
-        isAlone: this.canTeach() && subject.isActive && !names.length,
+        isAlone:
+          this.canTeach() &&
+          subject.isActive &&
+          !subject.isGeneric &&
+          !names.length,
       };
     });
   });
@@ -161,6 +165,11 @@ export class Subjects {
         (!state || subject.isActive === (state === 'active')),
     );
   });
+
+  /** A new school only has the activities that come with Gadia */
+  protected readonly hasTaught = computed(
+    () => !!this.known()?.subjects.some(({ isGeneric }) => !isGeneric),
+  );
 
   /** Those that somebody already has to teach */
   protected readonly gaps = computed(() =>

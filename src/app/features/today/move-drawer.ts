@@ -18,7 +18,7 @@ import { MoveForm } from './move-form';
   imports: [AeButton, AeFooter, AeModal, MoveForm],
   template: `
     <ae-modal
-      width="480px"
+      width="60rem"
       placement="side"
       heading="Autres choix"
       [description]="description()"

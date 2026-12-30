@@ -145,7 +145,19 @@ const OLD = {
                 heading="Salles libres"
                 [gadiaPaged]="panel.rooms"
                 [perPage]="capacity(panel, $index)"
-                [empty]="panel.rooms.length ? undefined : 'Aucune salle libre'"
+                [emptyIcon]="panel.isOpen ? 'calendar-blank' : 'clock'"
+                [empty]="
+                  panel.rooms.length
+                    ? undefined
+                    : panel.isOpen
+                      ? 'Aucune salle libre'
+                      : 'Pas de cours en ce moment'
+                "
+                [emptyDetail]="
+                  panel.isOpen
+                    ? undefined
+                    : 'Les salles libres s’affichent pendant les heures de cours.'
+                "
                 [page]="list.page()"
                 [pages]="list.pages()"
               >

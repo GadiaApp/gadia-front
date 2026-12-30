@@ -26,6 +26,7 @@ import {
   AeSearchField,
   AeSkeletonRows,
   AeStrip,
+  AeTooltip,
   IconName,
 } from '@gadia/aether-ui';
 import { AeHoursLeft } from '@gadia/aether-ui/timetable';
@@ -87,6 +88,7 @@ const LONGEST = 4;
     AeSearchField,
     AeSkeletonRows,
     AeStrip,
+    AeTooltip,
     ApplyDrawer,
     LinkDrawer,
     PageLayout,

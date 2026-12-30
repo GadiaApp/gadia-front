@@ -20,7 +20,13 @@ const lesson = (more: Partial<DayLesson> = {}): DayLesson => ({
   hasOtherTeachers: false,
   hasOtherRooms: false,
   planned: null,
-  subject: { id: 's', name: 'Anglais', shortName: 'ANG', colour: 2 },
+  subject: {
+    id: 's',
+    name: 'Anglais',
+    shortName: 'ANG',
+    colour: 2,
+    isGeneric: false,
+  },
   groups: [{ id: 'g', kind: 'class', name: '2de B' }],
   teachers: [{ id: 't', firstName: 'Hélène', lastName: 'Faure' }],
   replacedTeachers: [],
@@ -80,6 +86,9 @@ describe('A day to settle', () => {
       'déplacé au jeudi 11 mars, à 10 h',
     );
     expect(say({ hasOtherRooms: true })).toBe('salle B204');
+    expect(say({ hasOtherTeachers: true, planned, hasOtherRooms: true })).toBe(
+      'remplacé par Hélène Faure ; déplacé, prévu à 8 h ; salle B204',
+    );
   });
 
   it('says who did it, and when families will see it', () => {

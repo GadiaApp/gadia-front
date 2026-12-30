@@ -58,7 +58,13 @@ const lesson = (id: string, slot: number, more: object = {}) => ({
   hasOtherTeachers: false,
   hasOtherRooms: false,
   planned: null,
-  subject: { id: 's1', name: 'Français', shortName: 'FR', colour: 2 },
+  subject: {
+    id: 's1',
+    name: 'Français',
+    shortName: 'FR',
+    colour: 2,
+    isGeneric: false,
+  },
   groups: [{ id: 'g1', kind: 'class', name: '2de B' }],
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
   replacedTeachers: [],
@@ -77,7 +83,13 @@ const LESSONS = [
   lesson('b', 2, {
     hasOtherTeachers: true,
     teachers: [{ id: 't2', firstName: 'Enzo', lastName: 'Rey' }],
-    subject: { id: 's2', name: 'Mathématiques', shortName: 'MA', colour: 1 },
+    subject: {
+      id: 's2',
+      name: 'Mathématiques',
+      shortName: 'MA',
+      colour: 1,
+      isGeneric: false,
+    },
   }),
   lesson('c', 3, { isCancelled: true }),
 ];
@@ -89,6 +101,7 @@ const schedule = (lessons: object[], more: object = {}) => ({
   closures: [],
   lessons,
   duties: [],
+  bookings: [],
   next: null,
   ...more,
 });
@@ -351,6 +364,13 @@ describe('Timetable', () => {
     expect(text()).toContain('2 changements dans l’emploi du temps d’Émile');
     expect(text()).toContain('Remplacé par Enzo Rey');
     expect(text()).not.toContain('Léa');
+    const card = app.element.querySelector<HTMLElement>('.ae-changes__one')!;
+    expect(getComputedStyle(card).display).toBe('flex');
+    card.click();
+    await app.settle();
+    expect(TestBed.inject(Router).url).toBe(
+      '/emploi-du-temps?pour=p1&jour=2027-03-09',
+    );
   });
 
   it('says so to a guardian without any access', async () => {
@@ -435,7 +455,7 @@ describe('Timetable', () => {
     });
     const panel = () =>
       app.element
-        .querySelector('ae-detail-layout .ae-detail')!
+        .querySelector('ae-detail-layout :is(dialog, .ae-lookup)')!
         .textContent!.replace(/\s+/g, ' ');
 
     async function openLesson(account: object) {
@@ -448,9 +468,10 @@ describe('Timetable', () => {
       await app.settle();
     }
 
-    it('shows what the timetable knows, and asks nothing for a reader', async () => {
+    it('shows what the timetable knows next to it, and asks nothing for a reader', async () => {
       await openLesson(ADMIN);
       app.http.expectNone(OPEN);
+      expect(app.element.querySelector('ae-detail-layout dialog')).toBeNull();
       expect(panel()).toContain('Hélène Faure');
       expect(panel()).not.toContain('Changer de salle');
     });
@@ -458,6 +479,9 @@ describe('Timetable', () => {
     it('changes the room of that lesson only, then reads the week again', async () => {
       await openLesson(CHANGER);
       await app.answer(OPEN, detailOf(['rooms', 'move', 'cancel']));
+      expect(
+        app.element.querySelector('ae-detail-layout dialog.ae-modal--side'),
+      ).not.toBeNull();
       expect(panel()).toContain('Un changement ne vaut que pour ce cours');
       await app.click('Changer de salle');
       await app.answer(`${OPEN}/rooms`, {

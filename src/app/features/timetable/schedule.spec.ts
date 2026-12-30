@@ -1,7 +1,9 @@
 import { fillHours, isFreeAt, listRows, showFree } from './overview-rows';
+import { listBookedTimes } from './room-bookings';
 import {
   addDays,
   changeOf,
+  changesOf,
   closedTimes,
   daysOf,
   describeHours,
@@ -44,7 +46,13 @@ const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({
   hasOtherTeachers: false,
   hasOtherRooms: false,
   planned: null,
-  subject: { id: 's1', name: 'Français', shortName: 'FR', colour: 2 },
+  subject: {
+    id: 's1',
+    name: 'Français',
+    shortName: 'FR',
+    colour: 2,
+    isGeneric: false,
+  },
   groups: [{ id: 'g1', kind: 'class', name: '2de B' }],
   teachers: [{ id: 't1', firstName: 'Hélène', lastName: 'Faure' }],
   replacedTeachers: [],
@@ -68,6 +76,7 @@ const schedule = (more: Partial<Schedule> = {}): Schedule => ({
   closures: [],
   lessons: [],
   duties: [],
+  bookings: [],
   next: null,
   ...more,
 });
@@ -266,7 +275,7 @@ describe('A day, on a phone', () => {
     });
     const at = { day: '2027-03-09', minute: 0 };
     const textFor = (id: string) =>
-      listChanges([given], 'teacher', at, id)[0].text;
+      listChanges([given], 'teacher', at, id)[0].changes[0].text;
     expect(textFor('me')).toBe('Cours donné par Hélène Faure');
     expect(textFor('t1')).toBe('Remplacement');
   });
@@ -292,8 +301,13 @@ describe('A day, on a phone', () => {
     const at = { day: '2027-03-09', minute: 535 };
     const [change, ...others] = listChanges(own, 'pupil', at);
     expect(others).toEqual([]);
-    expect(plainText(change.when)).toBe('Jeudi 11 mars, 8 h');
-    expect(change.text).toBe('Salle changée : B204');
+    expect([change.weekday, change.date, change.month]).toEqual([
+      'Jeu',
+      '11',
+      'mars',
+    ]);
+    expect(plainText(change.hour)).toBe('8 h');
+    expect(change.changes[0].text).toBe('Salle changée : B204');
   });
 });
 
@@ -343,6 +357,50 @@ describe('The overview', () => {
     for (const { slots } of rows) expect(slots[0].courses.length).toBe(1);
   });
 
+  it('shows a booked room, which is not free then', () => {
+    const room = { id: 'r1', name: 'B204' };
+    const booking = {
+      id: 'k',
+      kind: 'booking' as const,
+      title: 'Exposés',
+      room,
+      startsOn: '2027-03-09',
+      startMinute: 535,
+      endsOn: '2027-03-09',
+      endMinute: 590,
+    };
+    const own = schedule({ lessons: [], bookings: [booking] });
+    const rooms = [room, { id: 'r2', name: 'B205' }];
+    const choices = { groups: [], teachers: [], rooms };
+    const days = ['2027-03-09'];
+    const [kept, free] = listRows(own, choices, 'room', days);
+    expect(kept.slots[1].courses[0].subject).toBe('Exposés');
+    expect([isFreeAt(kept, 0), isFreeAt(kept, 1)]).toEqual([true, false]);
+    expect(isFreeAt(free, 1)).toBeTrue();
+  });
+
+  it('keeps a closed room the whole of the days in between', () => {
+    const closure = {
+      id: 'k',
+      kind: 'closure' as const,
+      title: 'Travaux',
+      room: { id: 'r1', name: 'B204' },
+      startsOn: '2027-03-08',
+      startMinute: 600,
+      endsOn: '2027-03-10',
+      endMinute: 700,
+    };
+    const own = schedule({ bookings: [closure] });
+    const days = ['2027-03-08', '2027-03-09', '2027-03-10'];
+    const times = listBookedTimes(own, days);
+    const last = Math.max(...slotsOn(2).map(({ endMinute }) => endMinute));
+    expect(times.map((one) => [one.startMinute, one.endMinute])).toEqual([
+      [600, last],
+      [480, last],
+      [480, 700],
+    ]);
+  });
+
   it('counts a cancelled lesson as a free hour', () => {
     const slots = fillHours(
       [
@@ -382,6 +440,27 @@ describe('What differs from the usual week', () => {
     expect(textOf({ hasOtherTeachers: true, replacedTeachers: gone })).toBe(
       'Remplacé par Hélène Faure',
     );
+  });
+
+  it('keeps the first change for the timetable, and all of them for the detail', () => {
+    const planned = { date: '2027-03-09', startMinute: 600, endMinute: 655 };
+    const several = lesson('a', {
+      hasOtherTeachers: true,
+      hasOtherRooms: true,
+      planned,
+    });
+    const kinds = changesOf(several, 'pupil').map(({ kind }) => kind);
+    expect(kinds).toEqual(['substitute', 'moved', 'room']);
+    expect(changeOf(several, 'pupil')?.kind).toBe('substitute');
+    const cancelled = { ...several, isCancelled: true };
+    expect(changesOf(cancelled, 'pupil').length).toBe(1);
+    const at = { day: '2027-03-09', minute: 0 };
+    const [{ changes }] = listChanges([several], 'pupil', at);
+    expect(changes.map(({ text }) => plainText(text))).toEqual([
+      'Remplacé par Hélène Faure',
+      'Déplacé, prévu à 10 h',
+      'Salle changée : B204',
+    ]);
   });
 
   it('tells other hours from another moment', () => {

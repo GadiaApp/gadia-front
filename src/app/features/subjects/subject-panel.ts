@@ -14,6 +14,7 @@ import {
   AeActions,
   AeBanner,
   AeButton,
+  AeCheckbox,
   AeField,
   AeFooter,
   AeInlineQuestion,
@@ -75,6 +76,7 @@ const idsOf = (people: { id: string }[]) =>
     AeActions,
     AeBanner,
     AeButton,
+    AeCheckbox,
     AeField,
     AeFooter,
     AeInlineQuestion,
@@ -124,6 +126,9 @@ export class SubjectPanel {
     () => this.subject()?.shortName ?? '',
   );
   protected readonly code = linkedSignal(() => this.subject()?.code ?? '');
+  protected readonly isGeneric = linkedSignal(
+    () => this.subject()?.isGeneric ?? false,
+  );
   protected readonly colour = linkedSignal(
     () => this.subject()?.colour ?? freeColour(this.subjects()),
   );
@@ -259,6 +264,7 @@ export class SubjectPanel {
       colour: this.colour(),
       ...(shortName && { shortName }),
       ...(code && { code }),
+      ...(this.isGeneric() && { isGeneric: true }),
     };
     const createdId = this.createdId;
     if (createdId)
@@ -284,6 +290,9 @@ export class SubjectPanel {
       ...(shortName && shortName !== subject.shortName && { shortName }),
       ...(code !== (subject.code ?? '') && { code: code || null }),
       ...(colour !== subject.colour && { colour }),
+      ...(this.isGeneric() !== subject.isGeneric && {
+        isGeneric: this.isGeneric(),
+      }),
     };
     if (!this.canDescribe() || !Object.keys(body).length) return of(null);
     return this.api.call('subjects.update', {

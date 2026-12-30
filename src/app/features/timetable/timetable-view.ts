@@ -17,10 +17,8 @@ import {
   AeBanner,
   AeButton,
   AeEmptyState,
-  AeIcon,
   AeIconButton,
   AeSkeletonRows,
-  COURSE_CHANGES,
   isWideScreen,
 } from '@gadia/aether-ui';
 import {
@@ -45,6 +43,7 @@ import { formatDay } from '@shared/dates';
 import { counted, formatHours } from '@shared/texts';
 
 import {
+  Moment,
   addDays,
   closureOn,
   dayName,
@@ -67,6 +66,11 @@ import {
 import { CalendarDrawer } from './calendar-drawer';
 import { LessonFrame } from './lesson-frame';
 import { describeDuty, previewOf } from './lesson-texts';
+import {
+  listBookedTimes,
+  previewOfBooking,
+  showBooking,
+} from './room-bookings';
 import { Owner, ScheduleReader } from './schedule-reader';
 
 const CLOCK_MS = 30_000;
@@ -75,7 +79,7 @@ const CLOCK_MS = 30_000;
 const FRESH_MS = 5 * 60_000;
 
 /** Room for the lessons on an A4 sheet on its side, in pixels, and the tallest hour */
-const SHEET = { height: 610, hour: 74 };
+const SHEET = { height: 610, hour: 86 };
 
 /**
  * The lessons of somebody, of a class or of a room: a week on a computer, a day on a phone. When
@@ -92,7 +96,6 @@ const SHEET = { height: 610, hour: 74 };
     AeDayNav,
     AeDayPicker,
     AeEmptyState,
-    AeIcon,
     AeIconButton,
     AeLessonPause,
     AeLessonRow,
@@ -113,7 +116,6 @@ export class TimetableView {
   private readonly school = inject(School);
   protected readonly page = inject(BrowserPage);
   protected readonly isWide = isWideScreen();
-  protected readonly changeIcons = COURSE_CHANGES;
   protected readonly counted = counted;
 
   readonly owner = input.required<Owner>();
@@ -142,7 +144,9 @@ export class TimetableView {
   );
   protected readonly preview = ({ id }: ScheduleLesson) => {
     const lesson = this.find(id);
-    return lesson ? previewOf(lesson, this.owner().kind) : null;
+    if (lesson) return previewOf(lesson, this.owner().kind);
+    const booked = this.booked().find((one) => one.id === id);
+    return booked ? previewOfBooking(booked) : null;
   };
 
   /** What the teacher is asked for elsewhere, this week */
@@ -159,17 +163,20 @@ export class TimetableView {
     const schedule = this.schedule();
     return schedule ? daysOf(schedule, this.monday()) : [];
   });
+
+  /** What keeps the room for something else than a lesson, in the days that are shown */
+  private readonly booked = computed(() => {
+    const schedule = this.schedule();
+    return schedule ? listBookedTimes(schedule, this.dates()) : [];
+  });
   protected readonly week = computed(() => {
     const schedule = this.schedule();
-    return (
-      schedule &&
-      showWeek(schedule, this.owner().kind, this.monday(), this.now())
-    );
+    return schedule && this.withBooked(schedule, this.now());
   });
   protected readonly printed = computed(() => {
     const schedule = this.schedule();
     if (!schedule) return null;
-    const week = showWeek(schedule, this.owner().kind, this.monday(), null);
+    const week = this.withBooked(schedule, null);
     const hours = [...week.slots, ...week.lessons];
     const length =
       Math.max(...hours.map(({ to }) => to)) -
@@ -241,6 +248,7 @@ export class TimetableView {
       this.owner().kind,
       this.day(),
       this.now(),
+      this.booked().map((one) => ({ ...one, shown: showBooking(one) })),
     ),
   );
 
@@ -262,7 +270,8 @@ export class TimetableView {
     const { lessons, isPublished, closures } = schedule;
     const wide = this.isWide();
     const last = addDays(this.monday(), 6);
-    if (wide ? lessons.length : this.lines().length) return null;
+    const isUsed = lessons.length > 0 || this.booked().length > 0;
+    if (wide ? isUsed : this.lines().length) return null;
     const next = lessonAfter(schedule, wide ? last : this.day());
     if (!isPublished && !next && !lessons.length)
       return {
@@ -322,6 +331,15 @@ export class TimetableView {
 
   private shownOwner: Owner | null = null;
 
+  private withBooked(schedule: Schedule, now: Moment | null) {
+    const week = showWeek(schedule, this.owner().kind, this.monday(), now);
+    const booked = this.booked().map((one) => ({
+      ...showBooking(one),
+      day: this.dates().indexOf(one.date),
+    }));
+    return { ...week, lessons: [...week.lessons, ...booked] };
+  }
+
   private find(id: string) {
     return this.schedule()?.lessons.find((lesson) => lesson.id === id);
   }
@@ -356,7 +374,9 @@ export class TimetableView {
 
   protected openChange({ id }: LessonChange) {
     const change = this.changes().find((one) => one.id === id);
-    if (change) this.dayChange.emit(change.day);
+    if (!change) return;
+    this.dayChange.emit(change.heldOn);
+    if (this.find(id)) this.chosenId.set(id);
   }
 
   private refresh() {

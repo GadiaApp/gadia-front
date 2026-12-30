@@ -19,6 +19,7 @@ import {
   AeField,
   AeInput,
   AeSkeletonRows,
+  isWideScreen,
 } from '@gadia/aether-ui';
 import { AeNotifyBlock } from '@gadia/aether-ui/timetable';
 
@@ -27,17 +28,15 @@ import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
 import { counted } from '@shared/texts';
 
-import { addDays, fullDay, writeMinute } from '../timetable/schedule';
+import { addDays, mondayOf } from '../timetable/schedule';
 import { DayLesson, peopleOf, roomsOf, titleOf, tooLate } from './day-texts';
+import { PlaceGrid } from './place-grid';
+import { keyOf, Places, writeWhen } from './place-week';
 
-type Places = Response<'days.places'>;
 type Room = Response<'days.rooms'>['rooms'][number];
 
 /** How far a lesson can be moved, in days */
 const AHEAD = 13;
-
-const keyOf = (one: { day: string; startMinute: number }) =>
-  `${one.day} ${one.startMinute}`;
 
 /**
  * Moves a lesson, exchanges it with another one, or changes its room. The API only gives what is
@@ -53,6 +52,7 @@ const keyOf = (one: { day: string; startMinute: number }) =>
     AeInput,
     AeNotifyBlock,
     AeSkeletonRows,
+    PlaceGrid,
   ],
   template: `
     <div class="flex flex-col gap-4">
@@ -65,6 +65,14 @@ const keyOf = (one: { day: string; startMinute: number }) =>
         </ae-banner>
       }
       @if (found(); as known) {
+        @if (isWide()) {
+          <gadia-place-grid
+            [lesson]="lesson()"
+            [found]="known"
+            [until]="until()"
+            [(target)]="target"
+          />
+        }
         <ae-field
           label="Déplacer ce cours"
           [help]="
@@ -149,7 +157,9 @@ export class MoveForm implements OnInit {
   private readonly api = inject(ApiClient);
   private readonly whileShown = takeUntilDestroyed<Places>();
   readonly change = injectChange();
+  protected readonly isWide = isWideScreen();
   protected readonly keyOf = keyOf;
+  protected readonly writeWhen = writeWhen;
   protected readonly titleOf = titleOf;
   protected readonly roomsOf = roomsOf;
 
@@ -168,6 +178,8 @@ export class MoveForm implements OnInit {
   protected readonly found = signal<Places | null>(null);
   protected readonly problem = signal('');
   protected readonly isUrgent = signal(false);
+
+  protected readonly until = computed(() => addDays(this.lesson().date, AHEAD));
 
   /** A free hour or another lesson. Empty for the same hour. */
   protected readonly target = signal('');
@@ -265,7 +277,7 @@ export class MoveForm implements OnInit {
     this.api
       .call('days.places', {
         params: { id },
-        query: { from: date, to: addDays(date, AHEAD) },
+        query: { from: mondayOf(date), to: this.until() },
       })
       .pipe(this.whileShown)
       .subscribe({
@@ -274,9 +286,6 @@ export class MoveForm implements OnInit {
           this.problem.set(describeFailure(failure)),
       });
   }
-
-  protected writeWhen = (day: string, startMinute: number) =>
-    `${fullDay(day)}, ${writeMinute(startMinute)}`;
 
   protected describeRoom = ({ name, capacity }: Room) =>
     capacity ? `${name}, ${counted(capacity, 'place')}` : name;
@@ -305,7 +314,7 @@ export class MoveForm implements OnInit {
         this.api.call('day_changes.move', { params, body }),
         () =>
           this.done.emit(
-            `déplacé au ${this.writeWhen(day, startMinute).toLowerCase()}`,
+            `déplacé au ${writeWhen(day, startMinute).toLowerCase()}`,
           ),
       );
       return;
