@@ -29,6 +29,33 @@ export function hoursOf(slots: Schedule['slots'], day: string): Hour[] {
   return own.length ? own : longestDay(slots);
 }
 
+/** In minutes. After a longer pause, such as the one for lunch, the column stops with its hour. */
+const LONGEST_RECESS = 30;
+
+/** A column lasts until the hour that the next one names, so that a recess is seen as well */
+function columnsOf(hours: Hour[]): Hour[] {
+  return hours.map(({ startMinute, endMinute }, index) => {
+    const next = hours[index + 1]?.startMinute ?? endMinute;
+    const isRecess = next > endMinute && next - endMinute <= LONGEST_RECESS;
+    return { startMinute, endMinute: isRecess ? next : endMinute };
+  });
+}
+
+/** How many columns of a cell are over at this minute: 1.5 is the middle of the second one */
+function columnsUntil(minute: number, columns: Hour[]) {
+  return columns.reduce((sum, { startMinute, endMinute }) => {
+    const part = (minute - startMinute) / (endMinute - startMinute);
+    return sum + Math.min(Math.max(part, 0), 1);
+  }, 0);
+}
+
+/** Where a lesson is in its cell. One that fits no hour takes all of it: it must not disappear. */
+function shareOf({ startMinute, endMinute }: Hour, columns: Hour[]) {
+  const from = columnsUntil(startMinute, columns) / columns.length;
+  const to = columnsUntil(endMinute, columns) / columns.length;
+  return from < to ? { from, to } : {};
+}
+
 /**
  * First and last hour that a lesson covers, both included. One that fits none, because the hours
  * changed after it was published, goes to the nearest: it must not disappear.
@@ -76,8 +103,7 @@ const meets = (one: Hour) => (other: Hour) =>
   one.startMinute < other.endMinute && other.startMinute < one.endMinute;
 
 /**
- * Lessons that share a moment are in the same cell, which lasts as long as all of them. A booking
- * outside the hours of the school keeps none of them.
+ * Lessons that share a column are in the same cell, each at its real time. A booking outside the hours of the school keeps none of them.
  */
 export function fillHours(
   lessons: Lesson[],
@@ -86,31 +112,34 @@ export function fillHours(
   booked: BookedTime[] = [],
 ): OverviewSlot[] {
   if (!hours.length) return [];
+  const columns = columnsOf(hours);
   const taken = [
-    ...lessons.map((one) => ({
-      course: showCourse(one, kind),
-      place: placeOf(one, hours),
-    })),
+    ...lessons.map((time) => ({ course: showCourse(time, kind), time })),
     ...booked
       .filter((one) => hours.some(meets(one)))
-      .map((one) => ({
-        course: bookedCourse(one),
-        place: placeOf(one, hours),
-      })),
+      .map((time) => ({ course: bookedCourse(time), time })),
   ];
   const cells = taken
-    .sort((one, other) => one.place[0] - other.place[0])
-    .reduce<{ first: number; last: number; courses: OverviewCourse[] }[]>(
-      (found, { course, place: [first, last] }) => {
-        const before = found.at(-1);
-        if (before && first <= before.last) {
-          before.last = Math.max(before.last, last);
-          before.courses.push(course);
-        } else found.push({ first, last, courses: [course] });
-        return found;
-      },
-      [],
-    );
+    .map((one) => ({ ...one, place: placeOf(one.time, columns) }))
+    .sort(
+      (one, other) =>
+        one.place[0] - other.place[0] ||
+        one.time.startMinute - other.time.startMinute,
+    )
+    .reduce<
+      {
+        first: number;
+        last: number;
+        taken: { course: OverviewCourse; time: Hour }[];
+      }[]
+    >((found, { course, time, place: [first, last] }) => {
+      const before = found.at(-1);
+      if (before && first <= before.last) {
+        before.last = Math.max(before.last, last);
+        before.taken.push({ course, time });
+      } else found.push({ first, last, taken: [{ course, time }] });
+      return found;
+    }, []);
   const slots: OverviewSlot[] = [];
   let next = 0;
   for (const cell of cells) {
@@ -119,7 +148,10 @@ export function fillHours(
       next += 1;
     }
     slots.push({
-      courses: cell.courses,
+      courses: cell.taken.map(({ course, time }) => ({
+        ...course,
+        ...shareOf(time, columns.slice(cell.first, cell.last + 1)),
+      })),
       columns: cell.last - cell.first + 1,
     });
     next = cell.last + 1;
