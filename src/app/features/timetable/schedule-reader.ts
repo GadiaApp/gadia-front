@@ -4,6 +4,7 @@ import { map, Observable } from 'rxjs';
 import { ApiClient } from '@core/api-client';
 
 import { Lesson, OwnerKind, Schedule } from './schedule';
+import { TypicalWeek } from './typical-week';
 
 export interface Owner {
   kind: OwnerKind;
@@ -29,6 +30,24 @@ export class ScheduleReader {
               ?.lessons ?? [],
         ),
       );
+  }
+
+  /** The usual week of the year, without the changes of any day */
+  readTypical({
+    kind,
+    id,
+  }: Pick<Owner, 'kind' | 'id'>): Observable<TypicalWeek> {
+    const input = { params: { id } };
+    switch (kind) {
+      case 'pupil':
+        return this.api.call('schedules.typical_pupil', input);
+      case 'group':
+        return this.api.call('schedules.typical_group', input);
+      case 'teacher':
+        return this.api.call('schedules.typical_teacher', input);
+      case 'room':
+        return this.api.call('schedules.typical_room', input);
+    }
   }
 
   read(
