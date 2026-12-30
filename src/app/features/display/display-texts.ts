@@ -116,8 +116,34 @@ export const substituteOf = ({
 type Board = PanelOf<'room_lessons'>;
 type Hour = Pick<Lesson, 'startMinute' | 'endMinute'>;
 
+/** In minutes. Nobody needs to read that a lesson ends five minutes before its column. */
+const SMALL_GAP = 5;
+
+/** A lesson that only goes a few minutes into an hour is not shown there */
 const isDuring = (one: Hour, hour: Hour) =>
-  one.startMinute < hour.endMinute && one.endMinute > hour.startMinute;
+  one.startMinute < hour.endMinute - SMALL_GAP &&
+  one.endMinute > hour.startMinute + SMALL_GAP;
+
+/**
+ * The real time of a lesson, when the title of its column does not say it. A lesson of several hours
+ * starts in its first column, and ends in its last one.
+ */
+function timeIn(one: Hour, hours: Hour[], index: number) {
+  const { startMinute, endMinute } = hours[index];
+  const [before, after] = [hours[index - 1], hours[index + 1]];
+  const starts =
+    (index > 0 || one.startMinute > startMinute) &&
+    !(before && isDuring(one, before)) &&
+    Math.abs(one.startMinute - startMinute) > SMALL_GAP;
+  const ends =
+    (after !== undefined || one.endMinute < endMinute) &&
+    !(after && isDuring(one, after)) &&
+    Math.abs(one.endMinute - endMinute) > SMALL_GAP;
+  const [from, to] = [hourOf(one.startMinute), hourOf(one.endMinute)];
+  if (starts && ends) return `${from} à ${to}`;
+  if (starts) return `Dès ${from}`;
+  return ends ? `Jusqu’à ${to}` : undefined;
+}
 
 /** Names that a cell has room for */
 const MOST_NAMES = 4;
@@ -135,11 +161,13 @@ function fewOf(names: string[]) {
  * without any stays empty: there is no room that would be free.
  */
 function waitingLine({ hours, waiting }: Board): BoardRoom[] {
-  const lessons = hours.map((hour) => {
+  const lessons = hours.map((hour, index) => {
     const here = waiting.filter((one) => isDuring(one, hour));
     if (!here.length) return { classroom: '', subject: '', plain: true };
+    const times = new Set(here.map((one) => timeIn(one, hours, index)));
     return {
       ...cellOf(here[0]),
+      time: times.size === 1 ? [...times][0] : undefined,
       classroom: fewOf(here.map(({ groups }) => classroomOf(groups))),
       subject: fewOf(here.map(({ subject }) => subject)),
       substitute: undefined,
@@ -158,37 +186,51 @@ const cellOf = (lesson: Omit<Lesson, 'roomId'>) => ({
   substitute: substituteOf(lesson),
 });
 
+const bookedCell = ({ kind }: Board['taken'][number]) => ({
+  classroom: kind === 'closure' ? 'Fermée' : 'Réservée',
+  subject: '',
+  plain: true,
+});
+
+const isTogether = (one: Hour, other: Hour) =>
+  one.startMinute < other.endMinute && other.startMinute < one.endMinute;
+
+/** Lessons that a cell has room for, one under the other */
+const MOST_LESSONS = 2;
+
+/**
+ * What takes place in a room at an hour. Of two things at the same time, a lesson comes before a
+ * booking, and a cancelled lesson comes last.
+ */
+function fillCell({ hours, taken, lessons }: Board, room: string, at: number) {
+  const inOrder = [
+    ...lessons.filter(({ isCancelled }) => !isCancelled),
+    ...taken,
+    ...lessons.filter(({ isCancelled }) => isCancelled),
+  ].filter((one) => one.roomId === room && isDuring(one, hours[at]));
+  const shown = inOrder
+    .filter(
+      (one, index) =>
+        !inOrder.slice(0, index).some((other) => isTogether(one, other)),
+    )
+    .sort((one, other) => one.startMinute - other.startMinute)
+    .slice(0, MOST_LESSONS);
+  const isAlone = shown.length === 1;
+  const cells = shown.map((one) => ({
+    ...('kind' in one ? bookedCell(one) : cellOf(one)),
+    time: isAlone ? timeIn(one, hours, at) : hourOf(one.startMinute),
+  }));
+  return isAlone ? cells[0] : cells.length ? cells : null;
+}
+
 /**
  * One line for each room, one column for each hour. A lesson of two hours is in both. Those that
  * wait for a room come last.
  */
 export function boardOf(board: Board): BoardRoom[] {
-  const { hours, rooms, taken, lessons } = board;
-  const known = rooms.map(({ id, name }) => ({
+  const known = board.rooms.map(({ id, name }) => ({
     room: name,
-    lessons: hours.map(({ startMinute, endMinute }) => {
-      const here = lessons.filter(
-        (one) =>
-          one.roomId === id &&
-          one.startMinute < endMinute &&
-          one.endMinute > startMinute,
-      );
-      const held = here.find((one) => !one.isCancelled);
-      const other = taken.find(
-        (one) =>
-          one.roomId === id &&
-          one.startMinute < endMinute &&
-          one.endMinute > startMinute,
-      );
-      if (!held && other)
-        return {
-          classroom: other.kind === 'closure' ? 'Fermée' : 'Réservée',
-          subject: '',
-          plain: true,
-        };
-      const lesson = held ?? here[0];
-      return lesson ? cellOf(lesson) : null;
-    }),
+    lessons: board.hours.map((_hour, index) => fillCell(board, id, index)),
   }));
   return [...known, ...waitingLine(board)];
 }
