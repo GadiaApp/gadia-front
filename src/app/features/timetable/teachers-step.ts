@@ -69,8 +69,16 @@ type Teacher = Response<'days.substitutes'>['teachers'][number];
       <section class="flex flex-col gap-2">
         <h4 class="ae-ui ae-strong">Libres à cette heure</h4>
         <ae-pick-many
-          label="Professeurs libres"
-          searchLabel="Chercher un professeur libre"
+          [label]="
+            lesson().subject.isGeneric
+              ? 'Personnes libres'
+              : 'Professeurs libres'
+          "
+          [searchLabel]="
+            lesson().subject.isGeneric
+              ? 'Chercher une personne libre'
+              : 'Chercher un professeur libre'
+          "
           [items]="known"
           [(chosen)]="addedIds"
         />
@@ -188,7 +196,9 @@ export class TeachersStep {
       this.api.call('day_changes.change_teachers', { params: { id }, body }),
       ({ skipped }) =>
         this.done.emit({
-          text: 'Les professeurs de ce cours ont changé.',
+          text: this.lesson().subject.isGeneric
+            ? 'Les intervenants ont changé.'
+            : 'Les professeurs de ce cours ont changé.',
           left: describeSkipped(skipped, 'son professeur'),
         }),
     );

@@ -6,6 +6,7 @@ import {
 
 import { Response } from '@core/api-client';
 
+import { BookedTime, bookedCourse, listBookedTimes } from './room-bookings';
 import {
   headingOf,
   subjectOf,
@@ -32,7 +33,7 @@ export function hoursOf(slots: Schedule['slots'], day: string): Hour[] {
  * First and last hour that a lesson covers, both included. One that fits none, because the hours
  * changed after it was published, goes to the nearest: it must not disappear.
  */
-function placeOf({ startMinute, endMinute }: Lesson, hours: Hour[]) {
+function placeOf({ startMinute, endMinute }: Hour, hours: Hour[]) {
   const covered = hours.flatMap((hour, index) =>
     hour.startMinute < endMinute && startMinute < hour.endMinute ? [index] : [],
   );
@@ -71,23 +72,41 @@ function showCourse(lesson: Lesson, kind: OverviewKind): OverviewCourse {
   };
 }
 
-/** Lessons that share a moment are in the same cell, which lasts as long as all of them */
+const meets = (one: Hour) => (other: Hour) =>
+  one.startMinute < other.endMinute && other.startMinute < one.endMinute;
+
+/**
+ * Lessons that share a moment are in the same cell, which lasts as long as all of them. A booking
+ * outside the hours of the school keeps none of them.
+ */
 export function fillHours(
   lessons: Lesson[],
   hours: Hour[],
   kind: OverviewKind,
+  booked: BookedTime[] = [],
 ): OverviewSlot[] {
   if (!hours.length) return [];
-  const cells = lessons
-    .map((lesson) => ({ lesson, place: placeOf(lesson, hours) }))
+  const taken = [
+    ...lessons.map((one) => ({
+      course: showCourse(one, kind),
+      place: placeOf(one, hours),
+    })),
+    ...booked
+      .filter((one) => hours.some(meets(one)))
+      .map((one) => ({
+        course: bookedCourse(one),
+        place: placeOf(one, hours),
+      })),
+  ];
+  const cells = taken
     .sort((one, other) => one.place[0] - other.place[0])
-    .reduce<{ first: number; last: number; lessons: Lesson[] }[]>(
-      (found, { lesson, place: [first, last] }) => {
+    .reduce<{ first: number; last: number; courses: OverviewCourse[] }[]>(
+      (found, { course, place: [first, last] }) => {
         const before = found.at(-1);
         if (before && first <= before.last) {
           before.last = Math.max(before.last, last);
-          before.lessons.push(lesson);
-        } else found.push({ first, last, lessons: [lesson] });
+          before.courses.push(course);
+        } else found.push({ first, last, courses: [course] });
         return found;
       },
       [],
@@ -100,7 +119,7 @@ export function fillHours(
       next += 1;
     }
     slots.push({
-      courses: cell.lessons.map((one) => showCourse(one, kind)),
+      courses: cell.courses,
       columns: cell.last - cell.first + 1,
     });
     next = cell.last + 1;
@@ -150,11 +169,13 @@ function ownersOf(
 
 /** One line for each class, teacher or room, with the days one after the other */
 export function listRows(
-  { slots, lessons }: Schedule,
+  schedule: Schedule,
   choices: Choices,
   kind: OverviewKind,
   days: string[],
 ): OverviewRow[] {
+  const { slots, lessons } = schedule;
+  const booked = kind === 'room' ? listBookedTimes(schedule, days) : [];
   const classesOf = new Map(
     choices.groups.map(({ id, classIds }) => [id, classIds]),
   );
@@ -178,6 +199,9 @@ export function listRows(
         (found.get(id) ?? []).filter(({ date }) => date === day),
         hoursOf(slots, day),
         kind,
+        booked.filter(
+          ({ date, booking }) => date === day && booking.room.id === id,
+        ),
       ),
     ),
   }));

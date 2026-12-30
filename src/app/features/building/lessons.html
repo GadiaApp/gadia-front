@@ -97,7 +97,7 @@
                 <span
                   class="flex-none"
                   [class.ae-muted]="one.state === 'ready'"
-                  [title]="states[one.state].text"
+                  [aeTooltip]="states[one.state].text"
                 >
                   <ae-icon weight="fill" [name]="states[one.state].icon" />
                   <span class="ae-sr">{{ states[one.state].text }}</span>

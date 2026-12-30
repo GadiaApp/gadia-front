@@ -8,7 +8,7 @@ type Lesson = Door['lessons'][number];
 
 const isNow =
   (minute: number) =>
-  ({ startMinute, endMinute }: Lesson) =>
+  ({ startMinute, endMinute }: Pick<Lesson, 'startMinute' | 'endMinute'>) =>
     startMinute <= minute && minute < endMinute;
 
 /** Takes place in this room */
@@ -31,9 +31,12 @@ const describe = (lesson: Lesson): DoorLesson => ({
   ...noteOf(lesson),
 });
 
+/** A closure that lasts until another day ends after this one */
+const DAY = 24 * 60;
+
 /** What the door says now, then the rest of the day */
 export function describeDoor(
-  { lessons }: Door,
+  { lessons, taken }: Door,
   moment: DisplayContent['moment'],
   minute: number,
 ): { state: DoorState; next?: DoorLesson; rest: DoorLesson[] } {
@@ -70,10 +73,25 @@ export function describeDoor(
       },
     };
 
-  if (next)
+  const kept = taken.find(isNow(minute));
+  if (kept) {
+    const until = kept.endMinute < DAY ? hourOf(kept.endMinute) : 'ce soir';
     return {
       ...shown,
-      state: { kind: 'free', until: hourOf(next.startMinute) },
+      state:
+        kept.kind === 'closure'
+          ? { kind: 'closed', detail: `Jusqu’à ${until}` }
+          : { kind: 'booked', until },
+    };
+  }
+
+  const starts = [...(next ? [next] : []), ...taken]
+    .map(({ startMinute }) => startMinute)
+    .filter((start) => start > minute);
+  if (starts.length)
+    return {
+      ...shown,
+      state: { kind: 'free', until: hourOf(Math.min(...starts)) },
     };
   const isOver = moment?.kind === 'over' || moment?.kind === 'holidays';
   return { ...shown, state: isOver ? { kind: 'over' } : { kind: 'free' } };

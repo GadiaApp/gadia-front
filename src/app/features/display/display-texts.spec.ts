@@ -4,6 +4,7 @@ import {
   changeRowsOf,
   classroomOf,
   describeMoment,
+  PanelOf,
   schoolTime,
 } from './display-texts';
 import { describeDoor } from './door-state';
@@ -12,6 +13,8 @@ import { CONTENT, lesson, message, NOW } from './testing';
 
 const TODAY = '2027-03-09';
 const plain = (text?: string) => text?.replace(/\u00a0/g, ' ');
+
+type Taken = PanelOf<'room_lessons'>['taken'][number];
 
 describe('Texts of a display', () => {
   it('give the hour of the school, whatever the device thinks', () => {
@@ -46,13 +49,28 @@ describe('Texts of a display', () => {
     const rooms = [{ id: 'r', name: 'B201' }];
     const { left: _left, ...base } = lesson({ isCancelled: true });
     const cancelled = { ...base, roomId: 'r' };
-    const board = (lessons: (typeof cancelled)[]) =>
-      boardOf({ id: 'n', kind: 'room_lessons', hours, rooms, lessons })[0]
-        .lessons[0];
+    const board = (lessons: (typeof cancelled)[], taken: Taken[] = []) =>
+      boardOf({
+        id: 'n',
+        kind: 'room_lessons',
+        hours,
+        rooms,
+        taken,
+        lessons,
+      })[0].lessons[0];
     expect(board([])).toBeNull();
     expect(board([cancelled])?.cancelled).toBeTrue();
     const real = { ...cancelled, isCancelled: false, subject: 'Anglais' };
     expect(board([cancelled, real])?.subject).toBe('Anglais');
+    const { startMinute, endMinute } = real;
+    const booked: Taken = {
+      roomId: 'r',
+      kind: 'booking',
+      startMinute,
+      endMinute,
+    };
+    expect(board([cancelled], [booked])?.classroom).toBe('Réservée');
+    expect(board([real], [booked])?.subject).toBe('Anglais');
   });
 
   it('show a move at its usual hour, with the new one', () => {
@@ -110,9 +128,36 @@ describe('Texts of a display', () => {
   });
 });
 
+describe('Door of a room that is kept for something else', () => {
+  const door = (kind: Taken['kind'], endMinute: number, minute: number) => {
+    const taken = [{ kind, startMinute: 600, endMinute }];
+    return describeDoor({ room: 'B204', taken, lessons: [] }, null, minute)
+      .state;
+  };
+
+  it('is free until then, booked, then free again', () => {
+    expect(door('booking', 655, 540)).toEqual({
+      kind: 'free',
+      until: jasmine.stringMatching(/^10.h/),
+    });
+    expect(door('booking', 655, 610)).toEqual({
+      kind: 'booked',
+      until: jasmine.stringMatching(/^10.h.55$/),
+    });
+    expect(door('booking', 655, 700)).toEqual({ kind: 'free' });
+  });
+
+  it('is closed until the evening when another day follows', () => {
+    expect(door('closure', 1440, 610)).toEqual({
+      kind: 'closed',
+      detail: 'Jusqu’à ce soir',
+    });
+  });
+});
+
 describe('Door of a room', () => {
   const door = (lessons: ReturnType<typeof lesson>[], minute = 610) =>
-    describeDoor({ room: 'B204', lessons }, null, minute);
+    describeDoor({ room: 'B204', taken: [], lessons }, null, minute);
 
   it('shows the lesson, then the next one that takes place here', () => {
     const cancelled = lesson({ startMinute: 660, isCancelled: true });
@@ -149,6 +194,7 @@ describe('Pages of a display', () => {
       {
         id: 'n2',
         kind: 'room_lessons' as const,
+        taken: [],
         hours: [{ startMinute: 600, endMinute: 655 }],
         rooms: Array.from({ length: 15 }, (_, index) => ({
           id: String(index),

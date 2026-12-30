@@ -6,15 +6,9 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
-import {
-  AeButton,
-  AeIcon,
-  AeLine,
-  AeLines,
-  AeLineText,
-  COURSE_CHANGES,
-} from '@gadia/aether-ui';
+import { Router, RouterLink } from '@angular/router';
+import { AeButton } from '@gadia/aether-ui';
+import { AeChangeList, LessonChange } from '@gadia/aether-ui/timetable';
 
 import { ApiClient, Response } from '@core/api-client';
 import { counted, ofName } from '@shared/texts';
@@ -33,7 +27,7 @@ const FIRST = 4;
  */
 @Component({
   selector: 'gadia-coming-changes',
-  imports: [AeButton, AeIcon, AeLine, AeLines, AeLineText, RouterLink],
+  imports: [AeButton, AeChangeList, RouterLink],
   template: `
     @for (own of schedules(); track own.kind + own.id) {
       <section
@@ -43,22 +37,10 @@ const FIRST = 4;
         <h2 class="ae-heading" [id]="own.kind + own.id">
           {{ own.heading }}
         </h2>
-        <ul aeLines>
-          @for (change of own.changes; track change.id) {
-            <li aeLine>
-              <div aeLineText>
-                <p class="ae-body ae-strong">
-                  {{ change.when }}, {{ change.subject }}
-                </p>
-                <p class="ae-ui flex items-center gap-1.5">
-                  <ae-icon size="sm" [name]="icons[change.change].icon" />{{
-                    change.text
-                  }}
-                </p>
-              </div>
-            </li>
-          }
-        </ul>
+        <ae-change-list
+          [changes]="own.changes"
+          (chosen)="open($event, own.address)"
+        />
         <a
           aeButton
           class="self-start"
@@ -73,7 +55,7 @@ const FIRST = 4;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ComingChanges {
-  protected readonly icons = COURSE_CHANGES;
+  private readonly router = inject(Router);
   private readonly found = signal<Own[]>([]);
   protected readonly schedules = computed(() => {
     const now = momentOf(new Date());
@@ -109,5 +91,15 @@ export class ComingChanges {
         next: ({ schedules }) => this.found.set(schedules),
         error: () => {},
       });
+  }
+
+  /** The timetable, on the day of the change */
+  protected open({ id }: LessonChange, address: { pour: string | null }) {
+    const change = this.schedules()
+      .flatMap(({ changes }) => changes)
+      .find((one) => one.id === id);
+    void this.router.navigate(['/emploi-du-temps'], {
+      queryParams: { ...address, jour: change?.heldOn },
+    });
   }
 }

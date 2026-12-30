@@ -134,6 +134,7 @@ const ROUTES = {
   'days.places': ['GET', '/api/occurrences/:id/places'],
   'days.lesson': ['GET', '/api/occurrences/:id'],
   'days.lessons': ['GET', '/api/days/:day/lessons'],
+  'days.staff': ['GET', '/api/days/:day/staff'],
   'days.neighbours': ['GET', '/api/occurrences/:id/neighbours'],
   'days.check_extra': ['POST', '/api/occurrences/check'],
   'lesson_notes.show': ['GET', '/api/occurrences/:id/note'],

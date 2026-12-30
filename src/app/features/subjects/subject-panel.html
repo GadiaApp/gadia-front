@@ -77,6 +77,12 @@
         <ae-subject-color-picker [(value)]="colour" />
         <p class="ae-small ae-muted">{{ sharing() }}</p>
       </div>
+      <ae-checkbox
+        label="C’est une activité, pas un enseignement"
+        hint="Par exemple une réunion. Elle sert aux cours ajoutés, et n’a pas besoin de professeur."
+        [value]="isGeneric()"
+        (valueChange)="isGeneric.set($event)"
+      />
       <ae-subject-preview
         [color]="colour()"
         [heading]="name().trim() || 'Nouvelle matière'"

@@ -48,6 +48,7 @@ const POSTER = `data:image/svg+xml,${encodeURIComponent(
 /** Invented content, to recognise each kind of panel in the list */
 const SAMPLES: Record<ChosenKind, object> = {
   room_lessons: {
+    taken: [],
     hours: [
       { startMinute: 480, endMinute: 535 },
       { startMinute: 540, endMinute: 595 },
@@ -78,6 +79,7 @@ const SAMPLES: Record<ChosenKind, object> = {
     })),
   },
   free_rooms: {
+    isOpen: true,
     sites: [{ id: '1', name: 'Principal' }],
     rooms: ['A101', 'A104', 'B203'].map((name) => ({
       id: name,

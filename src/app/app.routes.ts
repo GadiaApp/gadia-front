@@ -49,7 +49,8 @@ export const routes: Routes = [
     pathMatch: 'full',
     title: 'Accueil',
     canActivate: [signedInGuard],
-    loadComponent: async () => (await import('@features/home/home')).Home,
+    loadComponent: async () =>
+      (await withTimetable(import('@features/home/home'))).Home,
   },
   {
     path: 'compte',

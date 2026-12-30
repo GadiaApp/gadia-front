@@ -32,7 +32,13 @@ const lesson = (id: string, more: object = {}) => ({
   hasOtherTeachers: false,
   hasOtherRooms: false,
   planned: null,
-  subject: { id: 's', name: 'Anglais', shortName: 'ANG', colour: 2 },
+  subject: {
+    id: 's',
+    name: 'Anglais',
+    shortName: 'ANG',
+    colour: 2,
+    isGeneric: false,
+  },
   groups: [{ id: 'g1', kind: 'class', name: '2de B' }],
   teachers: [CHOICES.teachers[0]],
   replacedTeachers: [],
@@ -106,6 +112,90 @@ describe('Acting on a day', () => {
     await app.settle();
   };
 
+  it('shows what a teacher is asked for, and lets it be changed', async () => {
+    const absence = {
+      id: 'd1',
+      teacher: CHOICES.teachers[0],
+      kind: 'duty',
+      title: 'Jury',
+      startsOn: DAY,
+      startMinute: 480,
+      endsOn: DAY,
+      endMinute: 720,
+    };
+    await openDay({ absences: [absence] });
+    await app.click('Modifier l’absence de Hélène Faure');
+    expect(app.field('Objet').value).toBe('Jury');
+    expect(text()).not.toContain('Lire le motif');
+    app.type('Objet', 'Jury du bac');
+    await app.settle();
+    await press('Enregistrer');
+    const { request } = app.http.expectOne('/api/teacher-absences/d1');
+    expect(request.body).toEqual({
+      startsOn: DAY,
+      startMinute: 480,
+      endsOn: DAY,
+      endMinute: 720,
+      duty: 'Jury du bac',
+    });
+  });
+
+  it('moves a lesson to an hour that is pressed in the week', async () => {
+    await openDay({ pending: [lesson('a', { absentTeacherIds: ['t1'] })] });
+    await press('Autres choix');
+    await app.answer(`/api/occurrences/a/rooms?day=${DAY}&startMinute=600`, {
+      rooms: [],
+    });
+    await app.answer(
+      '/api/occurrences/a/places?from=2027-03-08&to=2027-03-22',
+      {
+        places: [
+          {
+            day: '2027-03-10',
+            startMinute: 480,
+            endMinute: 535,
+            isRoomFree: true,
+            crossesRecess: false,
+          },
+        ],
+        blocked: [],
+        exchanges: [],
+      },
+    );
+    await app.answer('/api/groups/g1/schedule?from=2027-03-08&to=2027-03-14', {
+      isPublished: true,
+      weeks: [],
+      slots: [2, 3].map((weekday) => ({
+        weekday,
+        startMinute: 480,
+        endMinute: 535,
+        hasBreakAfter: false,
+        hasRecessAfter: false,
+      })),
+      closures: [],
+      lessons: [lesson('a')],
+      duties: [],
+      bookings: [],
+      next: null,
+    });
+    app.element.querySelector<HTMLElement>('.ae-timetable__place')!.click();
+    await app.settle();
+    expect(app.field('Déplacer ce cours').value).toBe('2027-03-10 480');
+    await app.answer(
+      '/api/occurrences/a/rooms?day=2027-03-10&startMinute=480',
+      { rooms: [] },
+    );
+    await press('Enregistrer');
+    const { request } = app.http.expectOne('/api/occurrences/a/place');
+    expect(request.body).toEqual({
+      version: 3,
+      isUrgent: false,
+      day: '2027-03-10',
+      startMinute: 480,
+      roomIds: null,
+    });
+  });
+
   it('offers another room when only the room is missing', async () => {
     await openDay({
       pending: [lesson('a', { closedRoomIds: ['r1'] })],
@@ -155,9 +245,25 @@ describe('Acting on a day', () => {
     await press('Ajouter un cours');
     await app.answer(`/api/schedules/choices?day=${DAY}`, CHOICES);
     await app.answer('/api/subjects', [
-      { id: 's', name: 'Anglais', isActive: true },
+      { id: 's', name: 'Anglais', isActive: true, isGeneric: false },
+      { id: 'm', name: 'Réunion', isActive: true, isGeneric: true },
     ]);
-    await pick('Matière', 's');
+    await app.answer(`/api/days/${DAY}/staff`, {
+      people: [
+        {
+          id: 'k',
+          firstName: 'Karim',
+          lastName: 'Picard',
+          roles: ['supervisor'],
+        },
+      ],
+    });
+    expect(() => app.field('Nom du cours')).toThrowError();
+    await pick('Matière ou activité', 's');
+    expect(text()).not.toContain('Picard');
+    await pick('Matière ou activité', 'm');
+    expect(text()).toContain('Intervenants');
+    await tick('Picard Karim');
     await pick('Début', '10:00');
     await pick('Fin', '11:00');
     app.http.expectNone('/api/occurrences/check');
@@ -184,6 +290,8 @@ describe('Acting on a day', () => {
         groupIds: ['g1'],
         roomIds: [],
         isRoomPending: true,
+        subjectId: 'm',
+        teacherIds: ['k'],
         replaced: [{ id: 'a', version: 3 }],
       }),
     );

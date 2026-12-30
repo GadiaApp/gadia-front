@@ -869,6 +869,7 @@ describe('Classes', () => {
         ...subject,
         code: null,
         isActive: true,
+        isGeneric: false,
       })),
       {
         id: 's-old',
@@ -877,6 +878,7 @@ describe('Classes', () => {
         colour: 2,
         code: null,
         isActive: false,
+        isGeneric: false,
       },
     ];
     const fillPanel = async () => {
@@ -1180,7 +1182,7 @@ describe('Classes', () => {
         await signIn(JADE);
         await go(url);
         await app.answer('/api/subjects', [
-          { ...ENGLISH, code: null, isActive: true },
+          { ...ENGLISH, code: null, isActive: true, isGeneric: false },
           ...SUBJECTS,
         ]);
         await app.answer('/api/years/now/courses', YEAR_COURSES);

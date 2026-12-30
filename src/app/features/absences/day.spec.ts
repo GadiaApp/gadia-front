@@ -76,7 +76,13 @@ const UNCALLED = {
     groups: [{ id: 'a', kind: 'class', name: '1re A' }],
     teachers: [{ id: 't', firstName: 'Ada', lastName: 'Roux' }],
     rooms: [{ id: 'r', name: 'B204' }],
-    subject: { id: 's', name: 'Anglais', shortName: 'ANG', colour: 1 },
+    subject: {
+      id: 's',
+      name: 'Anglais',
+      shortName: 'ANG',
+      colour: 1,
+      isGeneric: false,
+    },
   },
 } as unknown as DayBoard['uncalled'][number];
 

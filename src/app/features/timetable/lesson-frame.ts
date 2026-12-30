@@ -10,6 +10,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import {
   AeBanner,
@@ -27,6 +28,7 @@ import {
   AeDetailBody,
   AeDetailLayout,
   AeFactList,
+  DetailFact,
   DetailState,
 } from '@gadia/aether-ui/timetable';
 import { Subscription } from 'rxjs';
@@ -36,7 +38,7 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { injectChange } from '@shared/change';
 import { counted } from '@shared/texts';
 
-import { peopleOf } from '../today/day-texts';
+import { BACK_TO_NORMAL, peopleOf } from '../today/day-texts';
 import { MoveForm } from '../today/move-form';
 import { HoursStep } from './hours-step';
 import { JoinStep } from './join-step';
@@ -44,7 +46,7 @@ import {
   factsOf,
   limitOf,
   OpenLesson,
-  statusOf,
+  statusesOf,
   StepResult,
   titleOf,
   whenOf,
@@ -77,7 +79,7 @@ const QUESTIONS: Record<Confirmed, { text: string; action: string }> = {
     action: 'Annuler ce cours',
   },
   restore: {
-    text: 'Le cours reprend son heure, son professeur et sa salle de l’emploi du temps.',
+    text: BACK_TO_NORMAL,
     action: 'Revenir au cours normal',
   },
   remove: {
@@ -95,13 +97,16 @@ const DONE: Record<Confirmed, string> = {
 /** On a phone, there is not enough room to choose these */
 const NEEDS_ROOM: Step[] = ['move', 'teachers', 'hours', 'join'];
 
+/** The hours are already under the heading of the small box, unless they were others */
+const isNews = ({ label, was }: DetailFact) => label !== 'Horaire' || !!was;
+
 const isConfirmed = (step: Step | null): step is Confirmed =>
   step !== null && step in QUESTIONS;
 
 /**
  * A timetable, and the detail of the lesson that is open in it. Everybody reads what the
- * timetable already says. Only those who can change a lesson ask the API for more, and see what
- * they can do.
+ * timetable already says, in a small box next to the lesson. Those who can act on the lesson have
+ * the drawer instead. Only those who can change it ask the API for more.
  */
 @Component({
   selector: 'gadia-lesson-frame',
@@ -125,11 +130,12 @@ const isConfirmed = (step: Step | null): step is Confirmed =>
   ],
   template: `
     <ae-detail-layout
+      [kind]="canAct() ? 'drawer' : 'popover'"
+      [width]="step() === 'move' ? '60rem' : undefined"
       [open]="lesson() !== null"
-      [key]="lesson()?.id ?? null"
       [heading]="heading()"
       [subtitle]="subtitle()"
-      [status]="status()"
+      [statuses]="statuses()"
       [colorClass]="color()"
       [state]="state()"
       [step]="stepName()"
@@ -176,7 +182,6 @@ const isConfirmed = (step: Step | null): step is Confirmed =>
             }
             @case ('move') {
               <gadia-move-form
-                #form
                 onlyMoves
                 [lesson]="dayLesson()!"
                 [shownAt]="open()!.shownAt"
@@ -184,16 +189,6 @@ const isConfirmed = (step: Step | null): step is Confirmed =>
                 (retried)="load()"
                 (done)="finish({ text: 'Cours ' + $event + '.', left: '' })"
               />
-              <button
-                aeButton
-                variant="primary"
-                class="self-start"
-                [disabled]="!form.isReady()"
-                [loading]="form.change.sending()"
-                (click)="form.save()"
-              >
-                Enregistrer
-              </button>
             }
             @case (null) {
               @if (left()) {
@@ -237,7 +232,19 @@ const isConfirmed = (step: Step | null): step is Confirmed =>
           }
         }
       </ng-template>
-      @if (step() === null && buttons().length) {
+      @if (moveForm(); as form) {
+        <ng-template aeDetailActions>
+          <button
+            aeButton
+            variant="primary"
+            [disabled]="!form.isReady()"
+            [loading]="form.change.sending()"
+            (click)="form.save()"
+          >
+            Enregistrer
+          </button>
+        </ng-template>
+      } @else if (step() === null && buttons().length) {
         <ng-template aeDetailActions>
           @for (button of buttons(); track button.step) {
             <button
@@ -286,6 +293,7 @@ export class LessonFrame {
   readonly changed = output<void>();
 
   protected readonly step = signal<Step | null>(null);
+  protected readonly moveForm = viewChild(MoveForm);
   protected readonly isUrgent = signal(false);
 
   /** Null while it is read, and for those who only read */
@@ -339,9 +347,9 @@ export class LessonFrame {
     const lesson = this.current();
     return lesson ? whenOf(lesson) : undefined;
   });
-  protected readonly status = computed(() => {
+  protected readonly statuses = computed(() => {
     const lesson = this.current();
-    return lesson ? statusOf(lesson, this.owner()) : undefined;
+    return lesson ? statusesOf(lesson, this.owner()) : [];
   });
   protected readonly color = computed(() => {
     const { subject } = this.lesson() ?? {};
@@ -351,9 +359,9 @@ export class LessonFrame {
   });
   protected readonly facts = computed(() => {
     const lesson = this.current();
-    return lesson
-      ? factsOf(lesson, this.owner(), this.open()?.lesson.pupilCount)
-      : [];
+    if (!lesson) return [];
+    const facts = factsOf(lesson, this.owner(), this.open()?.lesson.pupilCount);
+    return this.canAct() ? facts : facts.filter(isNews);
   });
   protected readonly note = computed(() => {
     const open = this.open();
@@ -422,6 +430,10 @@ export class LessonFrame {
       lesson.date < day || (lesson.date === day && lesson.endMinute <= minute);
     return !lesson.isCancelled && !lesson.isAway && !isOver;
   });
+
+  protected readonly canAct = computed(
+    () => this.canChange || this.canOnlyNote(),
+  );
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.pending.unsubscribe());

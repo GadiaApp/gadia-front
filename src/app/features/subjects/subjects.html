@@ -22,7 +22,7 @@
     </ae-banner>
   }
   @if (known(); as school) {
-    @if (!school.subjects.length) {
+    @if (!hasTaught()) {
       <div class="ae-card">
         <ae-empty-state icon="bookmarks-simple" heading="Aucune matière">
           @if (canImport()) {
@@ -51,7 +51,8 @@
           </ng-container>
         </ae-empty-state>
       </div>
-    } @else {
+    }
+    @if (school.subjects.length) {
       @if (gaps().length) {
         <ae-gaps heading="À compléter" label="Ce qui manque">
           @for (row of gaps(); track row.id) {
@@ -112,6 +113,9 @@
             <span class="flex items-center gap-2.5">
               <ae-subject-mark shape="block" [color]="row.subject.colour" />
               <strong>{{ row.name }}</strong>
+              @if (row.subject.isGeneric) {
+                <ae-badge>Activité</ae-badge>
+              }
             </span>
           </ng-template>
           <ng-template aeCell="shortName" let-row>{{

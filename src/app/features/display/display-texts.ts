@@ -115,6 +115,7 @@ export const substituteOf = ({
 export function boardOf({
   hours,
   rooms,
+  taken,
   lessons,
 }: PanelOf<'room_lessons'>): BoardRoom[] {
   return rooms.map(({ id, name }) => ({
@@ -126,7 +127,20 @@ export function boardOf({
           one.startMinute < endMinute &&
           one.endMinute > startMinute,
       );
-      const lesson = here.find((one) => !one.isCancelled) ?? here[0];
+      const held = here.find((one) => !one.isCancelled);
+      const other = taken.find(
+        (one) =>
+          one.roomId === id &&
+          one.startMinute < endMinute &&
+          one.endMinute > startMinute,
+      );
+      if (!held && other)
+        return {
+          classroom: other.kind === 'closure' ? 'Fermée' : 'Réservée',
+          subject: '',
+          plain: true,
+        };
+      const lesson = held ?? here[0];
       if (!lesson) return null;
       return {
         classroom: classroomOf(lesson.groups),

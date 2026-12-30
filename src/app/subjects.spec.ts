@@ -34,6 +34,7 @@ const subject = (
   code: null,
   colour,
   isActive: true,
+  isGeneric: false,
   ...more,
 });
 const SUBJECTS = [
@@ -49,7 +50,13 @@ const course = (
   weeklyMinutes: number | null = 180,
 ) => ({
   id,
-  subject: { id: subjectId, name: '', shortName: '', colour: 1 },
+  subject: {
+    id: subjectId,
+    name: '',
+    shortName: '',
+    colour: 1,
+    isGeneric: false,
+  },
   groups: [{ id: groupId, kind: 'class', name: groupId }],
   weeklyMinutes,
   teachers: [],

@@ -139,6 +139,7 @@ interface Sorting {
 
 import { LessonFrame } from './lesson-frame';
 import { previewOf } from './lesson-texts';
+import { listBookedTimes, previewOfBooking } from './room-bookings';
 
 /**
  * Every class, teacher or room of the school, for a day or a week, and who is free at an hour.
@@ -302,7 +303,8 @@ export class Overview {
 
   protected readonly empty = computed(() => {
     const { schedule } = this.known() ?? {};
-    if (!schedule || schedule.lessons.length) return null;
+    if (!schedule || schedule.lessons.length || this.booked().length)
+      return null;
     const next = lessonAfter(schedule, addDays(this.monday(), 6));
     if (!schedule.isPublished && !next)
       return {
@@ -327,9 +329,15 @@ export class Overview {
   protected readonly chosen = computed(
     () => this.find(this.chosenId() ?? '') ?? null,
   );
+  private readonly booked = computed(() => {
+    const { schedule } = this.known() ?? {};
+    return schedule ? listBookedTimes(schedule, this.dates()) : [];
+  });
   protected readonly preview = (id: string) => {
     const lesson = this.find(id);
-    return lesson ? previewOf(lesson, this.lines().kind) : null;
+    if (lesson) return previewOf(lesson, this.lines().kind);
+    const booked = this.booked().find((one) => one.id === id);
+    return booked ? previewOfBooking(booked) : null;
   };
 
   protected readonly printedOn = computed(() => {

@@ -9,10 +9,16 @@ export type SubjectTeacher = Response<'subject_teachers.index'>[number];
 export const colourName = (colour: number) =>
   SUBJECT_COLOR_NAMES.at(colour - 1) ?? '';
 
-/** The colour that the fewest subjects have, to tell a new one apart */
+/**
+ * The colour that the fewest subjects have, to tell a new one apart. Those that nobody teaches are
+ * rarely next to it.
+ */
 export function freeColour(subjects: Subject[]) {
   const uses = SUBJECT_COLOR_NAMES.map(
-    (_, index) => subjects.filter(({ colour }) => colour === index + 1).length,
+    (_, index) =>
+      subjects.filter(
+        ({ colour, isGeneric }) => !isGeneric && colour === index + 1,
+      ).length,
   );
   return uses.indexOf(Math.min(...uses)) + 1;
 }

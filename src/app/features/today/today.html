@@ -439,7 +439,7 @@
     @case ("restore") {
       <gadia-confirm-drawer
         heading="Revenir au cours normal ?"
-        text="Le cours reprend son heure, son professeur et sa salle de l’emploi du temps."
+        [text]="backToNormal"
         confirmLabel="Revenir au cours normal"
         [lesson]="lesson"
         [people]="peopleOf([lesson])"
