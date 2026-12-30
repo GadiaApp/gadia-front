@@ -21,16 +21,18 @@ export type Mark = 'present' | 'absent';
 export type Marks = ReadonlyMap<string, Mark | null>;
 
 /**
- * Everybody is there to begin with, like in a lesson, but for who was seen in the other place
+ * Everybody is there to begin with, like in a lesson, but for who was announced away or seen in the
+ * other place
  */
 export const startMarks = ({ pupils }: StudyCall): Marks =>
   new Map(
     pupils
       .filter(({ isRelative }) => !isRelative)
-      .map(({ pupil, isPresent, isElsewhere }) => {
+      .map(({ pupil, isPresent, isElsewhere, isAnnounced }) => {
         if (isPresent !== null)
           return [pupil.id, isPresent ? 'present' : 'absent'];
-        return [pupil.id, isElsewhere ? null : 'present'];
+        if (isElsewhere) return [pupil.id, null];
+        return [pupil.id, isAnnounced ? 'absent' : 'present'];
       }),
   );
 

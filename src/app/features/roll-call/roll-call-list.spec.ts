@@ -34,6 +34,7 @@ const pupil = (id: string, more: Partial<Pupil> = {}): Pupil => ({
   isAnnounced: false,
   arrivesAt: null,
   leavesAt: null,
+  expected: null,
   isRelative: false,
   exemption: null,
   attendance: null,
@@ -228,6 +229,22 @@ describe('List of a roll call', () => {
     const draft = noteDown(NONE, all[0], ABSENT);
     expect(doubtful(rollCall(all), draft)).toEqual([]);
     expect(doubtful(rollCall(all, true), NONE)).toEqual([]);
+  });
+
+  it('ticks what was announced, until the person says something else', () => {
+    const late: Noted = { state: 'late', lateMinutes: 20, exit: null };
+    const all = [
+      pupil('Ada', { isAnnounced: true, expected: ABSENT }),
+      pupil('Bo', { isAnnounced: true, arrivesAt: 625, expected: late }),
+      pupil('Cy'),
+    ];
+    const states = (draft: Draft) =>
+      entriesOf(rollCall(all), draft).map(({ state }) => state);
+    expect(states(NONE)).toEqual(['absent', 'late', 'present']);
+    expect(doubtful(rollCall(all), NONE)).toEqual([]);
+    const draft = noteDown(NONE, all[0], PRESENT);
+    expect(states(draft)).toEqual(['present', 'late', 'present']);
+    expect(idsOf(doubtful(rollCall(all), draft))).toEqual(['Ada']);
   });
 
   it('keeps a delay within the lesson', () => {
