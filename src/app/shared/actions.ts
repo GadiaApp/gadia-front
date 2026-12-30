@@ -25,6 +25,8 @@ export const ACTION_NAMES: Record<Action, string> = {
   'timetable.change':
     'Noter les absences des professeurs et les sorties, et changer les cours du jour',
   'lesson.note': 'Écrire un mot aux élèves sur ses propres cours',
+  'lesson.room':
+    'Choisir la salle de ses propres cours, quand elle est à choisir',
   'room.book': 'Demander une salle ou du matériel',
   'attendance.call': 'Faire l’appel',
   'attendance.correct':

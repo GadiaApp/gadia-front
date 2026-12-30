@@ -97,6 +97,8 @@ const TEXTS: Record<string, string> = {
   E_LESSON_BEGUN: 'Ce cours a déjà commencé : il ne peut plus changer.',
   E_LESSON_CANCELLED:
     'Ce cours est annulé. Revenez d’abord au cours normal pour le changer.',
+  E_ROOM_TYPE:
+    'La salle de ce cours est décidée par l’établissement : vous ne pouvez pas la choisir.',
   E_LESSON_CLASH:
     'Ce n’est plus possible : un professeur, une classe ou une salle vient d’être pris à cette heure.',
   E_LESSON_CALLED:

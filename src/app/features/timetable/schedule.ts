@@ -291,10 +291,19 @@ export function momentsOf(lessons: Lesson[], { day, minute }: Moment) {
   ]);
 }
 
-const roomOf = ({ rooms, isRoomPending }: Lesson) =>
-  isRoomPending
-    ? 'À confirmer'
-    : rooms.map(({ name }) => name).join(', ') || undefined;
+/** The timetable only gives a type of room, and nobody has said which one yet */
+export const awaitsRoom = ({
+  roomType,
+  rooms,
+  isRoomPending,
+}: Pick<Lesson, 'roomType' | 'rooms' | 'isRoomPending'>) =>
+  roomType !== null && !rooms.length && !isRoomPending;
+
+function roomOf(lesson: Lesson) {
+  if (lesson.isRoomPending) return 'À confirmer';
+  if (awaitsRoom(lesson)) return 'À choisir';
+  return lesson.rooms.map(({ name }) => name).join(', ') || undefined;
+}
 
 /** A lesson as the parts of Aether show it, without its day */
 export function showLesson(

@@ -45,6 +45,7 @@ const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  roomType: null,
   planned: null,
   subject: {
     id: 's1',
@@ -447,6 +448,7 @@ describe('What differs from the usual week', () => {
     const several = lesson('a', {
       hasOtherTeachers: true,
       hasOtherRooms: true,
+      roomType: null,
       planned,
     });
     const kinds = changesOf(several, 'pupil').map(({ kind }) => kind);
