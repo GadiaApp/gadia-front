@@ -9,6 +9,7 @@ import { Response } from '@core/api-client';
 import { counted, listed } from '@shared/texts';
 
 import {
+  awaitsRoom,
   changesOf,
   fullDay,
   headingOf,
@@ -32,8 +33,12 @@ export interface StepResult {
 
 const names = (rows: { name: string }[]) =>
   listed(rows.map(({ name }) => name));
-const roomless = ({ isRoomPending }: Lesson) =>
-  isRoomPending ? 'Salle à confirmer' : 'Sans salle';
+function roomless(lesson: Lesson) {
+  if (lesson.isRoomPending) return 'Salle à confirmer';
+  return awaitsRoom(lesson)
+    ? `Salle à choisir (${lesson.roomType})`
+    : 'Sans salle';
+}
 const missingPeople = ({ subject }: Lesson) =>
   subject.isGeneric ? 'Sans intervenant' : 'Professeur à venir';
 const people = (rows: Lesson['teachers']) =>
@@ -193,13 +198,19 @@ const REASONS: Record<Skipped[number]['reason'], string> = {
  * The weeks where the same change could not be made. Empty when it was made everywhere. "was" is
  * what these lessons keep.
  */
-export function describeSkipped(skipped: Skipped, was: string) {
+export function describeSkipped(skipped: Skipped, was?: string) {
   if (!skipped.length) return '';
   const days = skipped.map(
     ({ day, reason }) => `${fullDay(day).toLowerCase()} (${REASONS[reason]})`,
   );
-  const count = counted(skipped.length, 'cours garde', 'cours gardent');
-  return `${count} ${was} : ${listed(days)}.`;
+  const count = was
+    ? `${counted(skipped.length, 'cours garde', 'cours gardent')} ${was}`
+    : counted(
+        skipped.length,
+        'cours reste comme avant',
+        'cours restent comme avant',
+      );
+  return `${count} : ${listed(days)}.`;
 }
 
 type Duty = Response<'schedules.teacher'>['duties'][number];

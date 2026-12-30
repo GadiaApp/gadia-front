@@ -227,6 +227,7 @@ const PARTS: Record<Action, string> = {
   'pupil.timetable': 'l’emploi du temps',
   'timetable.change': 'les cours du jour',
   'lesson.note': 'le mot d’un cours',
+  'lesson.room': 'la salle d’un cours',
   'room.book': 'les réservations',
   'attendance.call': 'l’appel d’un cours',
   'attendance.correct': 'l’appel d’un cours passé',

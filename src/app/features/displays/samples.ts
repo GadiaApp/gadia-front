@@ -49,6 +49,7 @@ const POSTER = `data:image/svg+xml,${encodeURIComponent(
 const SAMPLES: Record<ChosenKind, object> = {
   room_lessons: {
     taken: [],
+    waiting: [],
     hours: [
       { startMinute: 480, endMinute: 535 },
       { startMinute: 540, endMinute: 595 },

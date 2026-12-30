@@ -5,6 +5,8 @@ import {
   FreeRoomGroup,
 } from '@gadia/aether-ui/displays';
 
+import { counted } from '@shared/texts';
+
 import { DisplayContent } from './display-client';
 
 type Panel = DisplayContent['pages'][number]['panels'][number];
@@ -111,14 +113,58 @@ export const substituteOf = ({
 }: Pick<Lesson, 'isSubstituted' | 'teachers'>) =>
   isSubstituted && teachers.length ? teachers.join(', ') : undefined;
 
-/** One line for each room, one column for each hour. A lesson of two hours is in both. */
-export function boardOf({
-  hours,
-  rooms,
-  taken,
-  lessons,
-}: PanelOf<'room_lessons'>): BoardRoom[] {
-  return rooms.map(({ id, name }) => ({
+type Board = PanelOf<'room_lessons'>;
+type Hour = Pick<Lesson, 'startMinute' | 'endMinute'>;
+
+const isDuring = (one: Hour, hour: Hour) =>
+  one.startMinute < hour.endMinute && one.endMinute > hour.startMinute;
+
+/** Names that a cell has room for */
+const MOST_NAMES = 4;
+
+function fewOf(names: string[]) {
+  const all = [...new Set(names)];
+  const left = all.length - MOST_NAMES;
+  return left > 0
+    ? `${all.slice(0, MOST_NAMES).join(', ')} et ${counted(left, 'autre')}`
+    : all.join(', ');
+}
+
+/**
+ * The pupils still see that their lesson takes place, before anybody has said where. An hour
+ * without any stays empty: there is no room that would be free.
+ */
+function waitingLine({ hours, waiting }: Board): BoardRoom[] {
+  const lessons = hours.map((hour) => {
+    const here = waiting.filter((one) => isDuring(one, hour));
+    if (!here.length) return { classroom: '', subject: '', plain: true };
+    return {
+      ...cellOf(here[0]),
+      classroom: fewOf(here.map(({ groups }) => classroomOf(groups))),
+      subject: fewOf(here.map(({ subject }) => subject)),
+      substitute: undefined,
+    };
+  });
+  const isEmpty = lessons.every(({ classroom }) => !classroom);
+  return isEmpty ? [] : [{ room: 'À choisir', lessons }];
+}
+
+const cellOf = (lesson: Omit<Lesson, 'roomId'>) => ({
+  classroom: classroomOf(lesson.groups),
+  subject: lesson.subject,
+  code: lesson.subjectCode,
+  color: lesson.colour,
+  cancelled: lesson.isCancelled,
+  substitute: substituteOf(lesson),
+});
+
+/**
+ * One line for each room, one column for each hour. A lesson of two hours is in both. Those that
+ * wait for a room come last.
+ */
+export function boardOf(board: Board): BoardRoom[] {
+  const { hours, rooms, taken, lessons } = board;
+  const known = rooms.map(({ id, name }) => ({
     room: name,
     lessons: hours.map(({ startMinute, endMinute }) => {
       const here = lessons.filter(
@@ -141,17 +187,10 @@ export function boardOf({
           plain: true,
         };
       const lesson = held ?? here[0];
-      if (!lesson) return null;
-      return {
-        classroom: classroomOf(lesson.groups),
-        subject: lesson.subject,
-        code: lesson.subjectCode,
-        color: lesson.colour,
-        cancelled: lesson.isCancelled,
-        substitute: substituteOf(lesson),
-      };
+      return lesson ? cellOf(lesson) : null;
     }),
   }));
+  return [...known, ...waitingLine(board)];
 }
 
 /** Changes of the day, as they are written on their line */
