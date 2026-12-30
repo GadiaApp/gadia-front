@@ -458,13 +458,16 @@ describe('Timetable', () => {
         .querySelector('ae-detail-layout :is(dialog, .ae-lookup)')!
         .textContent!.replace(/\s+/g, ' ');
 
+    /** Nobody presses a lesson out of the window: what is shown about it would close at once */
     async function openLesson(account: object) {
       await open('/emploi-du-temps/classes/g1', account);
       await app.answer('/api/schedules/choices?day=2027-03-09', CHOICES);
       await app.answer(`/api/groups/g1/schedule?${WEEK}`, schedule(LESSONS));
-      app.element
-        .querySelector<HTMLElement>('ae-schedule-week [data-preview]')!
-        .click();
+      const pressed = app.element.querySelector<HTMLElement>(
+        'ae-schedule-week [data-preview]',
+      )!;
+      pressed.scrollIntoView({ block: 'center' });
+      pressed.click();
       await app.settle();
     }
 

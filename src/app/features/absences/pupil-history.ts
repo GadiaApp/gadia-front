@@ -47,7 +47,8 @@ import {
   stateOf,
 } from './absence-texts';
 import { Exemption, ExemptionDrawer } from './exemption-drawer';
-import { FamilyMessages } from './family-messages';
+import { AnnounceDrawer } from './announce-drawer';
+import { FamilyMessage, FamilyMessages } from './family-messages';
 import { countYear, exemptionDays, thresholdText } from './half-day-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
 import { LeaveDrawer } from './leave-drawer';
@@ -65,6 +66,7 @@ type PastAbsence = History['absences'][number];
   imports: [
     AeAbsenceFileChip,
     AeActions,
+    AnnounceDrawer,
     AeAttendanceChip,
     AeBadge,
     AeBanner,
@@ -94,7 +96,12 @@ type PastAbsence = History['absences'][number];
           <p class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
         </div>
         @if (history()) {
-          <button aeButton (click)="write()">Faire un courrier</button>
+          <div class="flex flex-wrap gap-2">
+            <button aeButton (click)="write()">Faire un courrier</button>
+            <button aeButton variant="primary" (click)="isAnnouncing.set(true)">
+              Annoncer une absence
+            </button>
+          </div>
         }
       </div>
       @if (problem()) {
@@ -191,10 +198,13 @@ type PastAbsence = History['absences'][number];
             }
             @if (known.statements.length) {
               <section class="flex flex-col gap-3" aria-labelledby="messages">
-                <h2 id="messages" class="ae-heading">Messages de la famille</h2>
+                <h2 id="messages" class="ae-heading">
+                  Annonces et messages de la famille
+                </h2>
                 <gadia-family-messages
                   withPeriod
                   [messages]="known.statements"
+                  (withdrawn)="withdraw($event)"
                 />
               </section>
             }
@@ -355,6 +365,13 @@ type PastAbsence = History['absences'][number];
           (closed)="handled.set(null)"
         />
       }
+      @if (isAnnouncing()) {
+        <gadia-announce-drawer
+          [pupil]="history()!.pupil"
+          (done)="finish($event)"
+          (closed)="isAnnouncing.set(false)"
+        />
+      }
       @if (isChangingLeave()) {
         <gadia-leave-drawer
           [pupils]="[history()!.pupil]"
@@ -447,6 +464,7 @@ export class PupilHistory {
   );
   protected readonly isExempting = signal(false);
   protected readonly isChangingLeave = signal(false);
+  protected readonly isAnnouncing = signal(false);
   protected readonly topic = signal<LetterTopic | null>(null);
   protected readonly exempted = signal<Exemption | undefined>(undefined);
   protected readonly summary = computed(() => {
@@ -530,10 +548,23 @@ export class PupilHistory {
     this.exempted.set(undefined);
   }
 
+  protected withdraw({ id }: FamilyMessage) {
+    this.change.send(
+      this.api.call('absence_statements.withdraw', { params: { id } }),
+      () => this.finish('Annonce retirée.'),
+      (failure) => {
+        const text = describeFailure(failure);
+        this.problem.set(text);
+        return text;
+      },
+    );
+  }
+
   protected finish(text: string) {
     this.handled.set(null);
     this.topic.set(null);
     this.isChangingLeave.set(false);
+    this.isAnnouncing.set(false);
     this.closeExemption();
     this.toaster.show(text, { tone: 'success' });
     this.load();

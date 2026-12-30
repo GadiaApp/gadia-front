@@ -102,8 +102,12 @@ test('follows an absence from the roll call to the decision', async ({
   });
   await drawer.getByLabel('Motif').selectOption({ index: 1 });
   await drawer.getByLabel('Note, facultative').fill('Vu avec sa mère.');
+  await drawer
+    .getByRole('radio', { name: 'Absent toute la journée' })
+    .press('Space');
   await drawer.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(drawer).toBeHidden();
+  await expect(away.getByText(/pour la journée/).first()).toBeVisible();
   await expect(away.getByText('Absence justifiée').first()).toBeVisible();
 
   await away.getByRole('button').first().click();
@@ -120,7 +124,7 @@ test('follows an absence from the roll call to the decision', async ({
     path: `.e2e/absences-pupil-${project.name}.png`,
     fullPage: true,
   });
-  await page.getByRole('button', { name: /^Modifier/ }).click();
+  await page.getByRole('button', { name: /^Modifier l’absence/ }).click();
   await drawer.getByRole('radio', { name: 'Refusée' }).press('Space');
   await drawer.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Refusée')).toBeVisible();

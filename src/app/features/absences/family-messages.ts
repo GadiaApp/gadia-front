@@ -4,8 +4,9 @@ import {
   Component,
   computed,
   input,
+  output,
 } from '@angular/core';
-import { AeLink } from '@gadia/aether-ui';
+import { AeButton, AeLink } from '@gadia/aether-ui';
 
 import { Response } from '@core/api-client';
 import { formatMoment } from '@shared/dates';
@@ -17,23 +18,25 @@ export type FamilyMessage =
   Response<'absence_statements.index'>['statements'][number];
 
 /**
- * What the guardians have written about an absence, each one under their name. Only the school life
- * and the management read it.
+ * What the guardians have written about an absence, each one under their name, and what the school
+ * has noted for them. Only the school life and the management read it.
  */
 @Component({
   selector: 'gadia-family-messages',
-  imports: [AeLink],
+  imports: [AeButton, AeLink],
   template: `
     <ul class="flex flex-col gap-3">
       @for (one of latestFirst(); track one.id) {
         <li class="ae-card flex flex-col gap-1 p-3">
           <p class="ae-ui">
-            <strong>{{ nameOf(one.author) }}</strong>&ngsp;<span
-              class="ae-small ae-muted"
-              >{{ formatMoment(one.sentAt) }}</span
+            <strong>{{
+              one.isFromSchool ? 'Noté par le lycée' : nameOf(one.author)
+            }}</strong>&ngsp;<span class="ae-small ae-muted"
+              >{{ one.isFromSchool ? nameOf(one.author) + ', ' : ''
+              }}{{ formatMoment(one.sentAt) }}</span
             >
           </p>
-          @if (withPeriod()) {
+          @if (withPeriod() || one.isFromSchool) {
             <p class="ae-small ae-muted">{{ writePeriod(one) }}</p>
           }
           @if (one.reason) {
@@ -53,6 +56,18 @@ export type FamilyMessage =
               ></a
             >
           }
+          @if (withPeriod() && one.isFromSchool) {
+            <button
+              aeButton
+              size="sm"
+              class="self-start"
+              (click)="withdrawn.emit(one)"
+            >
+              Retirer<span class="ae-sr">
+                l’annonce : {{ writePeriod(one) }}</span
+              >
+            </button>
+          }
         </li>
       }
     </ul>
@@ -64,6 +79,9 @@ export class FamilyMessages {
 
   /** Outside of an absence, the days it is about */
   readonly withPeriod = input(false, { transform: booleanAttribute });
+
+  /** Only what the school has noted: the message of a parent is theirs */
+  readonly withdrawn = output<FamilyMessage>();
 
   protected readonly nameOf = nameOf;
   protected readonly formatMoment = formatMoment;

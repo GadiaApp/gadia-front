@@ -98,7 +98,14 @@ export function describeExit({ to, minute, returnMinute }: Exit) {
 }
 
 /** Why a pupil may be away. A teacher never reads what the family has written. */
-export function doubtOf({ absentSince, isAnnounced }: Pupil) {
+export function doubtOf({
+  absentSince,
+  isAnnounced,
+  arrivesAt,
+  leavesAt,
+}: Pupil) {
+  if (arrivesAt) return `Arrivée prévue à ${writeMinute(arrivesAt)}`;
+  if (leavesAt) return `Départ prévu à ${writeMinute(leavesAt)}`;
   if (isAnnounced) return 'Absence annoncée';
   return absentSince === null
     ? undefined

@@ -192,6 +192,8 @@ const ROUTES = {
   'pupil_follow_up.exempt': ['POST', '/api/exemptions'],
   'pupil_follow_up.change_exemption': ['PUT', '/api/exemptions/:id'],
   'pupil_follow_up.remove_exemption': ['DELETE', '/api/exemptions/:id'],
+  'absence_statements.create': ['POST', '/api/pupils/:id/statements'],
+  'absence_statements.withdraw': ['DELETE', '/api/absence-statements/:id'],
   'study.day': ['GET', '/api/study/:day'],
   'study.show': ['GET', '/api/study/:day/:startMinute/:endMinute/:place'],
   'study.write': ['PUT', '/api/study/:day/:startMinute/:endMinute/:place'],

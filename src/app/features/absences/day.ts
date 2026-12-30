@@ -69,6 +69,7 @@ import {
   uncalledClasses,
   writeHours,
 } from './absence-texts';
+import { AnnounceDrawer } from './announce-drawer';
 import { AbsenceExport } from './export-dialog';
 import { monthBefore, thresholdText } from './half-day-texts';
 import { HandleDrawer, ToHandle } from './handle-drawer';
@@ -111,6 +112,7 @@ const compareNames = (one: string, other: string) =>
     AbsenceExport,
     AeAbsenceFileChip,
     AeActions,
+    AnnounceDrawer,
     AeAttendanceChip,
     AeBadge,
     AeBanner,
@@ -208,6 +210,7 @@ export class AbsencesOfDay {
     this.toFollow().slice(0, MOST_WAITING),
   );
   protected readonly isExporting = signal(false);
+  protected readonly isAnnouncing = signal(false);
 
   /** Families that were warned some days ago and have not answered */
   private readonly unanswered = signal<Unanswered | null>(null);
@@ -437,6 +440,7 @@ export class AbsencesOfDay {
   protected finish(text: string) {
     this.handled.set(null);
     this.warned.set(null);
+    this.isAnnouncing.set(false);
     this.topic.set(null);
     this.selected.set([]);
     this.toaster.show(text, { tone: 'success' });
@@ -474,6 +478,19 @@ export class AbsencesOfDay {
     return `${fullDay(date)}, ${writeHours(startMinute, endMinute).toLowerCase()}`;
   }
 
+  /** What the family or a colleague has said of the end of an absence that goes on */
+  private returnOf({ pupil, startMinute, isOver }: DayAbsence) {
+    if (isOver || !this.isToday()) return '';
+    const said = (this.board()?.announced ?? [])
+      .filter((one) => one.pupil.id === pupil.id)
+      .flatMap(({ hours }) => hours)
+      .find((one) => one.startMinute <= startMinute);
+    if (!said || said.endMinute <= this.now().minute) return '';
+    return said.endMinute === DAY_MINUTES
+      ? 'pour la journée'
+      : `retour prévu à ${writeMinute(said.endMinute)}`;
+  }
+
   protected hoursOf({ hours }: DayBoard['announced'][number]) {
     return listed(
       hours.map(({ startMinute, endMinute }) =>
@@ -489,7 +506,9 @@ export class AbsencesOfDay {
   }
 
   protected spanOf(absence: DayAbsence) {
-    return spanOf(absence, this.now());
+    const span = spanOf(absence, this.now());
+    const back = this.returnOf(absence);
+    return back ? `${span}, ${back}` : span;
   }
 
   protected namesOf({ groups, subject }: Uncalled) {

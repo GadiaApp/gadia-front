@@ -41,6 +41,7 @@ import {
   Reason,
   spanOf,
 } from './absence-texts';
+import { End, endOf } from './announce-texts';
 import { FamilyMessage, FamilyMessages } from './family-messages';
 
 /** One absence with its pupil, as it was when the drawer opened */
@@ -76,6 +77,13 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
   { value: 'open', label: 'À traiter' },
   { value: 'accepted', label: 'Acceptée' },
   { value: 'refused', label: 'Refusée' },
+];
+
+const ENDS: ChoiceOption<End>[] = [
+  { value: 'unchanged', label: 'Comme dans les appels' },
+  { value: 'arrived', label: 'Déjà arrivé au lycée' },
+  { value: 'expected', label: 'Arrivera plus tard' },
+  { value: 'whole', label: 'Absent toute la journée' },
 ];
 
 /**
@@ -174,6 +182,33 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
               (input)="familyMessage.set(question.value)"
             ></textarea>
           </ae-field>
+        }
+        @if (alone()) {
+          <div class="flex flex-col gap-2">
+            <p class="ae-label" aria-hidden="true">Fin de l’absence</p>
+            <ae-radio-group
+              label="Fin de l’absence"
+              [options]="ends()"
+              [(value)]="end"
+            />
+            @if (end() === 'arrived' || end() === 'expected') {
+              <ae-field
+                [label]="
+                  end() === 'arrived' ? 'Heure d’arrivée' : 'Heure prévue'
+                "
+                [help]="endHelp()"
+                [error]="isTried() ? ending().problem : undefined"
+              >
+                <input
+                  #hour
+                  aeInput
+                  type="time"
+                  [value]="time()"
+                  (input)="time.set(hour.value)"
+                />
+              </ae-field>
+            }
+          </div>
         }
         <ae-field label="Motif" [help]="reasonHelp()">
           <select #why aeInput (change)="reasonId.set(why.value)">
@@ -353,8 +388,30 @@ export class HandleDrawer implements OnInit {
       familyMessage: this.familyMessage(),
     }),
   );
+  protected readonly end = signal<End | null>('unchanged');
+  protected readonly time = signal('');
+  private readonly isToday = computed(
+    () => this.alone()?.date === momentOf(new Date()).day,
+  );
+  protected readonly ends = computed(() =>
+    ENDS.filter(
+      ({ value }) =>
+        this.isToday() || value === 'unchanged' || value === 'arrived',
+    ),
+  );
+  protected readonly endHelp = computed(() =>
+    this.end() === 'arrived'
+      ? 'Le cours commencé avant cette heure passe en retard, et les suivants en présent.'
+      : 'Les professeurs concernés le verront dans leur appel.',
+  );
+  protected readonly ending = computed(() =>
+    endOf(this.end()!, this.time(), {
+      startMinute: this.alone()?.startMinute ?? 0,
+      now: this.isToday() ? momentOf(new Date()).minute : null,
+    }),
+  );
   protected readonly hasChange = computed(
-    () => Object.keys(this.decision()).length > 0,
+    () => Object.keys(this.decision()).length > 0 || this.end() !== 'unchanged',
   );
   protected readonly isAsked = computed(() => this.familyState() === 'asked');
   protected readonly isQuestionNeeded = computed(
@@ -414,11 +471,17 @@ export class HandleDrawer implements OnInit {
     this.isTried.set(true);
     if (!this.hasChange() || this.isReasonNeeded()) return;
     if (this.isQuestionNeeded()) return;
+    const { until, problem } = this.ending();
+    if (problem) return;
     const absences = this.absences().map(({ id, handling }) => ({
       id,
       version: handling.version,
     }));
-    const body = { absences, ...this.decision() };
+    const body = {
+      absences,
+      ...this.decision(),
+      ...(until !== null && { until }),
+    };
     this.change.send(this.api.call('pupil_absences.decide', { body }), () =>
       this.done.emit(
         absences.length > 1

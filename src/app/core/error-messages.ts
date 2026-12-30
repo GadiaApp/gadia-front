@@ -104,6 +104,7 @@ const TEXTS: Record<string, string> = {
   E_LESSON_NOT_BEGUN: 'L’appel s’ouvre au début du cours.',
   E_ROLL_CALL_PARTIAL:
     'Vous ne suivez pas tous les élèves de ce cours : le professeur termine l’appel.',
+  E_ARRIVAL_INVALID: 'Cette heure ne tombe pas pendant l’absence. Vérifiez-la.',
   E_ATTENDANCE_INVALID:
     'Un retard ou une sortie dépasse la durée du cours. Corrigez-le, puis réessayez.',
   E_ROLL_CALL_FINISHED:

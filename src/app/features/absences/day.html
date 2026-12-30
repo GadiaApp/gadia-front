@@ -13,6 +13,9 @@
           Exporter
         </button>
         <a aeButton routerLink="/absences/regimes">Régimes et sorties</a>
+        <button aeButton variant="primary" (click)="isAnnouncing.set(true)">
+          Annoncer une absence
+        </button>
       }
       @if (canMove) {
         <div class="flex items-center gap-2">
@@ -436,6 +439,16 @@
                   {{ listedName(one.pupil) }}, {{ classOf(one.pupil) }}
                 </p>
                 <p class="ae-small ae-muted">Annoncée : {{ hoursOf(one) }}</p>
+                @if (canHandle) {
+                  <a
+                    aeLink
+                    class="ae-small"
+                    [routerLink]="['/absences/eleves', one.pupil.id]"
+                    >Voir ou retirer<span class="ae-sr">
+                      l’annonce de {{ nameOf(one.pupil) }}</span
+                    ></a
+                  >
+                }
               </div>
               <ae-absence-file-chip state="announced" />
             </li>
@@ -482,6 +495,12 @@
       [topic]="known"
       (done)="finish($event)"
       (closed)="topic.set(null)"
+    />
+  }
+  @if (isAnnouncing()) {
+    <gadia-announce-drawer
+      (done)="finish($event)"
+      (closed)="isAnnouncing.set(false)"
     />
   }
   @if (isExporting()) {
