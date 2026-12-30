@@ -429,8 +429,44 @@ describe('Timetable', () => {
       schedule([LESSONS[1]]),
     );
     expect(app.title()).toBe('Enzo Rey');
-    await app.click('Imprimer');
-    expect(app.page.print).toHaveBeenCalled();
+    await app.click('La semaine affichée');
+    expect(app.page.print).toHaveBeenCalledTimes(1);
+    const sheet = () =>
+      app.element
+        .querySelector('[data-print]')!
+        .textContent!.replace(/\s+/g, ' ');
+    expect(sheet()).toContain('du 8 au 12 mars');
+    await app.click('L’année, semaine type');
+    const { subject, teachers, groups, rooms } = LESSONS[1];
+    const usual = (id: string, week: 'a' | 'b', name: string) => ({
+      id,
+      week,
+      teachers,
+      groups,
+      rooms,
+      isRoomPending: false,
+      weekday: 2,
+      startMinute: 535,
+      endMinute: 590,
+      subject: { ...subject, name },
+    });
+    await app.answer('/api/teachers/t2/typical-week', {
+      period: { startsOn: '2026-09-01', endsOn: '2027-07-03' },
+      slots: SLOTS,
+      lessons: [usual('x', 'a', 'Latin'), usual('y', 'b', 'Grec')],
+    });
+    expect(app.page.print).toHaveBeenCalledTimes(2);
+    expect(sheet()).toContain('Emploi du temps de l’année');
+    expect(sheet()).toContain('Semaine A');
+    const [first, second] = app.element
+      .querySelector('[data-print]')!
+      .querySelectorAll<HTMLElement>('li');
+    expect(parseFloat(second.style.top)).toBe(
+      parseFloat(first.style.top) + parseFloat(first.style.height),
+    );
+    window.dispatchEvent(new Event('afterprint'));
+    await app.settle();
+    expect(sheet()).toContain('du 8 au 12 mars');
   });
 
   describe('a lesson that opens', () => {

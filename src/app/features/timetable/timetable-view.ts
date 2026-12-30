@@ -1,5 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +8,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  Injector,
   input,
   output,
   signal,
@@ -18,6 +20,9 @@ import {
   AeButton,
   AeEmptyState,
   AeIconButton,
+  AeMenu,
+  AeMenuItem,
+  AePanelTrigger,
   AeSkeletonRows,
   isWideScreen,
 } from '@gadia/aether-ui';
@@ -33,7 +38,7 @@ import {
   LessonChange,
   ScheduleLesson,
 } from '@gadia/aether-ui/timetable';
-import { forkJoin, of, Subscription } from 'rxjs';
+import { finalize, forkJoin, of, Subscription } from 'rxjs';
 
 import { ApiFailure } from '@core/api-client';
 import { BrowserPage } from '@core/browser-page';
@@ -63,6 +68,7 @@ import {
   weekLetter,
   writeMinute,
 } from './schedule';
+import { showTypicalWeek, TypicalWeek } from './typical-week';
 import { CalendarDrawer } from './calendar-drawer';
 import { LessonFrame } from './lesson-frame';
 import { describeDuty, previewOf } from './lesson-texts';
@@ -97,6 +103,9 @@ const SHEET = { height: 610, hour: 86 };
     AeDayPicker,
     AeEmptyState,
     AeIconButton,
+    AeMenu,
+    AeMenuItem,
+    AePanelTrigger,
     AeLessonPause,
     AeLessonRow,
     AePrintSheet,
@@ -114,6 +123,7 @@ const SHEET = { height: 610, hour: 86 };
 export class TimetableView {
   private readonly reader = inject(ScheduleReader);
   private readonly school = inject(School);
+  private readonly injector = inject(Injector);
   protected readonly page = inject(BrowserPage);
   protected readonly isWide = isWideScreen();
   protected readonly counted = counted;
@@ -136,6 +146,10 @@ export class TimetableView {
   protected readonly schedule = signal<Schedule | null>(null);
   protected readonly coming = signal<Lesson[] | null>(null);
   protected readonly problem = signal('');
+
+  /** The usual week, only while it is printed */
+  private readonly typical = signal<TypicalWeek | null>(null);
+  protected readonly isPreparing = signal(false);
 
   /** The lesson whose detail is open, while the week that is shown has it */
   protected readonly chosenId = signal<string | null>(null);
@@ -176,16 +190,21 @@ export class TimetableView {
   protected readonly printed = computed(() => {
     const schedule = this.schedule();
     if (!schedule) return null;
-    const week = this.withBooked(schedule, null);
+    const typical = this.typical();
+    const { name } = this.school.identity() ?? {};
+    const week = typical
+      ? showTypicalWeek(typical, this.owner().kind)
+      : { ...this.withBooked(schedule, null), title: this.weekName() };
     const hours = [...week.slots, ...week.lessons];
     const length =
       Math.max(...hours.map(({ to }) => to)) -
       Math.min(...hours.map(({ from }) => from));
-    const { name } = this.school.identity() ?? {};
     return {
       ...week,
       hourHeight: Math.min(SHEET.hour, Math.floor(SHEET.height / length)),
-      subtitle: [name, this.weekName()].filter(Boolean).join(', '),
+      subtitle: name
+        ? `${name}, ${week.title[0].toLowerCase()}${week.title.slice(1)}`
+        : week.title[0].toUpperCase() + week.title.slice(1),
     };
   });
   protected readonly printedOn = computed(() => {
@@ -342,6 +361,32 @@ export class TimetableView {
 
   private find(id: string) {
     return this.schedule()?.lessons.find((lesson) => lesson.id === id);
+  }
+
+  /** The sheet is drawn before the browser prints it, then the one of the week comes back */
+  protected printYear() {
+    this.isPreparing.set(true);
+    this.problem.set('');
+    this.reader
+      .readTypical(this.owner())
+      .pipe(finalize(() => this.isPreparing.set(false)))
+      .subscribe({
+        next: (typical) => {
+          if (!typical.lessons.length) {
+            this.problem.set('L’emploi du temps de l’année est encore vide.');
+            return;
+          }
+          this.typical.set(typical);
+          window.addEventListener('afterprint', () => this.typical.set(null), {
+            once: true,
+          });
+          afterNextRender(() => this.page.print(), {
+            injector: this.injector,
+          });
+        },
+        error: (failure: ApiFailure) =>
+          this.problem.set(describeFailure(failure)),
+      });
   }
 
   protected reload() {

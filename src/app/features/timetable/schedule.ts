@@ -115,6 +115,8 @@ const isGivenTogether = ({ teachers, replacedTeachers }: Lesson) =>
 
 export interface Change {
   kind: CourseChange;
+  /** In a few words, for a preview */
+  short: string;
   /** Said next to the lesson, which already shows its room and its hour */
   text: string;
   /** Said alone, in a list */
@@ -128,6 +130,7 @@ function roomChange({ rooms, hasOtherRooms, isRoomPending }: Lesson): Change[] {
   return [
     {
       kind: 'room',
+      short: 'Salle changée',
       text: 'Salle changée',
       alone: names ? `Salle changée : ${names}` : 'Salle retirée',
     },
@@ -142,17 +145,16 @@ function timeChange({
   endMinute,
 }: Lesson): Change[] {
   if (!planned) return [];
-  const hour = writeMinute(planned.startMinute);
+  const hours = `de ${writeMinute(planned.startMinute)} à ${writeMinute(planned.endMinute)}`;
   const isSameTime =
     planned.date === date &&
     planned.startMinute < endMinute &&
     startMinute < planned.endMinute;
-  const text = isSameTime
-    ? `Heures changées, prévu de ${hour} à ${writeMinute(planned.endMinute)}`
-    : planned.date === date
-      ? `Déplacé, prévu à ${hour}`
-      : `Déplacé, prévu ${fullDay(planned.date).toLowerCase()} à ${hour}`;
-  return [{ kind: 'moved', text, alone: text }];
+  const short = isSameTime ? 'Heures changées' : 'Cours déplacé';
+  const day =
+    planned.date === date ? '' : `${fullDay(planned.date).toLowerCase()} `;
+  const text = `${short}, prévu ${day}${hours}`;
+  return [{ kind: 'moved', short, text, alone: text }];
 }
 
 /** With their id, teachers also read who gives their lesson instead */
@@ -173,7 +175,9 @@ function teacherChange(
   };
   if (!isGiven && (lesson.isExtra || !lesson.hasOtherTeachers)) return [];
   const text = describe();
-  return [{ kind: 'substitute', text, alone: text }];
+  const isReplaced = !isGiven && !isGivenTogether(lesson) && names !== '';
+  const short = isReplaced ? 'Remplacement' : text;
+  return [{ kind: 'substitute', short, text, alone: text }];
 }
 
 /**
@@ -189,18 +193,26 @@ export function changesOf(
     const text = lesson.isReplaced
       ? 'Annulé, autre cours à la place'
       : 'Annulé';
-    return [{ kind: 'cancelled', text, alone: text }];
+    return [{ kind: 'cancelled', short: 'Cours annulé', text, alone: text }];
   }
   if (lesson.isAway)
     return [
       {
         kind: 'cancelled',
+        short: 'En sortie',
         text: 'En sortie',
         alone: 'Votre classe est en sortie',
       },
     ];
   const added: Change[] = lesson.isExtra
-    ? [{ kind: 'added', text: 'Cours ajouté', alone: 'Cours ajouté' }]
+    ? [
+        {
+          kind: 'added',
+          short: 'Cours ajouté',
+          text: 'Cours ajouté',
+          alone: 'Cours ajouté',
+        },
+      ]
     : [];
   return [
     ...added,
@@ -306,20 +318,23 @@ export function showLesson(
   };
 }
 
-type HourSlot = Schedule['slots'][number];
+type UsualHour = Pick<
+  Schedule['slots'][number],
+  'weekday' | 'startMinute' | 'endMinute'
+>;
 
-const slotsOf = (slots: HourSlot[], weekday: number) =>
+const slotsOf = <Slot extends UsualHour>(slots: Slot[], weekday: number) =>
   slots
     .filter((slot) => slot.weekday === weekday)
     .sort((one, other) => one.startMinute - other.startMinute);
 
-const toHours = (slot: { startMinute: number; endMinute: number }) => ({
+export const toHours = (slot: { startMinute: number; endMinute: number }) => ({
   from: slot.startMinute / 60,
   to: slot.endMinute / 60,
 });
 
 /** The hours of the longest day: those that are written on the left */
-export function longestDay(slots: HourSlot[]) {
+export function longestDay<Slot extends UsualHour>(slots: Slot[]) {
   const days = DAY_NAMES.map((_name, index) => slotsOf(slots, index + 1));
   return days.reduce((longest, day) =>
     day.length > longest.length ? day : longest,
@@ -381,6 +396,13 @@ export function closedTimes(
   });
 }
 
+/** What is left between two hours, such as a recess */
+export const listBreaks = (hours: ScheduleSlot[]) =>
+  hours
+    .slice(1)
+    .map(({ from }, index) => ({ from: hours[index].to, to: from }))
+    .filter(({ from, to }) => to > from);
+
 /** Everything that the week of Aether asks for */
 export function showWeek(
   schedule: Schedule,
@@ -402,10 +424,7 @@ export function showWeek(
     })),
     today: today < 0 ? undefined : today,
     slots,
-    breaks: slots
-      .slice(1)
-      .map(({ from }, index) => ({ from: slots[index].to, to: from }))
-      .filter(({ from, to }) => to > from),
+    breaks: listBreaks(slots),
     closed: closedTimes(schedule, dates),
     lessons: schedule.lessons
       .filter(({ date }) => dates.includes(date))
