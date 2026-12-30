@@ -229,7 +229,6 @@ const PARTS: Record<Action, string> = {
   'lesson.note': 'le mot d’un cours',
   'room.book': 'les réservations',
   'attendance.call': 'l’appel d’un cours',
-  'attendance.study': 'l’appel en permanence ou les sorties',
   'attendance.correct': 'l’appel d’un cours passé',
   'attendance.day': 'les absents du jour',
   'attendance.class': 'les absences d’une classe',
