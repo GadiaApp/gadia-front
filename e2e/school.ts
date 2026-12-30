@@ -160,6 +160,46 @@ export function headTeacherOfClassOf(login: string) {
   return changeDatabase(FIND_HEAD_TEACHER, login, day).trim();
 }
 
+const COPY_DAY = `
+  const [weeks] = process.argv.slice(1);
+  const { rows } = await client.query(
+    \`with model as (
+       select held_on from occurrences where extract(isodow from held_on) < 6
+       group by held_on having count(*) > 50 order by held_on limit 1
+     ), past as (
+       select held_on, held_on - 7 * (((held_on - current_date) / 7)::int + 1 + $1::int) as day from model
+     ), fresh as materialized (
+       select o.id as old_id, gen_random_uuid() as id, past.day,
+         o.start_minute = 610 and exists (
+           select from occurrence_groups og join groups g on g.id = og.group_id
+           where og.occurrence_id = o.id and g.name = '2de C'
+         ) as is_cancelled
+       from occurrences o join past on past.held_on = o.held_on and not o.is_moved
+     ), copied as (
+       insert into occurrences
+       select (jsonb_populate_record(o, jsonb_build_object('id', f.id, 'held_on', f.day, 'planned_on', f.day, 'is_cancelled', f.is_cancelled))).*
+       from occurrences o join fresh f on f.old_id = o.id
+       returning held_on
+     ), linked as (
+       insert into occurrence_groups
+       select (jsonb_populate_record(g, jsonb_build_object('occurrence_id', f.id))).*
+       from occurrence_groups g join fresh f on f.old_id = g.occurrence_id
+     )
+     select cast(min(held_on) as text) as day from copied\`,
+    [weeks],
+  );
+  await client.end();
+  console.log(rows[0].day);
+`;
+
+/**
+ * Gives lessons to a day that is over, with those of a day to come: the fictional school has
+ * none before it is made. The lesson of 10 h 10 of one class is cancelled. Another number gives
+ * another day.
+ */
+export const pastSchoolDay = (weeks: number) =>
+  changeDatabase(COPY_DAY, String(weeks)).trim();
+
 const FIND_GUARDIAN = `
   const [login, day] = process.argv.slice(1);
   const { rows } = await client.query(

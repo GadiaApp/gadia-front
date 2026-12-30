@@ -33,6 +33,7 @@ import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
+import { permissionText, regimeText } from '@shared/leave-texts';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 
@@ -124,6 +125,8 @@ export class FamilyAbsences {
   private readonly whileShown = takeUntilDestroyed<FamilyBoard>();
   protected readonly change = injectChange();
   protected readonly nameOf = nameOf;
+  protected readonly regimeText = regimeText;
+  protected readonly permissionText = permissionText;
   protected readonly fullDay = fullDay;
   protected readonly writeMinute = writeMinute;
   protected readonly hoursOf = hoursOf;

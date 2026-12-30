@@ -32,6 +32,8 @@ const pupil = (id: string, more: Partial<Pupil> = {}): Pupil => ({
   joinedOn: null,
   absentSince: null,
   isAnnounced: false,
+  arrivesAt: null,
+  leavesAt: null,
   isRelative: false,
   exemption: null,
   attendance: null,
@@ -146,6 +148,10 @@ describe('List of a roll call', () => {
       plain(hintOf(pupil('Ada', more), isFinished));
     expect(say({})).toBeUndefined();
     expect(say({ absentSince: 535 })).toBe('Manquait au cours de 8 h 55');
+    expect(say({ isAnnounced: true, arrivesAt: 500 })).toMatch(
+      /^Arrivée prévue à 8\sh\s20$/,
+    );
+    expect(say({ isAnnounced: true, leavesAt: 900 })).toMatch(/^Départ prévu/);
     expect(say({ absentSince: 535, isAnnounced: true })).toBe(
       'Absence annoncée',
     );

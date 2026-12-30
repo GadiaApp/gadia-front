@@ -19,10 +19,18 @@ const rankOf = (name: string, turn: number) =>
 const rowOf = (page: Page, index: number) =>
   page.locator('ae-roll-call-row').nth(index);
 
-const finish = (page: Page) =>
-  page.getByRole('button', { name: 'Terminer l’appel' }).click();
-
 const KEPT = 'Appel enregistré sur cet appareil';
+
+/** Another test may have announced the absence of a pupil: the application then asks about them */
+async function finish(page: Page, result: string | RegExp = KEPT) {
+  await page.getByRole('button', { name: 'Terminer l’appel' }).click();
+  const sheet = page.getByRole('dialog');
+  const done = page.getByText(result);
+  await expect(done.or(sheet)).toBeVisible();
+  if (await sheet.isVisible())
+    await sheet.getByRole('button', { name: 'Terminer l’appel' }).click();
+  await expect(done).toBeVisible();
+}
 
 /** What the device keeps of the lessons, as a text */
 const readKept = (page: Page) =>
@@ -91,7 +99,6 @@ test.describe('without a network', () => {
     ).toBeChecked();
     await checkScreen(page);
     await finish(page);
-    await expect(page.getByText(KEPT)).toBeVisible();
     await checkScreen(page);
 
     await page.getByRole('button', { name: 'Corriger l’appel' }).click();
@@ -135,7 +142,6 @@ test('waits for the same person, and shows nothing to another one', async ({
     route.request().method() === 'PUT' ? route.abort() : route.continue(),
   );
   await finish(page);
-  await expect(page.getByText(KEPT)).toBeVisible();
   page.once('dialog', (dialog) => {
     expect(dialog.message()).toContain('pas encore parti');
     void dialog.accept();
@@ -175,10 +181,7 @@ test('keeps nothing on a shared computer, and says so', async ({
     (url) => url.pathname.endsWith('/roll-call'),
     (route) => route.abort(),
   );
-  await finish(page);
-  await expect(
-    page.getByText(/cet appareil ne garde aucun appel/),
-  ).toBeVisible();
+  await finish(page, /cet appareil ne garde aucun appel/);
   await expect(rowOf(page, 0)).toBeVisible();
   expect(await readKept(page)).toBe('[]');
 });
