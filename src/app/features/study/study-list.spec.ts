@@ -22,19 +22,20 @@ const call = (...pupils: StudyPupil[]) =>
   ({ place: 'study', version: 2, pupils }) as unknown as StudyCall;
 
 describe('List of a study period', () => {
-  it('begins with everybody there, but for who is elsewhere', () => {
+  it('begins with everybody there, but for who is elsewhere or announced away', () => {
     const marks = startMarks(
       call(
         pupil('ana'),
         pupil('bob', { isElsewhere: true }),
         pupil('cléo', { isPresent: false }),
         pupil('dan', { isRelative: true }),
+        pupil('eva', { isAnnounced: true }),
       ),
     );
     expect(listOf(marks, 2)).toEqual({
       version: 2,
       present: ['ana'],
-      absent: ['cléo'],
+      absent: ['cléo', 'eva'],
     });
   });
 

@@ -44,11 +44,15 @@ export const PRESENT: Noted = {
 const isExcused = ({ exemption }: Pick<Pupil, 'exemption'>) =>
   exemption?.mustAttend === false;
 
-/** Before the roll call, somebody exempted who does not have to come is not expected */
+/**
+ * Before the roll call, somebody exempted who does not have to come is not expected, and what was
+ * announced is already ticked. The person can still change it.
+ */
 export const knownOf = ({
   attendance,
   exemption,
-}: Pick<Pupil, 'attendance' | 'exemption'>): Noted =>
+  expected,
+}: Pick<Pupil, 'attendance' | 'exemption' | 'expected'>): Noted =>
   attendance
     ? {
         state: attendance.state,
@@ -57,7 +61,7 @@ export const knownOf = ({
       }
     : isExcused({ exemption })
       ? { ...PRESENT, state: 'exempted' }
-      : PRESENT;
+      : (expected ?? PRESENT);
 
 export const isSame = (one: Noted, other: Noted) =>
   one.state === other.state &&

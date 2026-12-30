@@ -166,7 +166,7 @@ export function arrange({ rollCall, pupils }: RollCall) {
   return { sections, relatives: pupils.filter(({ isRelative }) => isRelative) };
 }
 
-/** Pupils who missed the lesson before or whose absence is announced, and whom the person leaves present */
+/** Pupils who missed the lesson before or who are announced, and whom the person leaves present */
 export const doubtful = ({ rollCall, pupils }: RollCall, draft: Draft) =>
   rollCall?.isFinished
     ? []
