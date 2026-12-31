@@ -8,6 +8,7 @@ import { PageLayout } from '@shared/page-layout';
 
 import { AttendanceForm } from './attendance-form';
 import { LettersForm } from './letters-form';
+import { RecordForm } from './record-form';
 import { RightsForm } from './rights-form';
 import { SchoolForm } from './school-form';
 
@@ -16,9 +17,10 @@ import { SchoolForm } from './school-form';
   imports: [
     AeButton,
     AePageSection,
-    RouterLink,
     AttendanceForm,
     LettersForm,
+    RecordForm,
+    RouterLink,
     PageLayout,
     RightsForm,
     SchoolForm,
@@ -40,6 +42,7 @@ import { SchoolForm } from './school-form';
       @if (abilities.can('attendance.settings')) {
         <gadia-attendance-form />
         <gadia-letters-form />
+        <gadia-record-form />
       }
       @if (abilities.can('rights.adjust')) {
         <gadia-rights-form />

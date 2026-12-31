@@ -184,6 +184,65 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('attendance.class'),
   },
   {
+    address: '/carnet',
+    group: 'Vie scolaire',
+    icon: 'note-pencil',
+    label: 'Carnet de mes enfants',
+    detail: 'Lisez ce que le lycée vous écrit, et dites que vous l’avez lu.',
+    button: 'Ouvrir le carnet',
+    isOpen: (abilities) =>
+      abilities.can('record.follow') && abilities.hasChildren(),
+  },
+  {
+    address: '/carnet',
+    group: 'Vie scolaire',
+    icon: 'note-pencil',
+    label: 'Mon carnet',
+    detail: 'Lisez ce que le lycée vous écrit.',
+    button: 'Ouvrir mon carnet',
+    isOpen: (abilities) =>
+      abilities.can('record.follow') && !abilities.hasChildren(),
+  },
+  {
+    address: '/suivi',
+    group: 'Vie scolaire',
+    icon: 'flag',
+    label: 'Suivi des élèves',
+    detail:
+      'Signalez un incident, donnez une punition ou écrivez aux familles.',
+    button: 'Ouvrir le suivi',
+    isOpen: (abilities) => abilities.can('record.write'),
+  },
+  {
+    address: '/retenues',
+    group: 'Vie scolaire',
+    icon: 'clock-countdown',
+    label: 'Retenues',
+    detail: 'Voyez les retenues du jour, et notez qui est venu.',
+    button: 'Voir les retenues',
+    isOpen: (abilities) => abilities.can('detention.watch'),
+  },
+  {
+    address: '/amenagements',
+    group: 'Vie scolaire',
+    icon: 'handshake',
+    label: 'Aménagements',
+    detail: 'Voyez ce qu’il faut adapter pour certains élèves.',
+    button: 'Voir les aménagements',
+    isOpen: (abilities) =>
+      abilities.can('support.apply') || abilities.can('support.manage'),
+  },
+  {
+    address: '/ma-classe/suivi',
+    group: 'Vie scolaire',
+    icon: 'book-open',
+    label: 'Suivi de ma classe',
+    detail:
+      'Lisez les punitions et les mots de la classe dont vous êtes professeur principal.',
+    button: 'Voir le suivi',
+    isOpen: (abilities) => abilities.can('record.class'),
+  },
+  {
     address: '/classes',
     group: 'Établissement',
     icon: 'chalkboard-teacher',

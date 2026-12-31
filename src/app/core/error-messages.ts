@@ -80,6 +80,26 @@ const TEXTS: Record<string, string> = {
     'Votre établissement a plusieurs sites : choisissez celui de la salle.',
   E_NAME_TAKEN: 'Ce nom est déjà pris.',
   E_CODE_TAKEN: 'Une autre matière a déjà ce code national.',
+  E_PERSON_HAS_MEASURE:
+    'Un élève puni ou sanctionné pour cet incident doit y rester.',
+  E_INCIDENT_NOT_FOUND: 'Cet incident n’existe pas, ou vous ne le voyez plus.',
+  E_INCIDENT_KIND:
+    'Ce type d’incident n’est plus proposé. Choisissez-en un autre.',
+  E_MEASURE_NOT_FOUND:
+    'Cette punition ou sanction n’existe plus, ou vous ne pouvez pas la changer.',
+  E_MEASURE_INVALID:
+    'Il manque une information, ou une date ne va pas. Vérifiez les champs.',
+  E_MEASURE_STATE:
+    'Quelqu’un a déjà décidé ou annulé cette mesure. Rechargez la page.',
+  E_NAMES_PUPIL:
+    'Ce texte nomme un autre élève de l’incident, et la famille le lirait. Retirez son nom.',
+  E_PUPIL_BUSY: 'L’élève a déjà un cours ou une retenue à cette heure.',
+  E_DETENTION_ROOM: 'Un cours a lieu dans cette salle à cette heure.',
+  E_ENTRY_NOT_FOUND: 'Ce mot n’existe plus, ou vous ne pouvez pas le changer.',
+  E_ALREADY_SHOWN:
+    'La famille peut déjà le lire. Seule la vie scolaire peut encore le changer.',
+  E_PLAN_NOT_FOUND:
+    'Ces aménagements n’existent plus, ou vous ne les voyez plus.',
   E_CHANGED_MEANWHILE:
     'Quelqu’un vient de changer ces informations. Rechargez la page.',
   E_IN_USE:

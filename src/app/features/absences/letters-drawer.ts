@@ -41,6 +41,9 @@ export interface LetterTopic {
 
   /** "2027-03", when a pupil has missed too many half-days */
   month?: string;
+
+  /** Punishment or sanction that the letter tells */
+  measureId?: string;
 }
 
 const MISSING: Record<NonNullable<Letter['missingAddress']>, string> = {
@@ -248,7 +251,7 @@ export class LettersDrawer implements OnInit {
   protected readonly request = computed(() => {
     const chosen = this.chosen();
     if (!chosen) return undefined;
-    const { pupils, absences, month } = this.topic();
+    const { pupils, absences, month, measureId } = this.topic();
     const pupilIds = pupils.map(({ id }) => id);
     const templateId = chosen.id;
     if (chosen.kind === 'absences')
@@ -260,6 +263,7 @@ export class LettersDrawer implements OnInit {
         })),
       };
     if (chosen.kind === 'threshold') return { templateId, pupilIds, month };
+    if (chosen.kind === 'measure') return { templateId, measureId };
     const [day, minute, place] = [
       this.day(),
       readTime(this.time()),
@@ -306,8 +310,9 @@ export class LettersDrawer implements OnInit {
   }
 
   private possibleKinds(): LetterKind[] {
-    const { absences, month } = this.topic();
+    const { absences, month, measureId } = this.topic();
     return [
+      ...(measureId ? (['measure'] as const) : []),
       ...(month ? (['threshold'] as const) : []),
       ...(absences.length ? (['absences'] as const) : []),
       'summons',

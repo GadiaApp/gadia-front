@@ -256,6 +256,15 @@ const PARTS: Record<Action, string> = {
   'absence.follow': 'les absences',
   'absence.justify': 'les messages d’absence',
   'absence.reason': 'le motif d’une absence',
+  'record.write': 'le suivi',
+  'record.handle': 'le suivi',
+  'record.class': 'le suivi d’une classe',
+  'record.follow': 'le carnet',
+  'record.sign': 'la signature du carnet',
+  'sanction.pronounce': 'une sanction',
+  'detention.watch': 'les retenues',
+  'support.manage': 'les aménagements',
+  'support.apply': 'les aménagements',
   'display.manage': 'les écrans d’information',
   'display.write': 'les messages des écrans',
   'alert.start': 'le déclenchement d’une alerte',
@@ -269,6 +278,13 @@ const LISTS: Partial<Record<Action, string>> = {
   'staff.manage': 'la liste du personnel',
   'pupil.enrol': 'la liste des élèves sans classe',
   'class.manage': 'la liste des enseignements ou des professeurs',
+  'record.write': 'son propre suivi des élèves',
+  'record.handle': 'la liste des incidents, des punitions ou du carnet',
+  'record.class': 'le suivi d’une classe',
+  'record.follow': 'le carnet',
+  'detention.watch': 'la liste des retenues',
+  'support.manage': 'la liste des aménagements',
+  'support.apply': 'les aménagements de ses élèves',
 };
 
 function describeTarget(access: Access) {
@@ -285,6 +301,7 @@ function describeTarget(access: Access) {
   if (targetKind === 'pupil_document' && targetPerson)
     return `un justificatif ${of(inside(targetPerson))}`;
   if (targetKind === 'withdrawn_message') return 'un message d’absence retiré';
+  if (targetKind === 'incident') return 'un incident';
   if (targetKind === 'absence') return 'une absence ou une sortie';
   if (targetKind === 'booking') return 'une réservation ou une salle fermée';
   if (targetKind === 'lesson') return 'un cours du jour';

@@ -189,6 +189,66 @@ export const routes: Routes = [
       (await import('@features/absences/leave-rules')).LeaveRules,
   },
   {
+    path: 'carnet',
+    title: 'Carnet',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'record.follow' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/record/family-notebook')))
+        .FamilyNotebook,
+  },
+  {
+    path: 'suivi',
+    title: 'Suivi des élèves',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'record.write' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/record/follow-up'))).FollowUp,
+  },
+  {
+    path: 'suivi/incidents/:id',
+    title: 'Incident',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'record.handle' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/record/incident-page')))
+        .IncidentPage,
+  },
+  {
+    path: 'suivi/eleves/:id',
+    title: 'Dossier d’un élève',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'record.handle' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/record/pupil-record-page')))
+        .PupilRecordPage,
+  },
+  {
+    path: 'retenues',
+    title: 'Retenues',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'detention.watch' },
+    loadComponent: async () =>
+      (await import('@features/record/detentions-page')).DetentionsPage,
+  },
+  {
+    path: 'amenagements',
+    title: 'Aménagements',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: ['support.apply', 'support.manage'] },
+    loadComponent: async () =>
+      (await import('@features/record/adjustments-page')).AdjustmentsPage,
+  },
+  {
+    path: 'ma-classe/suivi',
+    title: 'Suivi de ma classe',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'record.class' },
+    loadComponent: async () =>
+      (await withAttendance(import('@features/record/class-record')))
+        .ClassRecord,
+  },
+  {
     path: 'permanence',
     title: 'Permanence et CDI',
     canActivate: [signedInGuard, abilityGuard],

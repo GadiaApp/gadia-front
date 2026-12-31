@@ -42,6 +42,17 @@ export const ACTION_NAMES: Record<Action, string> = {
   'absence.follow': 'Voir ses absences, ou celles de ses enfants',
   'absence.justify': 'Expliquer une absence de ses enfants',
   'absence.reason': 'Lire le motif de l’absence d’un professeur',
+  'record.write':
+    'Signaler un incident, donner une punition et écrire dans le carnet',
+  'record.handle':
+    'Traiter les incidents et les punitions, et préparer les sanctions',
+  'record.class': 'Voir le suivi de la classe dont on est professeur principal',
+  'record.follow': 'Voir son carnet, ou celui de ses enfants',
+  'record.sign': 'Signer le carnet de ses enfants',
+  'sanction.pronounce': 'Décider les sanctions',
+  'detention.watch': 'Voir les retenues du jour, et noter qui est venu',
+  'support.manage': 'Gérer les aménagements des élèves',
+  'support.apply': 'Voir les aménagements de ses élèves',
   'pupil.timetable': 'Voir l’emploi du temps des élèves',
   'structure.manage': 'Gérer l’année, les matières et les salles',
   'display.manage': 'Relier et composer les écrans d’information',
