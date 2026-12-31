@@ -108,10 +108,16 @@ test('links an account, then asks about the device', async ({ page }) => {
   await checkScreen(page);
 
   await give('**/api/auth/session', {
-    ...{ step: 'done', login: 'sylvie.colin' },
-    ...{ firstName: 'Sylvie', lastName: 'Colin' },
-    ...{ roles: ['guardian'], actions: [], canLend: false },
-    ...{ elsewhere: [], asksDevice: true, isShared: true },
+    step: 'done',
+    login: 'sylvie.colin',
+    firstName: 'Sylvie',
+    lastName: 'Colin',
+    roles: ['guardian'],
+    actions: [],
+    canLend: false,
+    elsewhere: [],
+    asksDevice: true,
+    isShared: true,
   });
   await give('**/api/auth/device', {});
   await page.goto('/');
