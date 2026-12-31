@@ -401,6 +401,8 @@
         [lesson]="lesson"
         [shownAt]="shownAt()"
         [seenAt]="seenAt()"
+        [isOfferable]="offered()?.isOn ?? false"
+        [offer]="offerOf(lesson)"
         (done)="finish(nameLesson(lesson) + ' : ' + $event + '.')"
         (switched)="open($event, lesson)"
         (retried)="load()"

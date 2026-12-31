@@ -8,6 +8,7 @@ import { PageLayout } from '@shared/page-layout';
 
 import { AttendanceForm } from './attendance-form';
 import { LettersForm } from './letters-form';
+import { OffersForm } from './offers-form';
 import { RecordForm } from './record-form';
 import { RightsForm } from './rights-form';
 import { SchoolForm } from './school-form';
@@ -19,6 +20,7 @@ import { SchoolForm } from './school-form';
     AePageSection,
     AttendanceForm,
     LettersForm,
+    OffersForm,
     RecordForm,
     RouterLink,
     PageLayout,
@@ -39,6 +41,7 @@ import { SchoolForm } from './school-form';
           </div>
         </ae-page-section>
       }
+      <gadia-offers-form />
       @if (abilities.can('attendance.settings')) {
         <gadia-attendance-form />
         <gadia-letters-form />

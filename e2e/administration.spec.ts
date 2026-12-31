@@ -108,7 +108,7 @@ test('changes the logo and a right of the school', async ({
   await expect(page.getByText('Logo retiré.')).toBeVisible();
   await expect(logo).toHaveCount(0);
 
-  const right = page.getByRole('switch');
+  const right = page.locator('gadia-rights-form').getByRole('switch');
   await right.press('Space');
   await expect(page.getByText('Réglage enregistré.')).toBeVisible();
   await page.reload();

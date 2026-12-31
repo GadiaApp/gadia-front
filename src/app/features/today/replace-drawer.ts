@@ -7,6 +7,7 @@ import {
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -17,7 +18,9 @@ import {
   AeFooter,
   AeModal,
   AeRadioGroup,
+  AeSegmentedControl,
   AeSkeletonRows,
+  ChoiceOption,
 } from '@gadia/aether-ui';
 import { AeNotifyBlock } from '@gadia/aether-ui/timetable';
 
@@ -28,6 +31,7 @@ import { nameOf } from '@shared/person-name';
 
 import { writeMinute } from '../timetable/schedule';
 import {
+  absentOf,
   DayLesson,
   peopleOf,
   placeOf,
@@ -35,6 +39,7 @@ import {
   titleOf,
   tooLate,
 } from './day-texts';
+import { Offer, OfferForm } from './offer-form';
 
 type Substitute = Response<'days.substitutes'>['teachers'][number];
 
@@ -52,7 +57,9 @@ type Substitute = Response<'days.substitutes'>['teachers'][number];
     AeModal,
     AeNotifyBlock,
     AeRadioGroup,
+    AeSegmentedControl,
     AeSkeletonRows,
+    OfferForm,
   ],
   template: `
     <ae-modal
@@ -72,7 +79,21 @@ type Substitute = Response<'days.substitutes'>['teachers'][number];
             </button>
           </ae-banner>
         }
-        @if (teachers(); as free) {
+        @if (isOfferable() && teachers()?.length) {
+          <ae-segmented-control
+            label="Façon de remplacer"
+            [options]="ways"
+            [(value)]="way"
+          />
+        }
+        @if (way() === 'offer' && teachers()?.length) {
+          <gadia-offer-form
+            [lesson]="lesson()"
+            [groups]="groups()"
+            [offer]="offer()"
+            (done)="done.emit($event)"
+          />
+        } @else if (teachers(); as free) {
           @for (group of groups(); track group.label) {
             <section class="flex flex-col gap-2">
               <h3 class="ae-ui ae-strong">{{ group.label }}</h3>
@@ -116,7 +137,7 @@ type Substitute = Response<'days.substitutes'>['teachers'][number];
       </div>
       <div aeFooter class="flex flex-wrap justify-end gap-2">
         <button aeButton (click)="closed.emit()">Fermer</button>
-        @if (teachers()?.length) {
+        @if (teachers()?.length && way() === 'give') {
           <button
             aeButton
             variant="primary"
@@ -129,6 +150,17 @@ type Substitute = Response<'days.substitutes'>['teachers'][number];
                 ? 'Faire remplacer par ' + nameOf(chosen()!)
                 : 'Choisissez un professeur'
             }}
+          </button>
+        }
+        @if (offerForm(); as form) {
+          <button
+            aeButton
+            variant="primary"
+            [disabled]="!form.chosen().length"
+            [loading]="form.change.sending()"
+            (click)="form.send()"
+          >
+            {{ form.action() }}
           </button>
         }
       </div>
@@ -145,6 +177,10 @@ export class ReplaceDrawer implements OnInit {
 
   readonly lesson = input.required<DayLesson>();
   readonly shownAt = input<string | null>(null);
+
+  /** The school lets teachers choose for themselves */
+  readonly isOfferable = input(false);
+  readonly offer = input<Offer>();
   readonly seenAt = input<string>();
   readonly done = output<string>();
   readonly switched = output<'cancel' | 'other'>();
@@ -158,6 +194,12 @@ export class ReplaceDrawer implements OnInit {
   protected readonly problem = signal('');
   protected readonly chosenId = signal<string | null>(null);
   protected readonly isUrgent = signal(false);
+  protected readonly ways: ChoiceOption<'give' | 'offer'>[] = [
+    { value: 'give', label: 'Donner à un professeur' },
+    { value: 'offer', label: 'Proposer à plusieurs' },
+  ];
+  protected readonly offerForm = viewChild(OfferForm);
+  protected readonly way = signal<'give' | 'offer' | null>('give');
 
   protected readonly description = computed(
     () => `${titleOf(this.lesson())}. ${placeOf(this.lesson())}`,
@@ -203,14 +245,13 @@ export class ReplaceDrawer implements OnInit {
       });
   }
 
-  /** With several teachers, the one who is away leaves the lesson */
   protected save() {
-    const { id, version, teachers, absentTeacherIds } = this.lesson();
+    const { id, version } = this.lesson();
     const name = nameOf(this.chosen()!);
     const body = {
       version,
       teacherId: this.chosenId()!,
-      absentId: absentTeacherIds.at(0) ?? teachers.at(0)?.id ?? null,
+      absentId: absentOf(this.lesson()),
       isUrgent: this.isUrgent(),
     };
     this.change.send(

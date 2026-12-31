@@ -28,6 +28,7 @@ export const ACTION_NAMES: Record<Action, string> = {
   'lesson.note': 'Écrire un mot aux élèves sur ses propres cours',
   'lesson.room':
     'Choisir la salle de ses propres cours, quand elle est à choisir',
+  'lesson.take': 'Prendre un remplacement proposé par l’établissement',
   'room.book': 'Demander une salle ou du matériel',
   'attendance.call': 'Faire l’appel',
   'attendance.correct':

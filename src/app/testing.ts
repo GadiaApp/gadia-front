@@ -76,6 +76,9 @@ export class TestApp {
 
   /** What the home page tells of the next days. Null when the test answers by itself. */
   changes: object[] | null = [];
+  /** Lessons offered to several teachers. Null when the test answers by itself. */
+  offers: { isOn: boolean } | null = { isOn: false };
+
   /** What the management reads about the ways into Gadia */
   signInChanges: object[] = [];
   readonly http: HttpTestingController;
@@ -120,11 +123,24 @@ export class TestApp {
         if (!request.cancelled) request.flush({ success: true, data });
       this.fixture.detectChanges();
     }
+    this.settleOffers();
     if (!this.changes) return;
     const schedules = this.changes;
     for (const request of this.http.match('/api/schedules/changes'))
       if (!request.cancelled)
         request.flush({ success: true, data: { schedules } });
+    this.fixture.detectChanges();
+  }
+
+  private settleOffers() {
+    if (!this.offers) return;
+    const data = { ...this.offers, offers: [] };
+    const found = this.http.match(
+      ({ url, method }) =>
+        method === 'GET' && /substitution-offers$|\/offers$/.test(url),
+    );
+    for (const request of found)
+      if (!request.cancelled) request.flush({ success: true, data });
     this.fixture.detectChanges();
   }
 

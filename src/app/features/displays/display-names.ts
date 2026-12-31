@@ -22,6 +22,7 @@ export const PANEL_NAMES: Record<ChosenKind, string> = {
   next_dates: 'Prochaines dates',
   image: 'Image ou affiche',
   absent_teachers: 'Professeurs absents',
+  open_substitutions: 'Remplacements à prendre',
 };
 
 export const nameOfPanel = (kind: string) =>

@@ -28,7 +28,7 @@ import {
 import { AeLessonToFix } from '@gadia/aether-ui/timetable';
 import { Subscription } from 'rxjs';
 
-import { ApiClient, ApiFailure } from '@core/api-client';
+import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
 import { PageLayout } from '@shared/page-layout';
@@ -56,6 +56,7 @@ import {
   DayLesson,
   dayToSettle,
   decisionOf,
+  describeOffer,
   describeSpan,
   findSettled,
   groupsOf,
@@ -76,6 +77,8 @@ const CLOCK_MS = 30_000;
 const SUNDAY = 7;
 
 type LessonPanel = 'replace' | 'room' | 'other' | 'cancel' | 'restore';
+
+type DayOffers = Response<'substitution_offers.day'>;
 
 interface Panel {
   kind:
@@ -156,6 +159,9 @@ export class Today {
   protected readonly shown = signal<Day | null>(null);
   protected readonly problem = signal('');
 
+  /** Lessons that several teachers can take. Without an answer, the page does without them. */
+  protected readonly offered = signal<DayOffers | null>(null);
+
   /** What a colleague did in the meantime */
   protected readonly news = signal('');
   protected readonly panel = signal<Panel | null>(null);
@@ -196,17 +202,22 @@ export class Today {
   });
 
   private pending = Subscription.EMPTY;
+  private reading = Subscription.EMPTY;
 
   constructor() {
     effect((onCleanup) => {
       this.day();
       untracked(() => {
         this.shown.set(null);
+        this.offered.set(null);
         this.panel.set(null);
         this.news.set('');
         this.load();
       });
-      onCleanup(() => this.pending.unsubscribe());
+      onCleanup(() => {
+        this.pending.unsubscribe();
+        this.reading.unsubscribe();
+      });
     });
     const timer = setInterval(
       () => this.now.set(momentOf(new Date())),
@@ -241,6 +252,17 @@ export class Today {
         error: (failure: ApiFailure) =>
           this.problem.set(describeFailure(failure)),
       });
+    this.reading.unsubscribe();
+    this.reading = this.api
+      .call('substitution_offers.day', { params: { day: this.day() } })
+      .subscribe({
+        next: (offered) => this.offered.set(offered),
+        error: () => {},
+      });
+  }
+
+  protected offerOf({ id }: DayLesson) {
+    return this.offered()?.offers.find(({ lessonId }) => lessonId === id);
   }
 
   protected goTo(day: string | null) {
@@ -329,6 +351,7 @@ export class Today {
           ? 'La salle réservée n’est pas disponible'
           : '',
       lesson.isRoomPending ? 'Salle à confirmer' : '',
+      describeOffer(this.offerOf(lesson)),
     ]
       .filter(Boolean)
       .join('. ');

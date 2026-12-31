@@ -81,6 +81,19 @@ const WEEKDAY_FORMAT = new Intl.DateTimeFormat('fr-FR', {
   month: 'long',
 });
 
+const DAY_NAME_FORMAT = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** "Jeudi 24 décembre", from "2026-12-24" */
+export const formatWeekday = (day: string) => {
+  const text = withFirst(DAY_NAME_FORMAT.format(new Date(day)));
+  return text[0].toUpperCase() + text.slice(1);
+};
+
 /** "Jeudi 24 décembre", at the time of the device */
 export const formatToday = () => {
   const text = withFirst(WEEKDAY_FORMAT.format(new Date()));

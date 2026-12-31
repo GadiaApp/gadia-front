@@ -142,6 +142,11 @@ const TEXTS: Record<string, string> = {
     'Ce cours est annulé. Revenez d’abord au cours normal pour le changer.',
   E_ROOM_TYPE:
     'La salle de ce cours est décidée par l’établissement : vous ne pouvez pas la choisir.',
+  E_OFFERS_OFF:
+    'Votre établissement ne propose plus les remplacements aux professeurs.',
+  E_OFFER_NOT_FOUND: 'Cette proposition n’est plus pour vous.',
+  E_OFFER_TAKEN: 'Un collègue vient de prendre ce cours.',
+  E_OFFER_GONE: 'Ce cours a changé depuis : la proposition ne vaut plus.',
   E_LESSON_CLASH:
     'Ce n’est plus possible : un professeur, une classe ou une salle vient d’être pris à cette heure.',
   E_LESSON_CALLED:
