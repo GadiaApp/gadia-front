@@ -28,14 +28,16 @@ test('opens a space with a provider, then switches it off', async ({
   baseURL,
 }) => {
   test.setTimeout(180_000);
+  const name = `Lycée ${Date.now()}`;
+  const provider = page.getByRole('listitem').filter({ hasText: name });
   await page.goto('/reglages');
   await signIn(page, await activeLogin(request, 'karim.picard'));
   await setUpSecondStep(page);
   await page.getByRole('link', { name: 'Régler la connexion' }).click();
   await expect(page.getByRole('heading', heading('Connexion'))).toBeVisible();
-  await press(page, 'Ajouter un ENT');
+  await page.getByRole('button', { name: /^Ajouter un/ }).click();
   await checkScreen(page);
-  await page.getByLabel('Nom affiché').fill(NAME);
+  await page.getByLabel('Nom affiché').fill(name);
   await page
     .getByLabel('Adresse de l’ENT')
     .fill(`https://ent-${Date.now()}.example.org`);
@@ -45,13 +47,19 @@ test('opens a space with a provider, then switches it off', async ({
   await expect(
     page.getByRole('textbox', { name: /^Adresse de retour/ }),
   ).toHaveValue(/\/return$/);
-  await press(page, 'Fermer');
-  await press(page, `Activer ${NAME}`);
-  await expect(page.getByText('Activé', { exact: true })).toBeVisible();
+  await page
+    .locator('gadia-provider-form')
+    .getByRole('button', { name: 'Fermer' })
+    .click();
+  await press(page, `Activer ${name}`);
+  await expect(
+    provider.first().getByText('Activé', { exact: true }),
+  ).toBeVisible();
 
   const parents = page.getByRole('group', { name: 'Espace Parents' });
-  await parents.getByText(NAME).click();
-  await parents.getByText('Compte Gadia', { exact: true }).click();
+  const ways = parents.locator('label');
+  await ways.filter({ hasText: name }).click();
+  await ways.filter({ hasText: 'Compte Gadia' }).click();
   await expect(page.getByText('1 espace change')).toBeVisible();
   await checkScreen(page);
   await press(page, 'Vérifier et enregistrer');
@@ -63,11 +71,11 @@ test('opens a space with a provider, then switches it off', async ({
   const family = await (await browser.newContext({ baseURL })).newPage();
   await family.goto('/connexion');
   await expect(
-    family.getByRole('button', { name: `Se connecter avec ${NAME}` }),
+    family.getByRole('button', { name: `Se connecter avec ${name}` }),
   ).toBeVisible();
   await checkScreen(family);
   await family.goto('/connexion?probleme=ent-injoignable');
-  await expect(family.getByText(`${NAME} ne répond pas`)).toBeVisible();
+  await expect(family.getByText(`${name} ne répond pas`)).toBeVisible();
   await checkScreen(family);
   await family.goto('/relier');
   await expect(
@@ -75,20 +83,22 @@ test('opens a space with a provider, then switches it off', async ({
   ).toBeVisible();
   await checkScreen(family);
 
-  await press(page, `Désactiver ${NAME}`);
+  await press(page, `Désactiver ${name}`);
   await page
     .getByRole('dialog')
     .getByText('Ouvrir le compte Gadia', { exact: true })
     .click();
   await checkScreen(page);
   await pressInWindow(page, 'Désactiver');
-  await expect(page.getByText('Désactivé', { exact: true })).toBeVisible();
+  await expect(
+    provider.first().getByText('Désactivé', { exact: true }),
+  ).toBeVisible();
   await expect(parents.getByText('Fermé')).toHaveCount(0);
   await expect(page.getByText(/espaces? change/)).toHaveCount(0);
   await family.goto('/connexion');
   await expect(family.getByLabel('Identifiant')).toBeVisible();
   await expect(
-    family.getByRole('button', { name: `Se connecter avec ${NAME}` }),
+    family.getByRole('button', { name: `Se connecter avec ${name}` }),
   ).toHaveCount(0);
   await family.context().close();
 });
