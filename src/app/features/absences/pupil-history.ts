@@ -8,6 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AeActions,
   AeBadge,
@@ -28,6 +29,7 @@ import {
 } from '@gadia/aether-ui/attendance';
 import { forkJoin, Subscription } from 'rxjs';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
@@ -84,6 +86,7 @@ type PastAbsence = History['absences'][number];
     LeaveDrawer,
     LettersDrawer,
     PageLayout,
+    RouterLink,
   ],
   template: `
     <gadia-page-layout>
@@ -97,6 +100,9 @@ type PastAbsence = History['absences'][number];
         </div>
         @if (history()) {
           <div class="flex flex-wrap gap-2">
+            @if (hasRecord) {
+              <a aeButton [routerLink]="'/suivi/eleves/' + id()">Suivi</a>
+            }
             <button aeButton (click)="write()">Faire un courrier</button>
             <button aeButton variant="primary" (click)="isAnnouncing.set(true)">
               Annoncer une absence
@@ -402,6 +408,7 @@ type PastAbsence = History['absences'][number];
 })
 export class PupilHistory {
   private readonly api = inject(ApiClient);
+  protected readonly hasRecord = inject(Abilities).can('record.handle');
   private readonly toaster = inject(AeToaster);
   protected readonly change = injectChange();
   protected readonly thresholdText = thresholdText;

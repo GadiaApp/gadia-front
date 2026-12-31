@@ -39,6 +39,7 @@ import {
   Sending,
   versionOf,
 } from '@core/roll-call-content';
+import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure, isDown } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { KeptLesson, KeptRollCalls, readHere } from '@core/kept-roll-calls';
@@ -52,7 +53,11 @@ import { counted, listed } from '@shared/texts';
 
 import { momentOf, writeMinute } from '../timetable/schedule';
 import { CheckSheet } from './check-sheet';
-import { PupilSheet } from './pupil-sheet';
+import { EntryDrawer } from '../record/entry-drawer';
+import { IncidentDrawer } from '../record/incident-drawer';
+import { MeasureDrawer } from '../record/measure-drawer';
+import type { Pupil as RecordPupil } from '../record/record-texts';
+import { PupilSheet, Told } from './pupil-sheet';
 import {
   arrange,
   checkDelays,
@@ -109,6 +114,9 @@ const STATE_NAMES: Record<Noted['state'], string> = {
     AeSkeletonRows,
     AeSummaryBar,
     CheckSheet,
+    EntryDrawer,
+    IncidentDrawer,
+    MeasureDrawer,
     NgTemplateOutlet,
     PageLayout,
     PupilSheet,
@@ -125,6 +133,7 @@ export class RollCallPage {
   private readonly sync = inject(RollCallSync);
   private readonly toaster = inject(AeToaster);
   private readonly work = inject(UnsavedWork);
+  private readonly abilities = inject(Abilities);
   protected readonly change = injectChange();
   protected readonly isWide = isWideScreen();
   protected readonly listedName = listedName;
@@ -142,6 +151,9 @@ export class RollCallPage {
   protected readonly draft = signal<Draft>(NOTHING);
   protected readonly isCorrecting = signal(false);
   protected readonly opened = signal<Pupil | null>(null);
+  protected readonly told = signal<{ what: Told; pupil: RecordPupil } | null>(
+    null,
+  );
   protected readonly toCheck = signal<Pupil[] | null>(null);
   protected readonly openedAt = signal(0);
 
@@ -246,12 +258,33 @@ export class RollCallPage {
     return !!this.shown() && this.readOn !== momentOf(new Date()).day;
   }
 
+  /** What is written about a pupil never waits on this device */
+  protected readonly canTell = computed(
+    () =>
+      this.abilities.can('record.write') &&
+      !this.isFromDevice() &&
+      !this.isWaiting() &&
+      !this.session.isOffline(),
+  );
+
+  protected openTold({ id, firstName, lastName }: Pupil, what: Told) {
+    const className = groupsOf(this.shown()?.lesson ?? { groups: [] });
+    this.opened.set(null);
+    this.told.set({ what, pupil: { id, firstName, lastName, className } });
+  }
+
+  protected finishTelling(text: string) {
+    this.told.set(null);
+    this.toaster.show(text, { tone: 'success' });
+  }
+
   /** Nothing moves under the finger of somebody who is working */
   private isBusy() {
     return (
       this.draft().size > 0 ||
       this.isCorrecting() ||
       !!this.opened() ||
+      !!this.told() ||
       !!this.toCheck() ||
       this.change.sending()
     );

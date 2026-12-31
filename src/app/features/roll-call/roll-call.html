@@ -158,9 +158,40 @@
     [noted]="notedOf(pupil)"
     [lesson]="shown()!.lesson"
     [now]="openedAt()"
+    [canTell]="canTell()"
     (chosen)="decide(pupil, $event)"
+    (told)="openTold(pupil, $event)"
     (closed)="opened.set(null)"
   />
+}
+@if (told(); as one) {
+  @defer (on immediate) {
+    @switch (one.what) {
+      @case ("entry") {
+        <gadia-entry-drawer
+          [pupil]="one.pupil"
+          (done)="finishTelling($event)"
+          (closed)="told.set(null)"
+        />
+      }
+      @case ("punishment") {
+        <gadia-measure-drawer
+          [pupil]="one.pupil"
+          [lessonId]="id()"
+          (done)="finishTelling($event)"
+          (closed)="told.set(null)"
+        />
+      }
+      @case ("incident") {
+        <gadia-incident-drawer
+          [pupil]="one.pupil"
+          [lesson]="{ id: id() }"
+          (done)="finishTelling($event)"
+          (closed)="told.set(null)"
+        />
+      }
+    }
+  }
 }
 @if (toCheck(); as pupils) {
   <gadia-check-sheet
