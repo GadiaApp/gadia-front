@@ -41,7 +41,9 @@ test('opens a space with a provider, then switches it off', async ({
   await page.getByLabel('Identifiant donné par l’ENT').fill('gadia');
   await page.getByLabel('Secret', { exact: true }).fill('a secret');
   await press(page, 'Enregistrer l’ENT');
-  await expect(page.getByLabel(/^Adresse de retour/)).toHaveValue(/\/return$/);
+  await expect(
+    page.getByRole('textbox', { name: /^Adresse de retour/ }),
+  ).toHaveValue(/\/return$/);
   await press(page, 'Fermer');
   await press(page, `Activer ${NAME}`);
   await expect(page.getByText('Activé', { exact: true })).toBeVisible();
