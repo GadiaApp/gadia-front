@@ -78,6 +78,23 @@ describe('Settings', () => {
     expect(app.field('Nom').value).toBe('Lycée Simone-Veil');
   });
 
+  it('tells how to reach the office', async () => {
+    await open();
+    app.type('Téléphone du secrétariat', ' 05 00 ');
+    await app.settle();
+    await app.click('Enregistrer le contact');
+    const sent = app.http.expectOne(
+      ({ url, method }) => url === '/api/school' && method === 'PUT',
+    );
+    expect(sent.request.body).toEqual({
+      name: 'Lycée Jules-Ferry',
+      contactPhone: '05 00',
+      contactHours: null,
+    });
+    sent.flush({ success: true, data: null });
+    await app.settle();
+  });
+
   it('shows a logo before it is sent', async () => {
     await open();
     await pick(png);

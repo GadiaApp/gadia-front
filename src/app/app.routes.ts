@@ -499,6 +499,16 @@ export const routes: Routes = [
       (await import('@features/settings/settings')).Settings,
   },
   {
+    path: 'reglages/connexion',
+    title: 'Connexion',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'sign_in.adjust' },
+    loadComponent: async () =>
+      (await import('@features/sign-in-settings/sign-in-settings'))
+        .SignInSettings,
+  },
+  {
     path: 'acces-refuse',
     title: 'Accès refusé',
     canActivate: [signedInGuard],

@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+import { AeButton, AePageSection } from '@gadia/aether-ui';
+
 import { Abilities } from '@core/abilities';
 import { PageLayout } from '@shared/page-layout';
 
@@ -10,11 +13,30 @@ import { SchoolForm } from './school-form';
 
 @Component({
   selector: 'gadia-settings',
-  imports: [AttendanceForm, LettersForm, PageLayout, RightsForm, SchoolForm],
+  imports: [
+    AeButton,
+    AePageSection,
+    RouterLink,
+    AttendanceForm,
+    LettersForm,
+    PageLayout,
+    RightsForm,
+    SchoolForm,
+  ],
   template: `
     <gadia-page-layout>
       <h1 class="ae-pagehead__title">Réglages</h1>
       <gadia-school-form />
+      @if (abilities.can('sign_in.adjust')) {
+        <ae-page-section
+          heading="Connexion"
+          detail="L’ENT de l’établissement, et ce qui ouvre chaque espace."
+        >
+          <div>
+            <a aeButton routerLink="/reglages/connexion">Régler la connexion</a>
+          </div>
+        </ae-page-section>
+      }
       @if (abilities.can('attendance.settings')) {
         <gadia-attendance-form />
         <gadia-letters-form />

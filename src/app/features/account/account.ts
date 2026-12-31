@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -12,6 +13,7 @@ import {
   Theme,
 } from '@gadia/aether-ui';
 
+import { ApiClient } from '@core/api-client';
 import { PageLayout } from '@shared/page-layout';
 
 import { Activity } from './activity';
@@ -19,6 +21,10 @@ import { ChangePassword } from './change-password';
 import { Devices } from './devices';
 import { RecoveryEmailCard } from './recovery-email';
 import { SecondStepCard } from './second-step-card';
+import { SignInWays, Ways } from './sign-in-ways';
+
+/** Without an answer, the page stays the usual one */
+const USUAL: Ways = { links: [], hasPassword: true, canHavePassword: true };
 
 @Component({
   selector: 'gadia-account',
@@ -31,13 +37,21 @@ import { SecondStepCard } from './second-step-card';
     PageLayout,
     RecoveryEmailCard,
     SecondStepCard,
+    SignInWays,
   ],
   template: `
     <gadia-page-layout>
       <h1 class="ae-pagehead__title">Mon compte</h1>
-      <gadia-change-password (changed)="refresh()" />
+      @if (ways(); as known) {
+        <gadia-sign-in-ways [ways]="known" (changed)="refresh()" />
+        @if (known.hasPassword) {
+          <gadia-change-password (changed)="refresh()" />
+        }
+      }
       <gadia-second-step-card [version]="version()" (changed)="refresh()" />
-      <gadia-recovery-email [version]="version()" (changed)="refresh()" />
+      @if (ways()?.hasPassword) {
+        <gadia-recovery-email [version]="version()" (changed)="refresh()" />
+      }
       <gadia-devices [version]="version()" (closed)="refresh()" />
       <ae-page-section heading="Apparence" detail="Sur cet appareil seulement.">
         <div>
@@ -63,6 +77,21 @@ export class AccountPage {
 
   /** Goes up after each action, to read the lists again */
   protected readonly version = signal(0);
+
+  /** Null until the first answer: the cards of a password that does not exist never show */
+  protected readonly ways = signal<Ways | null>(null);
+
+  constructor() {
+    const api = inject(ApiClient);
+    effect((onCleanup) => {
+      this.version();
+      const answer = api.call('account_links.index').subscribe({
+        next: (ways) => this.ways.set(ways),
+        error: () => this.ways.update((ways) => ways ?? USUAL),
+      });
+      onCleanup(() => answer.unsubscribe());
+    });
+  }
 
   protected refresh() {
     this.version.update((version) => version + 1);
