@@ -63,6 +63,7 @@
                     [panel]="panel"
                     [rooms]="rooms()"
                     [sites]="sites()"
+                    [stations]="stations()"
                     (changed)="setPanel($index, $event)"
                   />
                   @if (turnsOf($index) > 1) {

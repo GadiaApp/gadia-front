@@ -12,10 +12,12 @@ import {
   AeDisplayMessage,
   AeDisplayPanel,
   AeCoverRow,
+  AeDepartureRow,
   AeFreeRoomList,
   AeMessagePage,
   AePoster,
   AeRoomBoard,
+  AeWeather,
 } from '@gadia/aether-ui/displays';
 
 import { initialsOf } from '@shared/school-brand';
@@ -27,12 +29,16 @@ import {
   boardOf,
   changeRowsOf,
   datesOf,
+  departuresOf,
   describeMoment,
   coversOf,
   freeRoomsOf,
   hourOf,
   schoolTime,
+  sourceOf,
   titleDay,
+  weatherOf,
+  weatherSource,
 } from './display-texts';
 import { Paged } from './paged';
 import { headerLines, ShownPage, ShownPanel } from './shown-pages';
@@ -62,10 +68,12 @@ const OLD = {
     AeDisplayMessage,
     AeDisplayPanel,
     AeCoverRow,
+    AeDepartureRow,
     AeFreeRoomList,
     AeMessagePage,
     AePoster,
     AeRoomBoard,
+    AeWeather,
     Paged,
   ],
   template: `
@@ -214,6 +222,47 @@ const OLD = {
                 }
               </ae-display-panel>
             }
+            @case ('departures') {
+              @let leaving = departuresOf(panel, now());
+              <ae-display-panel
+                #list="paged"
+                heading="Prochains départs"
+                [emptyIcon]="panel.isAvailable ? 'clock' : 'cloud-slash'"
+                [foot]="leaving.length ? sourceOf(panel) : undefined"
+                [gadiaPaged]="leaving"
+                [perPage]="capacity(panel, $index)"
+                [empty]="
+                  !panel.isAvailable
+                    ? 'Informations indisponibles'
+                    : leaving.length
+                      ? undefined
+                      : 'Aucun départ dans l’heure et demie'
+                "
+                [page]="list.page()"
+                [pages]="list.pages()"
+              >
+                @for (one of list.shown(); track one.id) {
+                  <ae-departure-row
+                    [line]="one.line"
+                    [destination]="one.destination"
+                    [minutes]="one.minutes"
+                    [notice]="one.notice"
+                  />
+                }
+              </ae-display-panel>
+            }
+            @case ('weather') {
+              <ae-display-panel
+                emptyIcon="cloud-slash"
+                [heading]="panel.town ? 'Météo, ' + panel.town : 'Météo'"
+                [foot]="weatherSource(panel, surroundings().zone)"
+                [empty]="
+                  panel.isAvailable ? undefined : 'Informations indisponibles'
+                "
+              >
+                <ae-weather [moments]="weatherOf(panel)" />
+              </ae-display-panel>
+            }
             @case ('absent_teachers') {
               <ae-display-panel
                 #list="paged"
@@ -323,6 +372,10 @@ export class DisplayPageView {
   protected readonly changeRowsOf = changeRowsOf;
   protected readonly freeRoomsOf = freeRoomsOf;
   protected readonly coversOf = coversOf;
+  protected readonly departuresOf = departuresOf;
+  protected readonly sourceOf = sourceOf;
+  protected readonly weatherOf = weatherOf;
+  protected readonly weatherSource = weatherSource;
   protected readonly datesOf = datesOf;
   protected readonly absencesOf = absencesOf;
   protected readonly hoursOf = (hours: { startMinute: number }[]) =>

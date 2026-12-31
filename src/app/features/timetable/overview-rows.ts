@@ -95,6 +95,7 @@ function showCourse(lesson: Lesson, kind: OverviewKind): OverviewCourse {
         ? subjectOf(lesson)
         : lesson.rooms.map(({ name }) => name).join(', ') || undefined,
     teacher: kind === 'teacher' ? subjectOf(lesson) : teachers || undefined,
+    detail: kind === 'group' ? groups : undefined,
     variant,
   };
 }

@@ -35,6 +35,8 @@ const SHORT_LIVED: Panel['kind'][] = [
   'free_rooms',
   'absent_teachers',
   'open_substitutions',
+  'departures',
+  'weather',
 ];
 
 const isCurrent =

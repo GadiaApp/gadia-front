@@ -21,6 +21,9 @@ import { injectChange } from '@shared/change';
 
 import { DraftPanel, Room, Settings } from './draft';
 
+export type Station =
+  Response<'transit.show'>['networks'][number]['stations'][number];
+
 const IMAGES = 'image/png,image/jpeg,image/webp';
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -95,6 +98,19 @@ const MAX_BYTES = 5 * 1024 * 1024;
             <a routerLink="/salles">Salles</a>.
           </ae-banner>
         }
+      }
+      @case ('departures') {
+        <ae-checkbox-group
+          label="Arrêts montrés"
+          [options]="stationOptions()"
+          [value]="settings.stationIds ?? []"
+          (valueChange)="set({ stationIds: $event })"
+        >
+          <p class="ae-ui ae-muted py-2">
+            Aucun arrêt n’est choisi. L’établissement les choisit dans
+            <a routerLink="/reglages">Réglages</a>.
+          </p>
+        </ae-checkbox-group>
       }
       @case ('absent_teachers') {
         <ae-field label="Absences montrées">
@@ -179,6 +195,7 @@ export class PanelSettings {
   readonly panel = input.required<DraftPanel>();
   readonly rooms = input.required<Room[]>();
   readonly sites = input.required<Response<'sites.index'>>();
+  readonly stations = input<Station[]>([]);
   readonly changed = output<Settings>();
 
   protected readonly images = IMAGES;
@@ -186,6 +203,9 @@ export class PanelSettings {
     this.rooms()
       .filter(({ isActive }) => isActive)
       .map(({ id, name }) => ({ value: id, label: name })),
+  );
+  protected readonly stationOptions = computed(() =>
+    this.stations().map(({ id, name }) => ({ value: id, label: name })),
   );
   protected readonly hasOpenRooms = computed(() =>
     this.rooms().some(

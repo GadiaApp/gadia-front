@@ -7,6 +7,7 @@ import {
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
@@ -333,6 +334,7 @@ export class Overview {
     const { schedule } = this.known() ?? {};
     return schedule ? listBookedTimes(schedule, this.dates()) : [];
   });
+  protected readonly week = viewChild<AeOverviewWeek>('week');
   protected readonly preview = (id: string) => {
     const lesson = this.find(id);
     if (lesson) return previewOf(lesson, this.lines().kind);
@@ -441,6 +443,12 @@ export class Overview {
 
   protected press({ id }: OverviewCourse) {
     this.chosenId.set(id === this.chosenId() ? null : (id ?? null));
+  }
+
+  /** To the lessons at the same time, where this one was picked */
+  protected goBack() {
+    this.chosenId.set(null);
+    this.week()?.reopen();
   }
 
   private find(id: string) {

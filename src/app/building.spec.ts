@@ -203,7 +203,30 @@ describe('Building a timetable', () => {
     expect(link?.textContent).toContain('Importer un fichier');
     await press('Créer ce brouillon');
     const { request } = app.http.expectOne('/api/years/y1/timetables');
-    expect(request.body).toEqual({ name: 'Version 3', fromId: 'v2' });
+    expect(request.body).toEqual({
+      name: 'Version 3',
+      fromId: 'v2',
+      keepsPlaces: true,
+    });
+  });
+
+  it('copies the lessons of a version without their places', async () => {
+    await open([{ ...VERSION, id: 'v1', state: 'published' }]);
+    await press('Préparer une version');
+    const choices = [
+      ...app.element.querySelectorAll<HTMLElement>('ae-radio-group label'),
+    ];
+    choices
+      .find(({ textContent }) => textContent?.includes('seulement'))!
+      .click();
+    await app.settle();
+    await press('Créer ce brouillon');
+    const { request } = app.http.expectOne('/api/years/y1/timetables');
+    expect(request.body).toEqual({
+      name: 'Version 2',
+      fromId: 'v1',
+      keepsPlaces: false,
+    });
   });
 
   it('places a lesson, then takes it back', async () => {

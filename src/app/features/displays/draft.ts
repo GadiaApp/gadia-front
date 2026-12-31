@@ -44,6 +44,8 @@ const FIRST_SETTINGS: Record<ChosenKind, Settings> = {
   image: { alt: '', heading: null, text: null, until: null },
   absent_teachers: { span: 'today' },
   open_substitutions: {},
+  departures: { stationIds: [] },
+  weather: {},
 };
 
 export const newPanel = (kind: ChosenKind): DraftPanel => ({
@@ -101,6 +103,8 @@ export function findMissing(page: DraftPage) {
   for (const { kind, settings } of usedPanels(page)) {
     if (kind === 'room_lessons' && !settings.roomIds?.length)
       return 'Choisissez les salles à montrer.';
+    if (kind === 'departures' && !settings.stationIds?.length)
+      return 'Choisissez les arrêts à montrer.';
     if (kind === 'image' && !settings.imageId) return 'Ajoutez une image.';
     if (kind === 'image' && !settings.alt?.trim())
       return 'Dites ce que montre l’image.';
