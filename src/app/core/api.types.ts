@@ -19,9 +19,11 @@ export interface ApiError {
     code: string
     message: string
     fields?: Array<{ field: string; rule: string; message: string }>
-    needs?: 'code' | 'password'
+    needs?: 'code' | 'password' | 'printed_code'
     personId?: string
     count?: number
+    remaining?: number
+    expiredAt?: string
     clashes?: Array<'pupils_away' | 'pupils_busy' | 'room_busy' | 'teacher_away' | 'teacher_busy'>
   }
   requestId: string
@@ -237,57 +239,62 @@ export interface Api {
     body: {}
     response: null
   }
-  'accounts.disable': {
-    method: 'POST'
-    url: '/api/people/:id/account/disable'
-    params: { id: string | number }
-    query: {}
-    body: {}
-    response: null
-  }
-  'accounts.enable': {
-    method: 'POST'
-    url: '/api/people/:id/account/enable'
-    params: { id: string | number }
-    query: {}
-    body: {}
-    response: null
-  }
-  'accounts.issue_codes': {
-    method: 'POST'
-    url: '/api/accounts/codes'
+  'account_links.forget': {
+    method: 'DELETE'
+    url: '/api/auth/link'
     params: {}
     query: {}
-    body: { yearId?: string | null; personIds: Array<string> }
-    response: Array<{
-      login: string
-      code: string
-      classes: Array<string>
-      id: string
-      firstName: string
-      lastName: string
-    }>
-  }
-  'accounts.remove_second_step': {
-    method: 'DELETE'
-    url: '/api/people/:id/account/mfa'
-    params: { id: string | number }
-    query: {}
     body: {}
     response: null
   }
-  'activation.activate': {
+  'account_links.index': {
+    method: 'GET'
+    url: '/api/account/links'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      links: Array<{
+        id: string
+        provider: string
+        linkedAt: string
+        lastUsedAt: string | null
+        opens: Array<
+          'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+        >
+      }>
+      hasPassword: boolean
+      canHavePassword: boolean
+    }
+  }
+  'account_links.link': {
     method: 'POST'
-    url: '/api/auth/activation'
+    url: '/api/auth/link'
     params: {}
     query: {}
     body: {
-      isShared?: boolean | number | string | null
-      code: string
-      password: string
+      code?: string | null
+      password?: string | null
+      secondCode?: string | null
       login: string
     }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -328,6 +335,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -336,6 +344,184 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+          asksDevice: boolean
+          isShared: boolean
+        }
+      | { step: 'setup'; firstName: string }
+  }
+  'account_links.remove': {
+    method: 'DELETE'
+    url: '/api/account/links/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'account_links.show_pending': {
+    method: 'GET'
+    url: '/api/auth/link'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      provider: { id: string; name: string }
+      shownName: string | null
+      returnTo: string
+      signOutUrl: string | null
+    }
+  }
+  'accounts.disable': {
+    method: 'POST'
+    url: '/api/people/:id/account/disable'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'accounts.enable': {
+    method: 'POST'
+    url: '/api/people/:id/account/enable'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'accounts.issue_codes': {
+    method: 'POST'
+    url: '/api/accounts/codes'
+    params: {}
+    query: {}
+    body: { yearId?: string | null; personIds: Array<string> }
+    response: Array<{
+      login: string
+      code: string
+      classes: Array<string>
+      id: string
+      firstName: string
+      lastName: string
+    }>
+  }
+  'accounts.remove_link': {
+    method: 'DELETE'
+    url: '/api/people/:id/account/links/:linkId'
+    params: { id: string | number; linkId: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'accounts.remove_second_step': {
+    method: 'DELETE'
+    url: '/api/people/:id/account/mfa'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
+  'activation.activate': {
+    method: 'POST'
+    url: '/api/auth/activation'
+    params: {}
+    query: {}
+    body: {
+      isShared?: boolean | number | string | null
+      code: string
+      password: string
+      login: string
+    }
+    response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
+      | { step: 'code' }
+      | {
+          step: 'done'
+          login: string
+          firstName: string
+          lastName: string
+          roles: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
+          actions: Array<
+            | 'absence.follow'
+            | 'absence.justify'
+            | 'absence.reason'
+            | 'alert.end'
+            | 'alert.manage'
+            | 'alert.start'
+            | 'attendance.call'
+            | 'attendance.class'
+            | 'attendance.correct'
+            | 'attendance.day'
+            | 'attendance.handle'
+            | 'attendance.settings'
+            | 'attendance.study'
+            | 'class.manage'
+            | 'display.manage'
+            | 'display.write'
+            | 'family_account.manage'
+            | 'import.run'
+            | 'lesson.note'
+            | 'lesson.room'
+            | 'log.read'
+            | 'person.update'
+            | 'pupil.enrol'
+            | 'pupil.guardians'
+            | 'pupil.identity'
+            | 'pupil.record'
+            | 'pupil.timetable'
+            | 'rights.adjust'
+            | 'room.book'
+            | 'school.update'
+            | 'sign_in.adjust'
+            | 'staff.manage'
+            | 'structure.manage'
+            | 'structure.view'
+            | 'timetable.build'
+            | 'timetable.change'
+            | 'timetable.view'
+          >
+          canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+          asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -2156,6 +2342,7 @@ export interface Api {
         | 'rights.adjust'
         | 'room.book'
         | 'school.update'
+        | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
@@ -2197,6 +2384,7 @@ export interface Api {
           | 'rights.adjust'
           | 'room.book'
           | 'school.update'
+          | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
@@ -2241,6 +2429,7 @@ export interface Api {
           | 'rights.adjust'
           | 'room.book'
           | 'school.update'
+          | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
@@ -2293,6 +2482,7 @@ export interface Api {
         | 'rights.adjust'
         | 'room.book'
         | 'school.update'
+        | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
@@ -4584,6 +4774,7 @@ export interface Api {
         | 'rights.adjust'
         | 'room.book'
         | 'school.update'
+        | 'sign_in.adjust'
         | 'staff.manage'
         | 'structure.manage'
         | 'structure.view'
@@ -4627,6 +4818,7 @@ export interface Api {
           | 'rights.adjust'
           | 'room.book'
           | 'school.update'
+          | 'sign_in.adjust'
           | 'staff.manage'
           | 'structure.manage'
           | 'structure.view'
@@ -4704,6 +4896,7 @@ export interface Api {
         | 'display_removed'
         | 'display_switched'
         | 'guardian_access_changed'
+        | 'identity_provider_changed'
         | 'mfa_added'
         | 'mfa_refused'
         | 'mfa_removed'
@@ -4711,6 +4904,9 @@ export interface Api {
         | 'password_link_sent'
         | 'password_refused'
         | 'password_reset'
+        | 'provider_linked'
+        | 'provider_signed_out'
+        | 'provider_unlinked'
         | 'recovery_email_changed'
         | 'right_lent'
         | 'right_returned'
@@ -4722,6 +4918,7 @@ export interface Api {
         | 'setting_changed'
         | 'sign_in_blocked'
         | 'sign_in_failed'
+        | 'sign_in_methods_changed'
         | 'signed_in'
         | 'signed_out'
         | 'substitute_named'
@@ -4760,6 +4957,7 @@ export interface Api {
           | 'display_removed'
           | 'display_switched'
           | 'guardian_access_changed'
+          | 'identity_provider_changed'
           | 'mfa_added'
           | 'mfa_refused'
           | 'mfa_removed'
@@ -4767,6 +4965,9 @@ export interface Api {
           | 'password_link_sent'
           | 'password_refused'
           | 'password_reset'
+          | 'provider_linked'
+          | 'provider_signed_out'
+          | 'provider_unlinked'
           | 'recovery_email_changed'
           | 'right_lent'
           | 'right_returned'
@@ -4778,6 +4979,7 @@ export interface Api {
           | 'setting_changed'
           | 'sign_in_blocked'
           | 'sign_in_failed'
+          | 'sign_in_methods_changed'
           | 'signed_in'
           | 'signed_out'
           | 'substitute_named'
@@ -4813,7 +5015,7 @@ export interface Api {
     url: '/api/auth/proof'
     params: {}
     query: {}
-    body: { code?: string | null; password?: string | null }
+    body: { code?: string | null; password?: string | null; printedCode?: string | null }
     response: null
   }
   'mfa.remove': {
@@ -4903,6 +5105,7 @@ export interface Api {
           | 'display_removed'
           | 'display_switched'
           | 'guardian_access_changed'
+          | 'identity_provider_changed'
           | 'mfa_added'
           | 'mfa_refused'
           | 'mfa_removed'
@@ -4910,6 +5113,9 @@ export interface Api {
           | 'password_link_sent'
           | 'password_refused'
           | 'password_reset'
+          | 'provider_linked'
+          | 'provider_signed_out'
+          | 'provider_unlinked'
           | 'recovery_email_changed'
           | 'right_lent'
           | 'right_returned'
@@ -4921,6 +5127,7 @@ export interface Api {
           | 'setting_changed'
           | 'sign_in_blocked'
           | 'sign_in_failed'
+          | 'sign_in_methods_changed'
           | 'signed_in'
           | 'signed_out'
           | 'substitute_named'
@@ -4975,6 +5182,14 @@ export interface Api {
       accountsToActivate: number
     }
   }
+  'outside_sign_in.hear_sign_out': {
+    method: 'POST'
+    url: '/api/auth/providers/:id/logout'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'password_reset.ask': {
     method: 'POST'
     url: '/api/auth/password/forgotten'
@@ -4998,6 +5213,22 @@ export interface Api {
     query: {}
     body: { isShared?: boolean | number | string | null; password: string; token: string }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -5038,6 +5269,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -5046,6 +5278,21 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+          asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -5115,6 +5362,22 @@ export interface Api {
         staffRecord: string | null
         roles: string | null
       }
+      ways: {
+        links: Array<{
+          id: string
+          provider: string
+          linkedAt: string
+          lastUsedAt: string | null
+          opens: Array<
+            'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+          >
+        }>
+        hasPassword: boolean
+        lastUnlinked: {
+          at: string
+          by: { id: string; firstName: string; lastName: string } | null
+        } | null
+      } | null
       hasSecondStep: boolean | null
       roles: Array<
         'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
@@ -6521,14 +6784,19 @@ export interface Api {
     params: {}
     query: {}
     body: {}
-    response: { name: string | null; logo: string | null; canSendMail: boolean }
+    response: {
+      name: string | null
+      logo: string | null
+      canSendMail: boolean
+      contact: { phone: string | null; hours: string | null }
+    }
   }
   'school.update': {
     method: 'PUT'
     url: '/api/school'
     params: {}
     query: {}
-    body: { name: string }
+    body: { contactHours?: string | null; contactPhone?: string | null; name: string }
     response: null
   }
   'school_hours.propose_weeks': {
@@ -6684,6 +6952,22 @@ export interface Api {
     query: {}
     body: { code: string }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -6724,6 +7008,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -6732,8 +7017,31 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+          asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
+  }
+  'sign_in.answer_device': {
+    method: 'POST'
+    url: '/api/auth/device'
+    params: {}
+    query: {}
+    body: { isPersonal: boolean | number | string }
+    response: null
   }
   'sign_in.show': {
     method: 'GET'
@@ -6742,6 +7050,22 @@ export interface Api {
     query: {}
     body: {}
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -6782,6 +7106,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -6790,6 +7115,21 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+          asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6800,6 +7140,22 @@ export interface Api {
     query: {}
     body: { isShared?: boolean | number | string | null; password: string; login: string }
     response:
+      | {
+          step: 'closed'
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+        }
       | { step: 'code' }
       | {
           step: 'done'
@@ -6840,6 +7196,7 @@ export interface Api {
             | 'rights.adjust'
             | 'room.book'
             | 'school.update'
+            | 'sign_in.adjust'
             | 'staff.manage'
             | 'structure.manage'
             | 'structure.view'
@@ -6848,6 +7205,21 @@ export interface Api {
             | 'timetable.view'
           >
           canLend: boolean
+          elsewhere: Array<{
+            role:
+              | 'admin'
+              | 'guardian'
+              | 'management'
+              | 'pupil'
+              | 'school_life'
+              | 'supervisor'
+              | 'teacher'
+            isGadiaAllowed: boolean
+            providers: Array<{ id: string; name: string }>
+            message: string | null
+          }>
+          asksDevice: boolean
+          isShared: boolean
         }
       | { step: 'setup'; firstName: string }
   }
@@ -6857,7 +7229,167 @@ export interface Api {
     params: {}
     query: {}
     body: {}
+    response: { provider: '' | { name: string; signOutUrl: string | null } | null }
+  }
+  'sign_in_settings.add': {
+    method: 'POST'
+    url: '/api/settings/identity-providers'
+    params: {}
+    query: {}
+    body: { name: string; clientSecret: string; clientId: string; issuer: string }
+    response: { id: string }
+  }
+  'sign_in_settings.change': {
+    method: 'PUT'
+    url: '/api/settings/identity-providers/:id'
+    params: { id: string | number }
+    query: {}
+    body: {
+      clientSecret?: string | null
+      instead?: Array<{
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean | number | string
+      }> | null
+      name: string
+      isActive: boolean | number | string
+      clientId: string
+      issuer: string
+    }
     response: null
+  }
+  'sign_in_settings.changes': {
+    method: 'GET'
+    url: '/api/sign-in-changes'
+    params: {}
+    query: {}
+    body: {}
+    response: Array<{
+      id: string
+      createdAt: string
+      actor: { id: string; firstName: string; lastName: string } | null
+      byServer: boolean
+      provider: string | null
+      space: {
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean
+        providers: Array<string>
+      } | null
+    }>
+  }
+  'sign_in_settings.check': {
+    method: 'POST'
+    url: '/api/settings/identity-providers/check'
+    params: {}
+    query: {}
+    body: { id?: string | null; clientSecret?: string | null; clientId: string; issuer: string }
+    response: { outcome: 'found' | 'unreachable' | 'wrong_answer' }
+  }
+  'sign_in_settings.choose': {
+    method: 'PUT'
+    url: '/api/settings/sign-in'
+    params: {}
+    query: {}
+    body: {
+      spaces: Array<{
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean | number | string
+        providerIds: Array<string>
+        message: string | null
+      }>
+    }
+    response: null
+  }
+  'sign_in_settings.methods': {
+    method: 'GET'
+    url: '/api/auth/methods'
+    params: {}
+    query: {}
+    body: {}
+    response: { isGadiaOpen: boolean; providers: Array<{ id: string; name: string }> }
+  }
+  'sign_in_settings.preview': {
+    method: 'POST'
+    url: '/api/settings/sign-in/preview'
+    params: {}
+    query: {}
+    body: {
+      spaces: Array<{
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean | number | string
+        providerIds: Array<string>
+        message: string | null
+      }>
+    }
+    response: Array<{
+      role: 'admin' | 'guardian' | 'management' | 'pupil' | 'school_life' | 'supervisor' | 'teacher'
+      losing: number
+      unlinked: number
+    }>
+  }
+  'sign_in_settings.show': {
+    method: 'GET'
+    url: '/api/settings/sign-in'
+    params: {}
+    query: {}
+    body: {}
+    response: {
+      providers: Array<{
+        isReadable: boolean
+        linkCount: number
+        returnUrl: string
+        logoutUrl: string
+        secretSavedAt: string
+        lastCheck: { at: string; worked: boolean } | null
+        id: string
+        name: string
+        issuer: string
+        clientId: string
+        isActive: boolean
+      }>
+      spaces: Array<{
+        people: number
+        linked: number
+        role:
+          | 'admin'
+          | 'guardian'
+          | 'management'
+          | 'pupil'
+          | 'school_life'
+          | 'supervisor'
+          | 'teacher'
+        isGadiaAllowed: boolean
+        providerIds: Array<string>
+        message: string | null
+      }>
+    }
   }
   'sites.create': {
     method: 'POST'

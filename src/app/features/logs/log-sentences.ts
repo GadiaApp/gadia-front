@@ -2,7 +2,7 @@ import { Action } from '@core/abilities';
 import { Response } from '@core/api-client';
 import { formatDay } from '@shared/dates';
 import { loggedName } from '@shared/person-name';
-import { ROLE_NAMES } from '@shared/roles';
+import { ROLE_NAMES, SPACE_NAMES } from '@shared/roles';
 import { counted, ofName as of } from '@shared/texts';
 
 export type SecurityEvent = Response<'logs.security'>['events'][number];
@@ -32,6 +32,15 @@ function describeSetting(detail: string | null) {
   const [key, state] = (detail ?? '').split(' ');
   const name = SETTINGS[key] ?? 'Réglage des droits';
   return `${name} : ${state === 'on' ? 'activé' : 'désactivé'}`;
+}
+
+/** The API writes "guardian gadia <provider>", or "pupil closed" */
+function describeSpace(detail: string | null) {
+  const [role, ...ways] = (detail ?? '').split(' ');
+  const name = (SPACE_NAMES as Record<string, string>)[role] ?? 'inconnu';
+  return ways.includes('closed')
+    ? `Espace ${name} fermé`
+    : `Connexion à l’espace ${name} modifiée`;
 }
 
 const DAY = String.raw`\d{4}-\d{2}-\d{2}`;
@@ -155,6 +164,12 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
   backup_code_used: (name) => `Code de secours utilisé par ${name}`,
   right_lent: (name) => `Droits prêtés à ${name}`,
   right_returned: (name) => `Droits prêtés à ${name}, puis repris`,
+  provider_linked: (name, detail) => `Compte ${of(name)} relié à ${detail}`,
+  provider_unlinked: (name, detail) => `Lien ${of(name)} avec ${detail} retiré`,
+  provider_signed_out: (name, detail) =>
+    `Déconnexion ${of(name)}, demandée par ${detail}`,
+  identity_provider_changed: (_name, detail) => `ENT « ${detail} » modifié`,
+  sign_in_methods_changed: (_name, detail) => describeSpace(detail),
   setting_changed: (_name, detail) => describeSetting(detail),
   school_changed: (_name, detail) =>
     detail === 'logo'
@@ -192,6 +207,7 @@ const EVENTS: Record<Kind, (name: string, detail: string | null) => string> = {
 const AUTOMATIC: SecurityEvent['kind'][] = [
   'password_link_sent',
   'second_step_abandoned',
+  'provider_signed_out',
 ];
 
 /** Nobody is behind a login that does not exist */
@@ -217,6 +233,7 @@ const PARTS: Record<Action, string> = {
   'log.read': 'le journal',
   'school.update': 'le nom ou le logo de l’établissement',
   'rights.adjust': 'les réglages des droits',
+  'sign_in.adjust': 'les moyens de connexion',
   'pupil.enrol': 'les inscriptions',
   'class.manage': 'les classes et les enseignements',
   'structure.view': 'l’année, les matières ou les salles',

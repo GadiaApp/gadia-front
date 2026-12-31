@@ -8,6 +8,26 @@ const TEXTS: Record<string, string> = {
   E_WRONG_CREDENTIALS: 'Identifiant ou mot de passe incorrect.',
   E_WRONG_CODE:
     'Identifiant ou code incorrect. Si le code a expiré, demandez-en un autre.',
+  E_WRONG_LINK_PROOF:
+    'L’identifiant et le code, ou le mot de passe, ne vont pas ensemble. Vérifiez les deux.',
+  E_DEVICE_TOO_LATE:
+    'Il est trop tard pour changer votre réponse. Déconnectez-vous en partant.',
+  E_CODE_EXPIRED:
+    'Ce code n’est plus valable. Demandez-en un nouveau au secrétariat.',
+  E_SPACE_CLOSED:
+    'Votre espace ne s’ouvre plus de cette façon. Revenez à la page de connexion.',
+  E_PASSWORD_NOT_ALLOWED:
+    'Votre établissement ouvre votre espace seulement avec l’ENT : un mot de passe Gadia n’y servirait à rien. Gardez votre code pour relier votre compte.',
+  E_PROVIDER_NOT_FOUND: 'Cet ENT n’existe plus. Rechargez la page.',
+  E_PROVIDER_UNKNOWN:
+    'Un des ENT choisis vient d’être désactivé ou retiré. Rechargez la page.',
+  E_PROVIDER_EXISTS: 'Un autre ENT a déjà cette adresse.',
+  E_PROVIDER_LINKED:
+    'Des comptes sont déjà reliés par cette adresse. Pour en changer, ajoutez un autre ENT.',
+  E_SECRET_NEEDED: 'L’adresse a changé : collez le secret de nouveau.',
+  E_ONLY_WAY_IN:
+    'Un espace s’ouvre seulement avec cet ENT. Choisissez d’abord ce qu’il devient.',
+  E_ADMIN_NEEDS_GADIA: 'L’administrateur garde toujours son compte Gadia.',
   E_WRONG_SECOND_STEP:
     'Ce code est incorrect ou a déjà servi. Attendez le suivant.',
   E_WRONG_EMAIL_CODE:
@@ -232,6 +252,11 @@ const FIELD_NAMES: Record<string, string> = {
   until: 'dernier jour',
   on: 'date',
   name: 'nom',
+  issuer: 'adresse de l’ENT, qui commence par https://',
+  clientId: 'identifiant',
+  clientSecret: 'secret',
+  contactPhone: 'téléphone du secrétariat',
+  contactHours: 'horaires du secrétariat',
   startsOn: 'premier jour',
   endsOn: 'dernier jour',
 };

@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   signal,
   untracked,
@@ -14,6 +15,7 @@ import {
   AeButton,
   AeCodeInput,
   AeField,
+  AeInput,
   AeModal,
   AePassword,
   AeLink,
@@ -23,8 +25,15 @@ import { ApiFailure } from '@core/api-client';
 import { describeFailure, WRONG_BACKUP_CODE } from '@core/error-messages';
 import { Proof } from '@core/proof';
 
+const BODIES = {
+  code: (code: string) => ({ code }),
+  password: (password: string) => ({ password }),
+  printed_code: (printedCode: string) => ({ printedCode }),
+};
+
 /**
- * Window of Proof: a code for those who have a second step, the password for the others.
+ * Window of Proof: a code for those who have a second step, the password for the others, or a new
+ * printed code for those who have none.
  */
 @Component({
   selector: 'gadia-proof-dialog',
@@ -33,6 +42,7 @@ import { Proof } from '@core/proof';
     AeButton,
     AeCodeInput,
     AeField,
+    AeInput,
     AeLink,
     AeModal,
     AePassword,
@@ -55,6 +65,25 @@ import { Proof } from '@core/proof';
               <ae-password
                 name="proof"
                 autocomplete="current-password"
+                [ngModel]="typed()"
+                (ngModelChange)="typed.set($event)"
+              />
+            </ae-field>
+          } @else if (needs === 'printed_code') {
+            <p>
+              Vous n’avez pas de mot de passe Gadia. Demandez un nouveau code au
+              secrétariat, puis recopiez-le ici.
+            </p>
+            <ae-field label="Code imprimé" [error]="error()">
+              <input
+                #printed
+                aeInput
+                name="proof"
+                type="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                autocorrect="off"
+                spellcheck="false"
                 [ngModel]="typed()"
                 (ngModelChange)="typed.set($event)"
               />
@@ -109,7 +138,10 @@ export class ProofDialog {
 
   private readonly code = viewChild(AeCodeInput);
   private readonly password = viewChild(AePassword);
-  private readonly field = computed(() => this.code() ?? this.password());
+  private readonly printed = viewChild<ElementRef<HTMLInputElement>>('printed');
+  private readonly field = computed(
+    () => this.code() ?? this.password() ?? this.printed()?.nativeElement,
+  );
 
   constructor() {
     effect(() => {
@@ -129,7 +161,7 @@ export class ProofDialog {
   protected submit() {
     if (this.sending()) return;
     const typed = this.typed();
-    const isPassword = this.proof.needs() === 'password';
+    const needs = this.proof.needs();
     this.problem.set('');
     this.error.set(typed ? '' : 'Remplissez ce champ.');
     if (!typed) {
@@ -137,10 +169,10 @@ export class ProofDialog {
       return;
     }
     this.sending.set(true);
-    const body = isPassword ? { password: typed } : { code: typed };
+    const body = BODIES[needs ?? 'code'](typed);
     this.proof.give(body).subscribe({
       next: () => this.sending.set(false),
-      error: (failure: ApiFailure) => this.fail(failure, isPassword),
+      error: (failure: ApiFailure) => this.fail(failure, needs === 'password'),
     });
   }
 
@@ -149,6 +181,8 @@ export class ProofDialog {
     if (failure.kind === 'refused') this.clear();
     if (failure.code === 'E_WRONG_CREDENTIALS' && isPassword)
       this.error.set('Ce mot de passe est incorrect.');
+    else if (failure.code === 'E_WRONG_CODE')
+      this.error.set('Ce code est incorrect, a déjà servi ou a expiré.');
     else if (failure.code === 'E_WRONG_SECOND_STEP')
       this.error.set(
         this.isBackup() ? WRONG_BACKUP_CODE : describeFailure(failure),

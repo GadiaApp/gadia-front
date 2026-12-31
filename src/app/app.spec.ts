@@ -391,7 +391,7 @@ describe('App', () => {
     it('signs out when this device is closed', async () => {
       await open();
       await app.click(CLOSE_THIS);
-      await app.answer('/api/auth/logout', null);
+      await app.answer('/api/auth/logout', { provider: null });
       expect(app.text()).not.toContain('Firefox');
       expect(app.text()).not.toContain('Appareil déconnecté');
       expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');

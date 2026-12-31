@@ -131,7 +131,7 @@ describe('second step', () => {
     it('goes back to the sign-in by closing the session', async () => {
       await start();
       await app.click('Revenir à la connexion');
-      await app.answer('/api/auth/logout', null);
+      await app.answer('/api/auth/logout', { provider: null });
       expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');
     });
 

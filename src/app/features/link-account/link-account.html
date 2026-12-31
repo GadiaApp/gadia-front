@@ -1,0 +1,251 @@
+<gadia-auth-layout [heading]="heading()">
+  @if (problem()) {
+    <ae-banner tone="danger">{{ problem() }}</ae-banner>
+  }
+  @switch (part()) {
+    @case ("loading") {
+      @if (problem()) {
+        <button aeButton block (click)="load()">Réessayer</button>
+      } @else {
+        <ae-skeleton-rows [rows]="3" />
+      }
+    }
+    @case ("form") {
+      <div class="flex flex-col items-start">
+        <p>
+          @if (pending()?.shownName; as name) {
+            Vous venez de {{ provider() }} : <strong>{{ name }}</strong>.
+          } @else {
+            Vous venez de {{ provider() }}.
+          }
+        </p>
+        <button aeLink class="py-2" (click)="show('switch')">
+          Ce n’est pas vous ?
+        </button>
+      </div>
+      <p>
+        Vous le ferez une seule fois. Prenez la feuille que votre établissement
+        vous a donnée.
+      </p>
+      @if (waitsUntil(); as time) {
+        <ae-banner tone="warning" heading="Trop d’essais">
+          Réessayez à {{ time }}. Si vous n’avez plus la feuille, appelez le
+          secrétariat.
+        </ae-banner>
+      }
+      <form
+        class="flex flex-col gap-5"
+        novalidate
+        (submit)="$event.preventDefault(); submit()"
+      >
+        <ae-field label="Identifiant" [error]="loginError()">
+          <input
+            #loginField
+            aeInput
+            type="text"
+            autocomplete="username"
+            autocapitalize="none"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="prenom.nom"
+            [value]="login()"
+            (input)="login.set(loginField.value)"
+          />
+        </ae-field>
+        @if (isByPassword()) {
+          <div class="flex flex-col items-start">
+            <ae-field
+              class="w-full"
+              label="Mot de passe Gadia"
+              [error]="proofError()"
+            >
+              <ae-password
+                autocomplete="current-password"
+                [(value)]="password"
+              />
+            </ae-field>
+            @if (!session.step()) {
+              <a aeLink class="ae-small py-2" routerLink="/mot-de-passe-oublie"
+                >Mot de passe oublié</a
+              >
+            }
+          </div>
+        } @else {
+          <ae-field
+            label="Code imprimé"
+            help="12 lettres et chiffres, sur la feuille de l’établissement."
+            [error]="proofError()"
+          >
+            <input
+              #codeField
+              aeInput
+              type="text"
+              autocomplete="off"
+              autocapitalize="characters"
+              autocorrect="off"
+              spellcheck="false"
+              [value]="code()"
+              (input)="code.set(codeField.value)"
+            />
+          </ae-field>
+        }
+        @if (needsSecondCode()) {
+          <ae-field
+            label="Code de votre application"
+            help="Votre compte est protégé : ouvrez votre application d’authentification, ou recopiez un code de secours."
+            [error]="secondError()"
+          >
+            <input
+              #secondField
+              aeInput
+              type="text"
+              autocomplete="one-time-code"
+              autocapitalize="characters"
+              autocorrect="off"
+              spellcheck="false"
+              [value]="secondCode()"
+              (input)="secondCode.set(secondField.value)"
+            />
+          </ae-field>
+        }
+        <button
+          aeButton
+          variant="primary"
+          size="lg"
+          block
+          type="submit"
+          [loading]="sending()"
+        >
+          Relier mon compte
+        </button>
+      </form>
+      <div class="flex flex-col items-center gap-1">
+        @if (isByPassword()) {
+          <button aeLink class="py-2" (click)="prove(false)">
+            Utiliser le code imprimé
+          </button>
+        } @else {
+          <button aeLink class="py-2" (click)="prove(true)">
+            J’ai déjà un mot de passe Gadia
+          </button>
+          <button aeLink class="py-2" (click)="show('help')">
+            Je n’ai pas de code
+          </button>
+        }
+      </div>
+    }
+    @case ("help") {
+      <p>
+        Demandez-le au secrétariat. Il vous le donnera sur une feuille, en main
+        propre ou par courrier.
+      </p>
+      <gadia-school-contact />
+      <p class="ae-muted">
+        Votre établissement ne l’envoie jamais par message et ne vous le
+        demandera jamais.
+      </p>
+      <button aeButton variant="primary" size="lg" block (click)="prove(false)">
+        J’ai mon code
+      </button>
+      <p class="text-center">
+        <button aeLink class="py-2" (click)="prove(true)">
+          J’ai déjà un mot de passe Gadia
+        </button>
+      </p>
+    }
+    @case ("switch") {
+      @if (pending()?.signOutUrl) {
+        <p>
+          Nous allons vous déconnecter de {{ provider() }}. Vous pourrez y
+          entrer avec le bon compte, puis revenir ici.
+        </p>
+        <button
+          aeButton
+          variant="primary"
+          size="lg"
+          block
+          [loading]="sending()"
+          (click)="leaveProvider()"
+        >
+          Se déconnecter de {{ provider() }}
+        </button>
+      } @else {
+        <p>
+          Ouvrez {{ provider() }} et déconnectez-vous. Entrez-y ensuite avec le
+          bon compte, puis revenez dans Gadia.
+        </p>
+        <button
+          aeButton
+          variant="primary"
+          size="lg"
+          block
+          [loading]="sending()"
+          (click)="leaveProvider()"
+        >
+          Revenir à la connexion
+        </button>
+      }
+      <button aeButton size="lg" block (click)="show('form')">Revenir</button>
+    }
+    @case ("taken") {
+      <p>
+        Votre compte {{ provider() }} ouvre déjà un autre compte Gadia. Il ne
+        peut pas en ouvrir deux.
+      </p>
+      <ae-banner heading="Que faire">
+        Vous avez peut-être deux comptes {{ provider() }} : essayez avec
+        l’autre. Sinon, le secrétariat peut retirer l’ancien lien.
+      </ae-banner>
+      <button
+        aeButton
+        variant="primary"
+        size="lg"
+        block
+        (click)="show('switch')"
+      >
+        Changer de compte {{ provider() }}
+      </button>
+      <gadia-school-contact />
+    }
+    @case ("somebody") {
+      <p>
+        @if (session.account(); as account) {
+          Ce navigateur est connecté au compte Gadia de
+          <strong>{{ account.firstName }} {{ account.lastName }}</strong>.
+        } @else {
+          Ce navigateur est déjà connecté à un autre compte Gadia.
+        }
+        Déconnectez-le pour relier le vôtre.
+      </p>
+      <button
+        aeButton
+        variant="primary"
+        size="lg"
+        block
+        [loading]="sending()"
+        (click)="signOut()"
+      >
+        Déconnecter ce compte
+      </button>
+      <button aeButton size="lg" block (click)="show('form')">Revenir</button>
+    }
+    @case ("gone") {
+      <p>
+        Le délai de 15 minutes est passé, ou votre compte est déjà relié. Ouvrez
+        de nouveau Gadia depuis votre ENT.
+      </p>
+      <a
+        aeButton
+        variant="primary"
+        size="lg"
+        block
+        [routerLink]="session.step() ? '/' : '/connexion'"
+      >
+        {{ session.step() ? "Revenir dans Gadia" : "Revenir à la connexion" }}
+      </a>
+    }
+    @case ("done") {
+      <gadia-linked [provider]="provider()" (left)="enter()" />
+    }
+  }
+</gadia-auth-layout>

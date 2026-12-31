@@ -197,7 +197,7 @@ describe('Roll calls on the device', () => {
       TestBed.inject(Session).load();
       await accept('/api/auth/session', ACCOUNT);
       TestBed.inject(Session).signOut().subscribe();
-      await accept('/api/auth/logout', null);
+      await accept('/api/auth/logout', { provider: null });
       const left: number[] = [];
       page.open.and.callFake(() => {
         void kept

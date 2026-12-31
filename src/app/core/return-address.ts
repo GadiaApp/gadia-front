@@ -1,5 +1,8 @@
 export const RETURN_KEY = 'retour';
 
+/** Why the API sends somebody back from a provider */
+export const PROBLEM_KEY = 'probleme';
+
 /** The code was awaited for too long */
 export const EXPIRED_KEY = 'expire';
 
@@ -9,7 +12,7 @@ export const EXPIRED_KEY = 'expire';
  */
 export function readReturnAddress(value: string | null | undefined): string {
   const isEntrance =
-    /^\/(connexion|activation|mot-de-passe-oublie|verification|double-authentification)([/?#]|$)/.test(
+    /^\/(connexion|relier|appareil|deconnexion|activation|mot-de-passe-oublie|verification|double-authentification)([/?#]|$)/.test(
       value ?? '',
     );
   const isInside = /^\/(?![/\\])[^\\\p{Cc}]*$/u.test(value ?? '');

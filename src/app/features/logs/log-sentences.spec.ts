@@ -56,6 +56,37 @@ describe('Sentences of the logs', () => {
       { kind: 'code_issued', actor: null, address: null },
     ],
     [
+      'Compte de Léa Martin relié à Mon ENT',
+      { kind: 'provider_linked', detail: 'Mon ENT' },
+    ],
+    [
+      'Déconnexion de Léa Martin, demandée par Mon ENT',
+      {
+        kind: 'provider_signed_out',
+        detail: 'Mon ENT',
+        actor: null,
+        address: null,
+      },
+    ],
+    [
+      'Connexion à l’espace Parents modifiée, par Jade Brun',
+      {
+        kind: 'sign_in_methods_changed',
+        detail: 'guardian gadia 0b1e',
+        person: null,
+        actor: JADE,
+      },
+    ],
+    [
+      'Espace Élèves fermé, par Jade Brun',
+      {
+        kind: 'sign_in_methods_changed',
+        detail: 'pupil closed',
+        person: null,
+        actor: JADE,
+      },
+    ],
+    [
       'Lien de mot de passe envoyé à Léa Martin',
       { kind: 'password_link_sent', actor: null, address: null },
     ],

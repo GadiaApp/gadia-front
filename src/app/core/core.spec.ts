@@ -9,6 +9,7 @@ import { provideRouter } from '@angular/router';
 import { ApiClient, ApiFailure } from './api-client';
 import { BrowserPage } from './browser-page';
 import { describeFailure, describePasswordProblem } from './error-messages';
+import { ProviderExit, providerStart } from './providers';
 import { readReturnAddress } from './return-address';
 import { CHANNEL_NAME, Session } from './session';
 import { SharedComputer } from './shared-computer';
@@ -44,6 +45,7 @@ describe('core', () => {
   afterEach(() => {
     http.verify();
     localStorage.clear();
+    sessionStorage.clear();
   });
 
   const refuse = (
@@ -195,7 +197,9 @@ describe('core', () => {
       http.expectOne('/api/auth/logout').error(new ProgressEvent('error'));
       expect(session.account()).not.toBeNull();
       session.signOut().subscribe(LEFT_OPEN);
-      http.expectOne('/api/auth/logout').flush({ success: true, data: null });
+      http
+        .expectOne('/api/auth/logout')
+        .flush({ success: true, data: { provider: null } });
       expect(session.account()).toBeNull();
       expect(page.open).toHaveBeenCalledOnceWith('/connexion');
     });
@@ -216,7 +220,8 @@ describe('core', () => {
         const session = TestBed.inject(Session);
         const body = { login: 'paul.martin', password: 'x', isShared: true };
         session.signIn(body).subscribe(LEFT_OPEN);
-        http.expectOne('/api/auth/login').flush({ success: true, data: PAUL });
+        const data = { ...PAUL, isShared: true };
+        http.expectOne('/api/auth/login').flush({ success: true, data });
         jasmine.clock().tick(50 * 60_000);
         TestBed.inject(ApiClient)
           .call('my_account.list_sessions')
@@ -233,6 +238,31 @@ describe('core', () => {
       }
     });
 
+    it('hides itself after an hour when the server says that the session is short', () => {
+      jasmine.clock().install().mockDate(new Date('2026-12-24T08:00:00Z'));
+      try {
+        const session = TestBed.inject(Session);
+        session.load();
+        const data = { ...PAUL, isShared: true };
+        http.expectOne('/api/auth/session').flush({ success: true, data });
+        jasmine.clock().tick(62 * 60_000);
+        expect(page.open).toHaveBeenCalledOnceWith('/connexion');
+      } finally {
+        jasmine.clock().uninstall();
+      }
+    });
+
+    it('goes to a page of its own while the provider still knows the person', () => {
+      const session = start();
+      session.signOut().subscribe(LEFT_OPEN);
+      const provider = { name: 'Mon ENT', signOutUrl: 'https://ent.example/x' };
+      http
+        .expectOne('/api/auth/logout')
+        .flush({ success: true, data: { provider } });
+      expect(page.open).toHaveBeenCalledOnceWith('/deconnexion');
+      expect(TestBed.inject(ProviderExit).read()).toEqual(provider);
+    });
+
     it('closes a forgotten session on the server before anything else', () => {
       localStorage.setItem('gadia-shared-until', String(Date.now() - 1));
       const session = TestBed.inject(Session);
@@ -241,7 +271,9 @@ describe('core', () => {
       expect(session.state()).toBe('unavailable');
 
       session.load();
-      http.expectOne('/api/auth/logout').flush({ success: true, data: null });
+      http
+        .expectOne('/api/auth/logout')
+        .flush({ success: true, data: { provider: null } });
       refuse('/api/auth/session', 401, 'E_SIGNED_OUT');
       expect(session.state()).toBe('ready');
       expect(session.account()).toBeNull();
@@ -265,7 +297,9 @@ describe('core', () => {
       const news: unknown[] = [];
       other.onmessage = ({ data }) => news.push(data);
       session.signOut().subscribe(LEFT_OPEN);
-      http.expectOne('/api/auth/logout').flush({ success: true, data: null });
+      http
+        .expectOne('/api/auth/logout')
+        .flush({ success: true, data: { provider: null } });
       await new Promise((resolve) => setTimeout(resolve, 50));
       other.close();
       expect(news).toEqual([{ login: null }]);
@@ -284,6 +318,23 @@ describe('core', () => {
     });
   });
 
+  it('gives a provider the page to come back to', () => {
+    expect(providerStart('a')).toBe('/api/auth/providers/a/start');
+    expect(providerStart('a', '/appel?jour=1&x=2')).toBe(
+      '/api/auth/providers/a/start?returnTo=%2Fappel%3Fjour%3D1%26x%3D2',
+    );
+  });
+
+  it('never follows an address that is not on the web', () => {
+    const exit = TestBed.inject(ProviderExit);
+    for (const signOutUrl of ['javascript:alert(1)', 'http://ent', null]) {
+      exit.keep({ name: 'Mon ENT', signOutUrl });
+      expect(exit.read()).toEqual({ name: 'Mon ENT', signOutUrl: null });
+    }
+    sessionStorage.setItem('gadia-provider-exit', '{');
+    expect(exit.read()).toBeNull();
+  });
+
   it('only goes back to a page of this application', () => {
     expect(readReturnAddress('/compte?a=1#b')).toBe('/compte?a=1#b');
     const refused = [
@@ -299,6 +350,9 @@ describe('core', () => {
       'javascript:alert(1)',
       '/connexion?retour=/connexion',
       '/activation',
+      '/relier',
+      '/appareil?retour=/',
+      '/deconnexion',
     ];
     for (const address of refused) expect(readReturnAddress(address)).toBe('/');
   });

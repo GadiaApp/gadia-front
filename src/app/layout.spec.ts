@@ -214,7 +214,7 @@ describe('Layout', () => {
     await app.answer(SESSION, PAUL);
     app.button('Se déconnecter').click();
     await app.click('Se déconnecter');
-    await app.answer('/api/auth/logout', null);
+    await app.answer('/api/auth/logout', { provider: null });
     expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');
   });
 
@@ -224,7 +224,7 @@ describe('Layout', () => {
     await app.cut('/api/auth/logout');
     expect(app.text()).toContain('Vous êtes toujours connecté.');
     await app.click('Se déconnecter');
-    await app.answer('/api/auth/logout', null);
+    await app.answer('/api/auth/logout', { provider: null });
     expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');
   });
 });

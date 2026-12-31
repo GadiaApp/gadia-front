@@ -29,6 +29,20 @@ const ROUTES = {
   'sign_in.show': ['GET', '/api/auth/session'],
   'sign_in.sign_in': ['POST', '/api/auth/login'],
   'sign_in.sign_out': ['POST', '/api/auth/logout'],
+  'sign_in.answer_device': ['POST', '/api/auth/device'],
+  'account_links.show_pending': ['GET', '/api/auth/link'],
+  'account_links.link': ['POST', '/api/auth/link'],
+  'account_links.forget': ['DELETE', '/api/auth/link'],
+  'account_links.index': ['GET', '/api/account/links'],
+  'account_links.remove': ['DELETE', '/api/account/links/:id'],
+  'sign_in_settings.methods': ['GET', '/api/auth/methods'],
+  'sign_in_settings.changes': ['GET', '/api/sign-in-changes'],
+  'sign_in_settings.show': ['GET', '/api/settings/sign-in'],
+  'sign_in_settings.choose': ['PUT', '/api/settings/sign-in'],
+  'sign_in_settings.preview': ['POST', '/api/settings/sign-in/preview'],
+  'sign_in_settings.add': ['POST', '/api/settings/identity-providers'],
+  'sign_in_settings.check': ['POST', '/api/settings/identity-providers/check'],
+  'sign_in_settings.change': ['PUT', '/api/settings/identity-providers/:id'],
   'second_step.enter': ['POST', '/api/auth/mfa/code'],
   'mfa.prove': ['POST', '/api/auth/proof'],
   'mfa.show': ['GET', '/api/account/mfa'],
@@ -289,6 +303,7 @@ const ROUTES = {
   'accounts.disable': ['POST', '/api/people/:id/account/disable'],
   'accounts.enable': ['POST', '/api/people/:id/account/enable'],
   'accounts.remove_second_step': ['DELETE', '/api/people/:id/account/mfa'],
+  'accounts.remove_link': ['DELETE', '/api/people/:id/account/links/:linkId'],
   'accounts.issue_codes': ['POST', '/api/accounts/codes'],
   'recovery_email.show': ['GET', '/api/account/recovery-email'],
   'recovery_email.ask': ['POST', '/api/account/recovery-email'],
@@ -359,11 +374,15 @@ export class ApiFailure extends Error {
     /** Time to wait before the next try, in seconds */
     readonly retryAfter: number | null = null,
     /** Proof to give before trying again */
-    readonly needs: 'code' | 'password' | null = null,
+    readonly needs: ApiError['error']['needs'] | null = null,
     /** Who stops a change about several people */
     readonly personId: string | null = null,
     /** How many things stop a change */
     readonly count: number | null = null,
+    /** Attempts left before a wait */
+    readonly remaining: number | null = null,
+    /** When a printed code stopped working */
+    readonly expiredAt: string | null = null,
   ) {
     super(code || kind);
   }
@@ -394,6 +413,8 @@ function readFailure(error: unknown): ApiFailure {
     body.error.needs ?? null,
     body.error.personId ?? null,
     body.error.count ?? null,
+    body.error.remaining ?? null,
+    body.error.expiredAt ?? null,
   );
 }
 
