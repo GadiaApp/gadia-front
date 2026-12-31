@@ -32,6 +32,9 @@ const pupil = (id: string, more: Partial<Pupil> = {}): Pupil => ({
   joinedOn: null,
   absentSince: null,
   isAnnounced: false,
+  arrivesAt: null,
+  leavesAt: null,
+  expected: null,
   isRelative: false,
   exemption: null,
   attendance: null,
@@ -55,6 +58,8 @@ const lesson: RollCall['lesson'] = {
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
+  roomType: null,
   planned: null,
   subject: {
     id: 's',
@@ -146,6 +151,10 @@ describe('List of a roll call', () => {
       plain(hintOf(pupil('Ada', more), isFinished));
     expect(say({})).toBeUndefined();
     expect(say({ absentSince: 535 })).toBe('Manquait au cours de 8 h 55');
+    expect(say({ isAnnounced: true, arrivesAt: 500 })).toMatch(
+      /^Arrivée prévue à 8\sh\s20$/,
+    );
+    expect(say({ isAnnounced: true, leavesAt: 900 })).toMatch(/^Départ prévu/);
     expect(say({ absentSince: 535, isAnnounced: true })).toBe(
       'Absence annoncée',
     );
@@ -222,6 +231,22 @@ describe('List of a roll call', () => {
     const draft = noteDown(NONE, all[0], ABSENT);
     expect(doubtful(rollCall(all), draft)).toEqual([]);
     expect(doubtful(rollCall(all, true), NONE)).toEqual([]);
+  });
+
+  it('ticks what was announced, until the person says something else', () => {
+    const late: Noted = { state: 'late', lateMinutes: 20, exit: null };
+    const all = [
+      pupil('Ada', { isAnnounced: true, expected: ABSENT }),
+      pupil('Bo', { isAnnounced: true, arrivesAt: 625, expected: late }),
+      pupil('Cy'),
+    ];
+    const states = (draft: Draft) =>
+      entriesOf(rollCall(all), draft).map(({ state }) => state);
+    expect(states(NONE)).toEqual(['absent', 'late', 'present']);
+    expect(doubtful(rollCall(all), NONE)).toEqual([]);
+    const draft = noteDown(NONE, all[0], PRESENT);
+    expect(states(draft)).toEqual(['present', 'late', 'present']);
+    expect(idsOf(doubtful(rollCall(all), draft))).toEqual(['Ada']);
   });
 
   it('keeps a delay within the lesson', () => {

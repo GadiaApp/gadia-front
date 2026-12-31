@@ -260,7 +260,11 @@
                   </select>
                   @if (lesson.needsRoom) {
                     <ae-checkbox
-                      label="Salle à confirmer"
+                      [label]="
+                        lesson.roomTypeId
+                          ? 'Salle à confirmer par le professeur'
+                          : 'Salle à confirmer'
+                      "
                       [value]="lesson.isRoomPending"
                       (valueChange)="update(lesson, { isRoomPending: $event })"
                     />

@@ -98,11 +98,18 @@ import { UntilField } from './until-field';
         @if (!lesson().isExtra) {
           <gadia-until-field [from]="lesson().date" [(until)]="until" />
         }
-        <ae-notify-block
-          [people]="peopleOf([lesson()])"
-          [seenAt]="seenAt()"
-          [(urgent)]="isUrgent"
-        />
+        @if (lesson().isRoomOpen) {
+          <p class="ae-ui ae-muted">
+            La salle s’affiche tout de suite, sans alerte : l’emploi du temps
+            n’en donnait aucune.
+          </p>
+        } @else {
+          <ae-notify-block
+            [people]="peopleOf([lesson()])"
+            [seenAt]="seenAt()"
+            [(urgent)]="isUrgent"
+          />
+        }
         <button
           aeButton
           variant="primary"
@@ -111,9 +118,7 @@ import { UntilField } from './until-field';
           [loading]="change.sending()"
           (click)="save()"
         >
-          {{
-            missing() ? 'Choisir quand même cette salle' : 'Changer de salle'
-          }}
+          {{ action() }}
         </button>
       } @else {
         <ae-banner
@@ -192,6 +197,12 @@ export class RoomStep {
   protected readonly missing = computed(() =>
     missingSeats(this.room(), this.lesson().pupilCount),
   );
+  protected readonly action = computed(() => {
+    if (this.missing()) return 'Choisir quand même cette salle';
+    return this.lesson().isRoomOpen
+      ? 'Enregistrer la salle'
+      : 'Changer de salle';
+  });
   protected readonly groups = computed(() => {
     const { keptRooms: own, pupilCount } = this.lesson();
     const others = (this.rooms() ?? []).filter(

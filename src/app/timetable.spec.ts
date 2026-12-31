@@ -57,6 +57,8 @@ const lesson = (id: string, slot: number, more: object = {}) => ({
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
+  roomType: null,
   planned: null,
   subject: {
     id: 's1',
@@ -652,6 +654,45 @@ describe('Timetable', () => {
         ({ url, method }) => url === `${OPEN}/note` && method === 'PUT',
       );
       expect(request.body).toEqual({ version: 2, note: 'Apporter la blouse' });
+    });
+
+    it('lets a teacher choose the room of their own lesson', async () => {
+      const actions = [...TEACHER.actions, 'lesson.note', 'lesson.room'];
+      await open('/emploi-du-temps', { ...TEACHER, actions });
+      await app.answer('/api/schedules/mine', {
+        schedules: [{ ...EMILE, kind: 'teacher', id: 't1', className: null }],
+      });
+      const mine = { ...lesson('a', 1), roomType: 'Laboratoire', rooms: [] };
+      await app.answer(`/api/teachers/t1/schedule?${WEEK}`, schedule([mine]));
+      await app.answer(COMING, changesOf({ kind: 'teacher', id: 't1' }, []));
+      app.element
+        .querySelector<HTMLElement>('ae-schedule-week [data-preview]')!
+        .click();
+      await app.settle();
+      await app.click('Choisir la salle');
+      await app.answer(`${OPEN}/room-choice`, {
+        version: 2,
+        roomType: 'Laboratoire',
+        roomId: null,
+        rooms: [
+          { id: 'l1', name: 'Labo 1', capacity: 24 },
+          { id: 'l2', name: 'Labo 2', capacity: null },
+        ],
+      });
+      expect(panel()).not.toContain('urgent');
+      app.element
+        .querySelectorAll<HTMLInputElement>('ae-choice-list input')[1]
+        .click();
+      await app.settle();
+      await app.click('Enregistrer la salle');
+      const { request } = app.http.expectOne(
+        ({ url, method }) => url === `${OPEN}/room-choice` && method === 'PUT',
+      );
+      expect(request.body).toEqual({
+        version: 2,
+        roomId: 'l2',
+        until: undefined,
+      });
     });
 
     it('says why it can no longer be changed', async () => {

@@ -45,6 +45,8 @@ const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
+  roomType: null,
   planned: null,
   subject: {
     id: 's1',
@@ -328,11 +330,44 @@ describe('The overview', () => {
     expect(cells.map(({ courses }) => courses.length)).toEqual([0, 2, 0, 1, 0]);
   });
 
+  it('places a lesson at its real time, and leaves the recess empty', () => {
+    const [short, second] = fillHours(
+      [
+        lesson('a', { startMinute: 480, endMinute: 535 }),
+        lesson('b', { startMinute: 535, endMinute: 570 }),
+        lesson('c', { startMinute: 570, endMinute: 590 }),
+      ],
+      hours,
+      'group',
+    ).map(({ courses }) => courses.map(({ from, to }) => ({ from, to })));
+    expect(short).toEqual([{ from: 0, to: 1 }]);
+    expect(second).toEqual([
+      { from: 0, to: 0.5 },
+      { from: 0.5, to: 55 / 70 },
+    ]);
+  });
+
+  it('does not stretch a column over the lunch', () => {
+    const long = [
+      { startMinute: 660, endMinute: 720 },
+      { startMinute: 810, endMinute: 870 },
+    ];
+    const [cell] = fillHours(
+      [lesson('a', { startMinute: 660, endMinute: 690 })],
+      long,
+      'group',
+    );
+    expect(cell.courses[0]).toEqual(
+      jasmine.objectContaining({ from: 0, to: 0.5 }),
+    );
+  });
+
   it('keeps a lesson that no longer fits any hour', () => {
     const late = lesson('a', { startMinute: 1080, endMinute: 1135 });
     const cells = fillHours([late], hours, 'group');
     expect(cells.length).toBe(6);
     expect(cells[5].courses.length).toBe(1);
+    expect(cells[5].courses[0].from).toBeUndefined();
   });
 
   it('gives a lesson of a group to each of its classes', () => {
@@ -447,6 +482,7 @@ describe('What differs from the usual week', () => {
     const several = lesson('a', {
       hasOtherTeachers: true,
       hasOtherRooms: true,
+      roomType: null,
       planned,
     });
     const kinds = changesOf(several, 'pupil').map(({ kind }) => kind);

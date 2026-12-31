@@ -57,7 +57,8 @@ describe('Texts of a display', () => {
         rooms,
         taken,
         lessons,
-      })[0].lessons[0];
+        waiting: [],
+      })[0].lessons.flat()[0];
     expect(board([])).toBeNull();
     expect(board([cancelled])?.cancelled).toBeTrue();
     const real = { ...cancelled, isCancelled: false, subject: 'Anglais' };
@@ -71,6 +72,85 @@ describe('Texts of a display', () => {
     };
     expect(board([cancelled], [booked])?.classroom).toBe('Réservée');
     expect(board([real], [booked])?.subject).toBe('Anglais');
+  });
+
+  it('write the real time of a lesson that is not at the hour of its column', () => {
+    const { left: _left, ...base } = lesson();
+    const read = (...times: [start: number, end: number][]) =>
+      boardOf({
+        id: 'n',
+        kind: 'room_lessons',
+        hours: [
+          { startMinute: 600, endMinute: 655 },
+          { startMinute: 660, endMinute: 715 },
+        ],
+        rooms: [{ id: 'r', name: 'Piscine' }],
+        taken: [],
+        lessons: times.map(([startMinute, endMinute]) => ({
+          ...base,
+          roomId: 'r',
+          startMinute,
+          endMinute,
+        })),
+        waiting: [],
+      })[0].lessons.map((cell) =>
+        cell === null
+          ? 'free'
+          : [cell].flat().map(({ time }) => plain(time) ?? 'usual'),
+      );
+    expect(read([600, 655])).toEqual([['usual'], 'free']);
+    expect(read([600, 650])).toEqual([['usual'], 'free']);
+    expect(read([600, 630])).toEqual([['Jusqu’à 10 h 30'], 'free']);
+    expect(read([630, 655])).toEqual([['Dès 10 h 30'], 'free']);
+    expect(read([615, 640])).toEqual([['10 h 15 à 10 h 40'], 'free']);
+    expect(read([630, 690])).toEqual([['Dès 10 h 30'], ['Jusqu’à 11 h 30']]);
+    expect(read([540, 655])).toEqual([['usual'], 'free']);
+    expect(read([600, 660], [660, 780])).toEqual([['usual'], ['usual']]);
+    expect(read([630, 655], [600, 630])).toEqual([['10 h', '10 h 30'], 'free']);
+  });
+
+  it('list last the lessons that wait for a room', () => {
+    const { left: _left, ...base } = lesson();
+    const at = (id: string, startMinute: number, groups: string[]) => ({
+      ...base,
+      id,
+      groups,
+      startMinute,
+      endMinute: startMinute + 55,
+      roomType: 'Laboratoire',
+    });
+    const board = boardOf({
+      id: 'n',
+      kind: 'room_lessons',
+      hours: [
+        { startMinute: 600, endMinute: 655 },
+        { startMinute: 660, endMinute: 715 },
+        { startMinute: 720, endMinute: 775 },
+      ],
+      rooms: [{ id: 'r', name: 'Labo 1' }],
+      taken: [],
+      lessons: [],
+      waiting: [
+        at('a', 600, ['2de A']),
+        at('b', 600, ['2de B']),
+        ...['2de C', '2de D', '2de E', '2de F', '2de G', '2de H'].map((name) =>
+          at(name, 660, [name]),
+        ),
+      ],
+    });
+    const lines = board.map(({ room, lessons }) => [
+      room,
+      ...lessons.flat().map((one) => one && plain(one.classroom)),
+    ]);
+    expect(lines).toEqual([
+      ['Labo 1', null, null, null],
+      [
+        'À choisir',
+        '2de A, 2de B',
+        '2de C, 2de D, 2de E, 2de F et 2 autres',
+        '',
+      ],
+    ]);
   });
 
   it('show a move at its usual hour, with the new one', () => {
@@ -195,6 +275,7 @@ describe('Pages of a display', () => {
         id: 'n2',
         kind: 'room_lessons' as const,
         taken: [],
+        waiting: [],
         hours: [{ startMinute: 600, endMinute: 655 }],
         rooms: Array.from({ length: 15 }, (_, index) => ({
           id: String(index),

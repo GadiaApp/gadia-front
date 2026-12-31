@@ -24,6 +24,8 @@ const asLesson = (one: TypicalWeek['lessons'][number]): Lesson => ({
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
+  roomType: null,
   planned: null,
   replacedTeachers: [],
   isExtra: false,

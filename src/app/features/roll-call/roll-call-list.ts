@@ -98,7 +98,14 @@ export function describeExit({ to, minute, returnMinute }: Exit) {
 }
 
 /** Why a pupil may be away. A teacher never reads what the family has written. */
-export function doubtOf({ absentSince, isAnnounced }: Pupil) {
+export function doubtOf({
+  absentSince,
+  isAnnounced,
+  arrivesAt,
+  leavesAt,
+}: Pupil) {
+  if (arrivesAt) return `Arrivée prévue à ${writeMinute(arrivesAt)}`;
+  if (leavesAt) return `Départ prévu à ${writeMinute(leavesAt)}`;
   if (isAnnounced) return 'Absence annoncée';
   return absentSince === null
     ? undefined
@@ -159,7 +166,7 @@ export function arrange({ rollCall, pupils }: RollCall) {
   return { sections, relatives: pupils.filter(({ isRelative }) => isRelative) };
 }
 
-/** Pupils who missed the lesson before or whose absence is announced, and whom the person leaves present */
+/** Pupils who missed the lesson before or who are announced, and whom the person leaves present */
 export const doubtful = ({ rollCall, pupils }: RollCall, draft: Draft) =>
   rollCall?.isFinished
     ? []

@@ -70,6 +70,34 @@ function changeDatabase(program: string, ...given: string[]) {
   });
 }
 
+const LEAVE_ROOM = `
+  const [login, day, kept] = process.argv.slice(1);
+  const { rows } = await client.query(
+    "select o.lesson_id, (select k.room_type_id from room_type_links k where k.room_id = r.room_id limit 1) as type_id from occurrences o join occurrence_teachers t on t.occurrence_id = o.id join accounts a on a.person_id = t.teacher_id join lesson_rooms r on r.lesson_id = o.lesson_id where a.login = $1 and o.held_on = $2 and exists (select from room_type_links k where k.room_id = r.room_id) order by o.start_minute limit 1",
+    [login, day],
+  );
+  if (rows.length !== 1) throw new Error('No lesson has a typed room for ' + login);
+  const [{ lesson_id, type_id }] = rows;
+  await client.query('update lessons set needs_room = true, room_type_id = $2 where id = $1', [lesson_id, type_id]);
+  if (kept) {
+    await client.query('update lessons set is_room_pending = true where id = $1', [lesson_id]);
+    await client.query('update occurrences set is_room_pending = true where lesson_id = $1', [lesson_id]);
+    await client.end();
+    process.exit(0);
+  }
+  await client.query('delete from lesson_rooms where lesson_id = $1', [lesson_id]);
+  await client.query('delete from occurrence_rooms where occurrence_id in (select id from occurrences where lesson_id = $1)', [lesson_id]);
+  await client.end();
+`;
+
+/** The first lesson of a teacher on a day now only asks for a type of room, every week */
+export const leaveRoomToChoose = (login: string, day: string) =>
+  changeDatabase(LEAVE_ROOM, login, day);
+
+/** The same, with a room that is kept until the teacher confirms it */
+export const leaveRoomToConfirm = (login: string, day: string) =>
+  changeDatabase(LEAVE_ROOM, login, day, 'kept');
+
 const AGE = `
   const [login, days] = process.argv.slice(1);
   const { rowCount } = await client.query(
@@ -159,6 +187,46 @@ export function headTeacherOfClassOf(login: string) {
   const day = new Date().toLocaleDateString('sv');
   return changeDatabase(FIND_HEAD_TEACHER, login, day).trim();
 }
+
+const COPY_DAY = `
+  const [weeks] = process.argv.slice(1);
+  const { rows } = await client.query(
+    \`with model as (
+       select held_on from occurrences where extract(isodow from held_on) < 6
+       group by held_on having count(*) > 50 order by held_on limit 1
+     ), past as (
+       select held_on, held_on - 7 * (((held_on - current_date) / 7)::int + 1 + $1::int) as day from model
+     ), fresh as materialized (
+       select o.id as old_id, gen_random_uuid() as id, past.day,
+         o.start_minute = 610 and exists (
+           select from occurrence_groups og join groups g on g.id = og.group_id
+           where og.occurrence_id = o.id and g.name = '2de C'
+         ) as is_cancelled
+       from occurrences o join past on past.held_on = o.held_on and not o.is_moved
+     ), copied as (
+       insert into occurrences
+       select (jsonb_populate_record(o, jsonb_build_object('id', f.id, 'held_on', f.day, 'planned_on', f.day, 'is_cancelled', f.is_cancelled))).*
+       from occurrences o join fresh f on f.old_id = o.id
+       returning held_on
+     ), linked as (
+       insert into occurrence_groups
+       select (jsonb_populate_record(g, jsonb_build_object('occurrence_id', f.id))).*
+       from occurrence_groups g join fresh f on f.old_id = g.occurrence_id
+     )
+     select cast(min(held_on) as text) as day from copied\`,
+    [weeks],
+  );
+  await client.end();
+  console.log(rows[0].day);
+`;
+
+/**
+ * Gives lessons to a day that is over, with those of a day to come: the fictional school has
+ * none before it is made. The lesson of 10 h 10 of one class is cancelled. Another number gives
+ * another day.
+ */
+export const pastSchoolDay = (weeks: number) =>
+  changeDatabase(COPY_DAY, String(weeks)).trim();
 
 const FIND_GUARDIAN = `
   const [login, day] = process.argv.slice(1);

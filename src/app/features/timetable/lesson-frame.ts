@@ -52,16 +52,19 @@ import {
   whenOf,
 } from './lesson-texts';
 import { NoteStep } from './note-step';
+import { RoomChoiceStep } from './room-choice-step';
 import { RoomStep } from './room-step';
 import { Lesson, momentOf, OwnerKind, writeMoment } from './schedule';
 import { TeachersStep } from './teachers-step';
 
-type Step = OpenLesson['actions'][number];
+/** What the API lets those who change the timetable do, and what a teacher does alone */
+type Step = OpenLesson['actions'][number] | 'choose_room';
 
 type Confirmed = Extract<Step, 'cancel' | 'restore' | 'remove'>;
 
 const STEPS: Record<Step, string> = {
   rooms: 'Changer de salle',
+  choose_room: 'Salle de ce cours',
   teachers: 'Professeurs de ce cours',
   move: 'Déplacer ou échanger',
   hours: 'Changer les heures',
@@ -125,6 +128,7 @@ const isConfirmed = (step: Step | null): step is Confirmed =>
     JoinStep,
     MoveForm,
     NoteStep,
+    RoomChoiceStep,
     RoomStep,
     TeachersStep,
   ],
@@ -174,6 +178,12 @@ const isConfirmed = (step: Step | null): step is Confirmed =>
               <gadia-join-step
                 [lesson]="open()!.lesson"
                 [seenAt]="seenAt()"
+                (done)="finish($event)"
+              />
+            }
+            @case ('choose_room') {
+              <gadia-room-choice-step
+                [lesson]="shown"
                 (done)="finish($event)"
               />
             }
@@ -301,6 +311,7 @@ export class LessonFrame {
   private readonly failure = signal<ApiFailure | null>(null);
   private pending = Subscription.EMPTY;
   private readonly canNote = inject(Abilities).can('lesson.note');
+  private readonly canChoose = inject(Abilities).can('lesson.room');
 
   /** What the last change could not do. It stays until something else is done. */
   protected readonly left = signal('');
@@ -398,16 +409,25 @@ export class LessonFrame {
           variant: 'secondary',
         },
         { step: 'cancel', label: 'Annuler ce cours', variant: 'secondary' },
-        ...(this.canOnlyNote()
+        {
+          step: 'choose_room',
+          label: this.roomAction(),
+          variant: this.isAwaited() ? 'primary' : 'secondary',
+        },
+        ...(this.isOwn()
           ? ([
-              { step: 'note', label: 'Écrire un mot', variant: 'primary' },
+              {
+                step: 'note',
+                label: 'Écrire un mot',
+                variant: this.isAwaited() ? 'secondary' : 'primary',
+              },
             ] as const)
           : []),
       ] as const
     ).filter(({ step }) => this.can(step)),
   );
   protected readonly others = computed(() =>
-    this.canOnlyNote()
+    this.isOwn()
       ? []
       : (
           [
@@ -420,11 +440,32 @@ export class LessonFrame {
         ).filter(({ step }) => this.can(step)),
   );
 
-  /** A teacher has no other action on their own lesson, until it is over */
-  private readonly canOnlyNote = computed(() => {
+  /** Nobody knows the room yet, and the timetable only gives its type */
+  private readonly isAwaited = computed(() => {
+    const lesson = this.current();
+    return !!lesson?.roomType && !lesson.rooms.length;
+  });
+  private readonly roomAction = computed(() => {
+    if (!this.isAwaited()) return 'Changer de salle';
+    return this.current()?.isRoomPending
+      ? 'Confirmer la salle'
+      : 'Choisir la salle';
+  });
+
+  /** What a teacher can do on their own lesson without any other right, until it is over */
+  private readonly ownSteps = computed<Step[]>(() => {
+    if (!this.isOwn()) return [];
+    return [
+      ...(this.canNote ? (['note'] as const) : []),
+      ...(this.canChoose && this.lesson()?.roomType
+        ? (['choose_room'] as const)
+        : []),
+    ];
+  });
+
+  private readonly isOwn = computed(() => {
     const lesson = this.lesson();
-    if (this.canChange || !this.canNote || !this.isMine() || !lesson)
-      return false;
+    if (this.canChange || !this.isMine() || !lesson) return false;
     const { day, minute } = momentOf(new Date());
     const isOver =
       lesson.date < day || (lesson.date === day && lesson.endMinute <= minute);
@@ -432,7 +473,7 @@ export class LessonFrame {
   });
 
   protected readonly canAct = computed(
-    () => this.canChange || this.canOnlyNote(),
+    () => this.canChange || this.ownSteps().length > 0,
   );
 
   constructor() {
@@ -454,7 +495,8 @@ export class LessonFrame {
   private openId: string | undefined;
 
   protected can(step: Step) {
-    if (step === 'note' && this.canOnlyNote()) return true;
+    if (this.ownSteps().includes(step)) return true;
+    if (step === 'choose_room') return false;
     const isShown = !NEEDS_ROOM.includes(step) || this.isWide();
     return isShown && !!this.open()?.actions.includes(step);
   }

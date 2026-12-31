@@ -83,6 +83,21 @@ export interface Api {
     }
     response: null
   }
+  'absence_statements.create': {
+    method: 'POST'
+    url: '/api/pupils/:id/statements'
+    params: { id: string | number }
+    query: {}
+    body: {
+      reasonId?: string | null
+      text?: string | null
+      startsOn: string
+      startMinute: number | string
+      endsOn: string
+      endMinute: number | string
+    }
+    response: null
+  }
   'absence_statements.index': {
     method: 'GET'
     url: '/api/absences/:id/statements'
@@ -91,6 +106,7 @@ export interface Api {
     body: {}
     response: {
       statements: Array<{
+        isFromSchool: boolean
         author: { id: string; firstName: string; lastName: string }
         reasonId: string | null
         reason: string | null
@@ -105,6 +121,14 @@ export interface Api {
       }>
     }
   }
+  'absence_statements.withdraw': {
+    method: 'DELETE'
+    url: '/api/absence-statements/:id'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: null
+  }
   'absences.change_teacher': {
     method: 'PATCH'
     url: '/api/teacher-absences/:id'
@@ -112,10 +136,10 @@ export interface Api {
     query: {}
     body: {
       duty?: string | null
-      endMinute: number | string
+      startsOn: string
       startMinute: number | string
       endsOn: string
-      startsOn: string
+      endMinute: number | string
     }
     response: null
   }
@@ -126,10 +150,10 @@ export interface Api {
     query: {}
     body: {
       isUrgent?: boolean | number | string | null
-      endMinute: number | string
+      startsOn: string
       startMinute: number | string
       endsOn: string
-      startsOn: string
+      endMinute: number | string
       groupId: string
     }
     response: { id: string }
@@ -142,10 +166,10 @@ export interface Api {
     body: {
       reason?: string | null
       duty?: string | null
-      endMinute: number | string
+      startsOn: string
       startMinute: number | string
       endsOn: string
-      startsOn: string
+      endMinute: number | string
       teacherIds: Array<string>
     }
     response: { ids: Array<string>; alreadyAway: Array<string> }
@@ -157,10 +181,10 @@ export interface Api {
     query: {}
     body: {
       isUrgent?: boolean | number | string | null
-      endMinute: number | string
+      startsOn: string
       startMinute: number | string
       endsOn: string
-      startsOn: string
+      endMinute: number | string
       groupId: string
     }
     response: {
@@ -172,6 +196,8 @@ export interface Api {
         endMinute: number
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -291,6 +317,7 @@ export interface Api {
             | 'family_account.manage'
             | 'import.run'
             | 'lesson.note'
+            | 'lesson.room'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -514,8 +541,8 @@ export interface Api {
     query: {}
     body: {
       name: string
-      version: number | string
       text: string | null
+      version: number | string
       minutes: number | string | null
       heading: string
       icon:
@@ -654,6 +681,8 @@ export interface Api {
           isCancelled: boolean
           hasOtherTeachers: boolean
           hasOtherRooms: boolean
+          roomType: string | null
+          isRoomOpen: boolean
           planned: { date: string; startMinute: number; endMinute: number } | null
           subject: {
             id: string
@@ -683,6 +712,8 @@ export interface Api {
           isCancelled: boolean
           hasOtherTeachers: boolean
           hasOtherRooms: boolean
+          roomType: string | null
+          isRoomOpen: boolean
           planned: { date: string; startMinute: number; endMinute: number } | null
           subject: {
             id: string
@@ -745,6 +776,7 @@ export interface Api {
         isJustified: boolean
       }>
       statements: Array<{
+        isFromSchool: boolean
         author: { id: string; firstName: string; lastName: string }
         reasonId: string | null
         reason: string | null
@@ -830,10 +862,10 @@ export interface Api {
       roomId?: string | null
       equipmentId?: string | null
       kind: 'booking' | 'closure'
-      endMinute: number | string
+      startsOn: string
       startMinute: number | string
       endsOn: string
-      startsOn: string
+      endMinute: number | string
       title: string
     }
     response: { id: string; state: 'accepted' | 'asked' | 'refused' }
@@ -850,7 +882,7 @@ export interface Api {
     method: 'GET'
     url: '/api/bookings/free'
     params: {}
-    query: { day: string; endMinute: number | string; startMinute: number | string }
+    query: { day: string; startMinute: number | string; endMinute: number | string }
     body: {}
     response: {
       rooms: Array<{ id: string; name: string; capacity: number | null }>
@@ -1349,8 +1381,8 @@ export interface Api {
     body: {
       name: string
       kind: 'bridge' | 'holidays' | 'public_holiday'
-      endsOn: string
       startsOn: string
+      endsOn: string
     }
     response: { id: string }
   }
@@ -1363,8 +1395,8 @@ export interface Api {
       closures: Array<{
         name: string
         kind: 'bridge' | 'holidays' | 'public_holiday'
-        endsOn: string
         startsOn: string
+        endsOn: string
       }>
     }
     response: { added: number }
@@ -1435,8 +1467,8 @@ export interface Api {
     body: {
       name?: string | null
       kind?: 'bridge' | 'holidays' | 'public_holiday' | null
-      endsOn?: string | null
       startsOn?: string | null
+      endsOn?: string | null
     }
     response: null
   }
@@ -1451,8 +1483,8 @@ export interface Api {
       subjectId: string
       teachers: Array<{
         id?: string | null
-        endsOn?: string | null
         startsOn?: string | null
+        endsOn?: string | null
         weeklyMinutes?: number | string | null
         teacherId: string
       }>
@@ -1535,8 +1567,8 @@ export interface Api {
       subjectId: string
       teachers: Array<{
         id?: string | null
-        endsOn?: string | null
         startsOn?: string | null
+        endsOn?: string | null
         weeklyMinutes?: number | string | null
         teacherId: string
       }>
@@ -1551,8 +1583,8 @@ export interface Api {
     query: {}
     body: {
       day: string
-      endMinute: number | string
       startMinute: number | string
+      endMinute: number | string
       isUrgent: boolean | number | string
       teacherIds: Array<string>
       subjectId: string
@@ -1588,8 +1620,8 @@ export interface Api {
     params: { id: string | number }
     query: {}
     body: {
-      endMinute: number | string
       startMinute: number | string
+      endMinute: number | string
       version: number | string
       isUrgent: boolean | number | string
     }
@@ -1734,8 +1766,8 @@ export interface Api {
     query: {}
     body: {
       day: string
-      endMinute: number | string
       startMinute: number | string
+      endMinute: number | string
       teacherIds: Array<string>
       groupIds: Array<string>
     }
@@ -1754,6 +1786,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1791,6 +1825,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1828,6 +1864,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1861,6 +1899,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1907,6 +1947,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -1987,6 +2029,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -2017,6 +2061,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -2099,6 +2145,7 @@ export interface Api {
         | 'family_account.manage'
         | 'import.run'
         | 'lesson.note'
+        | 'lesson.room'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -2139,6 +2186,7 @@ export interface Api {
           | 'family_account.manage'
           | 'import.run'
           | 'lesson.note'
+          | 'lesson.room'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -2182,6 +2230,7 @@ export interface Api {
           | 'family_account.manage'
           | 'import.run'
           | 'lesson.note'
+          | 'lesson.room'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -2233,6 +2282,7 @@ export interface Api {
         | 'family_account.manage'
         | 'import.run'
         | 'lesson.note'
+        | 'lesson.room'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -2448,6 +2498,20 @@ export interface Api {
                 changedAt: string | null
                 roomId: string
               }>
+              waiting: Array<{
+                id: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                subjectCode: string
+                colour: number
+                groups: Array<string | null>
+                isCancelled: boolean
+                teachers: Array<string>
+                isSubstituted: boolean
+                changedAt: string | null
+                roomType: string | null
+              }>
             }
         >
       }>
@@ -2520,10 +2584,10 @@ export interface Api {
     params: {}
     query: {}
     body: {
-      endMinute: number | string | null
+      startsOn: string | null
       startMinute: number | string | null
       endsOn: string | null
-      startsOn: string | null
+      endMinute: number | string | null
       text: string
       title: string
       displayIds: Array<string>
@@ -2888,6 +2952,20 @@ export interface Api {
                 isSubstituted: boolean
                 changedAt: string | null
                 roomId: string
+              }>
+              waiting: Array<{
+                id: string
+                startMinute: number
+                endMinute: number
+                subject: string
+                subjectCode: string
+                colour: number
+                groups: Array<string | null>
+                isCancelled: boolean
+                teachers: Array<string>
+                isSubstituted: boolean
+                changedAt: string | null
+                roomType: string | null
               }>
             }
         >
@@ -3259,10 +3337,10 @@ export interface Api {
     body: {
       reasonId?: string | null
       text?: string | null
-      endMinute: number | string
+      startsOn: string
       startMinute: number | string
       endsOn: string
-      startsOn: string
+      endMinute: number | string
     }
     response: { id: string }
   }
@@ -4278,13 +4356,13 @@ export interface Api {
       teacherIds?: Array<string> | null
       countedMinutes?: number | string | null
       isRoomPending?: boolean | number | string | null
-      groupIds?: Array<string> | null
-      roomIds?: Array<string> | null
       isLocked?: boolean | number | string | null
       canCrossRecess?: boolean | number | string | null
       needsRoom?: boolean | number | string | null
       roomTypeId?: string | null
       slotCount?: number | string | null
+      groupIds?: Array<string> | null
+      roomIds?: Array<string> | null
       version: number | string
     }
     response: { isUnplaced: boolean }
@@ -4495,6 +4573,7 @@ export interface Api {
         | 'family_account.manage'
         | 'import.run'
         | 'lesson.note'
+        | 'lesson.room'
         | 'log.read'
         | 'person.update'
         | 'pupil.enrol'
@@ -4537,6 +4616,7 @@ export interface Api {
           | 'family_account.manage'
           | 'import.run'
           | 'lesson.note'
+          | 'lesson.room'
           | 'log.read'
           | 'person.update'
           | 'pupil.enrol'
@@ -4947,6 +5027,7 @@ export interface Api {
             | 'family_account.manage'
             | 'import.run'
             | 'lesson.note'
+            | 'lesson.room'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -5225,11 +5306,12 @@ export interface Api {
     params: {}
     query: {}
     body: {
+      until?: number | string | null
       comment?: string | null
+      reasonId?: string | null
       familyState?: 'asked' | 'justified' | 'none' | null
       schoolState?: 'accepted' | 'open' | 'refused' | null
       familyMessage?: string | null
-      reasonId?: string | null
       absences: Array<{ id: string; version: number | string }>
     }
     response: null
@@ -5295,7 +5377,7 @@ export interface Api {
     url: '/api/exemptions/:id'
     params: { id: string | number }
     query: {}
-    body: { endsOn: string; startsOn: string; mustAttend: boolean | number | string }
+    body: { startsOn: string; endsOn: string; mustAttend: boolean | number | string }
     response: null
   }
   'pupil_follow_up.exempt': {
@@ -5304,9 +5386,9 @@ export interface Api {
     params: {}
     query: {}
     body: {
-      pupilId: string
-      endsOn: string
       startsOn: string
+      endsOn: string
+      pupilId: string
       subjectId: string
       mustAttend: boolean | number | string
     }
@@ -5443,6 +5525,8 @@ export interface Api {
             isCancelled: boolean
             hasOtherTeachers: boolean
             hasOtherRooms: boolean
+            roomType: string | null
+            isRoomOpen: boolean
             planned: { date: string; startMinute: number; endMinute: number } | null
             subject: {
               id: string
@@ -5606,6 +5690,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5628,8 +5714,15 @@ export interface Api {
       canWrite: boolean
       isWhole: boolean
       pupils: Array<{
-        joinedOn: string | null
-        isAnnounced: boolean
+        expected: {
+          state: 'absent' | 'exempted' | 'late' | 'present'
+          lateMinutes: number | null
+          exit: {
+            to: 'excluded' | 'infirmary' | 'school_life'
+            minute: number
+            returnMinute: number | null
+          } | null
+        } | null
         exemption: { mustAttend: boolean } | null
         absentSince: number | null
         isRelative: boolean
@@ -5644,6 +5737,10 @@ export interface Api {
             returnMinute: number | null
           } | null
         } | null
+        arrivesAt: number | null
+        leavesAt: number | null
+        joinedOn: string | null
+        isAnnounced: boolean
         id: string
         firstName: string
         lastName: string
@@ -5674,6 +5771,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5687,6 +5786,31 @@ export interface Api {
         isReplaced: boolean
         isAway: boolean
       }>
+    }
+  }
+  'room_choices.show': {
+    method: 'GET'
+    url: '/api/occurrences/:id/room-choice'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      version: number
+      roomType: string
+      roomId: string | null
+      keptRoomId: string | null
+      rooms: Array<{ id: string; name: string; capacity: number | null }>
+    }
+  }
+  'room_choices.update': {
+    method: 'PUT'
+    url: '/api/occurrences/:id/room-choice'
+    params: { id: string | number }
+    query: {}
+    body: { until?: string | null; version: number | string; roomId: string | null }
+    response: {
+      changed: number
+      skipped: Array<{ day: string; reason: 'changed' | 'refused' | 'taken' }>
     }
   }
   'room_types.create': {
@@ -5789,6 +5913,8 @@ export interface Api {
           isCancelled: boolean
           hasOtherTeachers: boolean
           hasOtherRooms: boolean
+          roomType: string | null
+          isRoomOpen: boolean
           planned: { date: string; startMinute: number; endMinute: number } | null
           subject: {
             id: string
@@ -5851,6 +5977,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5889,6 +6017,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5950,6 +6080,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -5988,6 +6120,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6033,6 +6167,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6071,6 +6207,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6116,6 +6254,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6154,6 +6294,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6199,6 +6341,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6237,6 +6381,8 @@ export interface Api {
         isCancelled: boolean
         hasOtherTeachers: boolean
         hasOtherRooms: boolean
+        roomType: string | null
+        isRoomOpen: boolean
         planned: { date: string; startMinute: number; endMinute: number } | null
         subject: { id: string; name: string; shortName: string; colour: number; isGeneric: boolean }
         groups: Array<{ id: string; kind: 'class' | 'group'; name: string }>
@@ -6437,8 +6583,8 @@ export interface Api {
       slots: Array<{
         canStartInside?: boolean | number | string | null
         weekday: number | string
-        endMinute: number | string
         startMinute: number | string
+        endMinute: number | string
         countedMinutes: number | string
         hasBreakAfter: boolean | number | string
         hasRecessAfter: boolean | number | string
@@ -6470,7 +6616,7 @@ export interface Api {
     url: '/api/years'
     params: {}
     query: {}
-    body: { name: string; endsOn: string; startsOn: string }
+    body: { name: string; startsOn: string; endsOn: string }
     response: { id: string }
   }
   'school_years.index': {
@@ -6528,7 +6674,7 @@ export interface Api {
     url: '/api/years/:id'
     params: { id: string | number }
     query: {}
-    body: { name?: string | null; endsOn?: string | null; startsOn?: string | null }
+    body: { name?: string | null; startsOn?: string | null; endsOn?: string | null }
     response: null
   }
   'second_step.enter': {
@@ -6567,6 +6713,7 @@ export interface Api {
             | 'family_account.manage'
             | 'import.run'
             | 'lesson.note'
+            | 'lesson.room'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -6624,6 +6771,7 @@ export interface Api {
             | 'family_account.manage'
             | 'import.run'
             | 'lesson.note'
+            | 'lesson.room'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -6681,6 +6829,7 @@ export interface Api {
             | 'family_account.manage'
             | 'import.run'
             | 'lesson.note'
+            | 'lesson.room'
             | 'log.read'
             | 'person.update'
             | 'pupil.enrol'
@@ -7106,7 +7255,7 @@ export interface Api {
     query: {}
     body: {
       name: string
-      terms: Array<{ id?: string | null; name: string; endsOn: string; startsOn: string }>
+      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
       levelIds: Array<string>
     }
     response: { id: string }
@@ -7127,7 +7276,7 @@ export interface Api {
     body: {
       name: string
       version: number | string
-      terms: Array<{ id?: string | null; name: string; endsOn: string; startsOn: string }>
+      terms: Array<{ id?: string | null; name: string; startsOn: string; endsOn: string }>
       levelIds: Array<string>
     }
     response: null
@@ -7215,8 +7364,8 @@ export interface Api {
       version: number | string
       hours: Array<{
         weekday: number | string
-        endMinute: number | string
         startMinute: number | string
+        endMinute: number | string
         weeks: 'a' | 'all' | 'b'
         isRequired: boolean | number | string
       }>
@@ -7256,8 +7405,8 @@ export interface Api {
     body: {
       version: number | string
       lunch: {
-        endMinute: number | string
         startMinute: number | string
+        endMinute: number | string
         isRequired: boolean | number | string
         freeMinutes: number | string
       } | null
@@ -7305,7 +7454,7 @@ export interface Api {
     url: '/api/years/:id/timetables'
     params: { id: string | number }
     query: {}
-    body: { endsOn?: string | null; startsOn?: string | null; fromId?: string | null; name: string }
+    body: { startsOn?: string | null; endsOn?: string | null; fromId?: string | null; name: string }
     response: { id: string }
   }
   'timetables.index': {
@@ -7342,8 +7491,8 @@ export interface Api {
     query: {}
     body: {
       name?: string | null
-      endsOn?: string | null
       startsOn?: string | null
+      endsOn?: string | null
       version: number | string
     }
     response: null

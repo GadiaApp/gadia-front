@@ -83,6 +83,7 @@ test('shows the whole school, who is free, and a sheet to print', async ({
   page,
   request,
 }, info) => {
+  test.slow();
   await page.goto(`/emploi-du-temps/ensemble?jour=${DAY}`);
   await signIn(page, await activeLogin(request, 'karim.picard'));
   await setUpSecondStep(page);

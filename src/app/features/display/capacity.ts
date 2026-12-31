@@ -1,6 +1,7 @@
 import { DisplayLayout } from '@gadia/aether-ui/displays';
 
 import { DisplayContent } from './display-client';
+import { boardOf } from './display-texts';
 
 type Panel = DisplayContent['pages'][number]['panels'][number];
 type Orientation = DisplayContent['display']['orientation'];
@@ -46,7 +47,7 @@ export const capacityOf = (
 function countLines(panel: Panel) {
   switch (panel.kind) {
     case 'room_lessons':
-      return panel.rooms.length;
+      return boardOf(panel).length;
     case 'day_changes':
       return panel.changes.length;
     case 'free_rooms':

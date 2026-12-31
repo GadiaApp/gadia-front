@@ -19,6 +19,8 @@ const lesson = (more: Partial<DayLesson> = {}): DayLesson => ({
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
+  roomType: null,
   planned: null,
   subject: {
     id: 's',

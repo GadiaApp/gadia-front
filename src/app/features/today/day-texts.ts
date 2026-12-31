@@ -6,6 +6,7 @@ import { counted, formatHours, listed } from '@shared/texts';
 
 import {
   addDays,
+  awaitsRoom,
   changesOf,
   fullDay,
   Moment,
@@ -48,12 +49,13 @@ export function dayToSettle({ day, minute }: Moment) {
 export const groupsOf = ({ groups }: Pick<DayLesson, 'groups'>) =>
   listed(groups.map(({ name }) => name));
 
-export const roomsOf = ({
-  rooms,
-  isRoomPending,
-}: Pick<DayLesson, 'rooms' | 'isRoomPending'>) =>
-  listed(rooms.map(({ name }) => name)) ||
-  (isRoomPending ? 'salle à confirmer' : 'sans salle');
+export function roomsOf(
+  lesson: Pick<DayLesson, 'rooms' | 'isRoomPending' | 'roomType'>,
+) {
+  if (lesson.rooms.length) return listed(lesson.rooms.map(({ name }) => name));
+  if (lesson.isRoomPending) return 'salle à confirmer';
+  return awaitsRoom(lesson) ? 'salle à choisir' : 'sans salle';
+}
 
 /** "Anglais, 2de B" */
 export const titleOf = (

@@ -22,7 +22,7 @@ const HOW_LONG = [
   imports: [AeField, AeInput, AeSegmentedControl],
   template: `
     <ae-segmented-control
-      label="Durée du changement"
+      [label]="label()"
       [options]="howLong"
       [value]="isLong()"
       (valueChange)="choose(!!$event)"
@@ -49,6 +49,8 @@ const HOW_LONG = [
 export class UntilField {
   protected readonly howLong = HOW_LONG;
   protected readonly isLong = signal(false);
+
+  readonly label = input('Durée du changement');
 
   /** The day of the lesson */
   readonly from = input.required<string>();

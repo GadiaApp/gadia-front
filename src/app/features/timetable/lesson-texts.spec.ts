@@ -19,6 +19,8 @@ const lesson = (more: Partial<Lesson> = {}): Lesson => ({
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
+  roomType: null,
   planned: null,
   subject: {
     id: 's1',
@@ -89,6 +91,17 @@ describe('What a lesson says when it opens', () => {
       ({ label }) => label === 'Salle',
     );
     expect(found?.value).toBe('Salle à confirmer');
+  });
+
+  it('says which type of room is still to choose, then where it is', () => {
+    const roomOf = (more: Partial<Lesson>) =>
+      factsOf(
+        lesson({ roomType: 'Équipement sportif', rooms: [], ...more }),
+        'pupil',
+      ).find(({ label }) => label === 'Salle')?.value;
+    expect(roomOf({})).toBe('Salle à choisir (Équipement sportif)');
+    expect(roomOf({ rooms: [{ id: 'p', name: 'Piscine' }] })).toBe('Piscine');
+    expect(roomOf({ isRoomPending: true })).toBe('Salle à confirmer');
   });
 
   it('gives a teacher the subject with the class', () => {
