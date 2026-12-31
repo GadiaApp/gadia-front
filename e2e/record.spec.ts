@@ -23,6 +23,9 @@ const EVENING_HOURS = [
 const DETENTION_DAY = '2027-01-13';
 const EXCLUSION = { from: '2027-01-14', to: '2027-01-15' };
 
+/** Before the hour when the families read what is new, then from that hour to the evening */
+const SHOWN_TO_FAMILY = /La famille (le lira|peut le lire)/;
+
 interface Pupil {
   id: string;
   firstName: string;
@@ -102,7 +105,7 @@ test('lets a teacher report and punish, and the school decide', async ({
   await shoot('punish');
   await dialog.getByRole('button', { name: 'Donner cette punition' }).click();
   await expect(page.getByText('À faire : Exercice 4').first()).toBeVisible();
-  await expect(page.getByText(/La famille le lira/).first()).toBeVisible();
+  await expect(page.getByText(SHOWN_TO_FAMILY).first()).toBeVisible();
   await checkScreen(page);
   await shoot('teacher');
   await signOut(page);
