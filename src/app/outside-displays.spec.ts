@@ -181,6 +181,7 @@ describe('Panels of the town', () => {
         departure('2027-01-05T09:00:00Z'),
       ]),
       NOW,
+      'Europe/Paris',
     );
     expect(shown.map(({ minutes }) => minutes)).toEqual([0, 4]);
     expect(shown[0].destination).toBe('Gare');
@@ -196,9 +197,29 @@ describe('Panels of the town', () => {
         departure(at),
       ]),
       NOW,
+      'Europe/Paris',
     );
     expect(shown.map(({ isRound }) => isRound)).toEqual([true, true, false]);
     expect(shown[0]).toEqual(jasmine.objectContaining(red));
+  });
+
+  it('tells a train by its hour, and long before it leaves', () => {
+    const at = '2027-01-05T11:47:00Z';
+    const shown = departuresOf(
+      panel([
+        departure(at, { mode: 'train', line: 'L45', color: '#3e844c' }),
+        departure(at, { mode: 'train', line: '433E' }),
+        departure(at),
+      ]),
+      NOW,
+      'Europe/Paris',
+    );
+    expect(shown.map(({ time }) => time)).toEqual([
+      '12\u00a0h\u00a047',
+      '12\u00a0h\u00a047',
+    ]);
+    expect(shown.map(({ isUnnamed }) => isUnnamed)).toEqual([false, true]);
+    expect(shown[0].isRound).toBeFalse();
   });
 
   it('names the stations when there are several', () => {
@@ -208,6 +229,7 @@ describe('Panels of the town', () => {
         departure('2027-01-05T07:06:00Z', { station: 'Mairie' }),
       ]),
       NOW,
+      'Europe/Paris',
     );
     expect(shown[1].destination).toBe('Gare, depuis Mairie');
   });

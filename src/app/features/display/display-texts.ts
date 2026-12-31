@@ -292,25 +292,33 @@ export function coversOf(
   }));
 }
 
-/** Farther than this, a number of minutes no longer helps */
+/** Farther than this, a number of minutes no longer helps. A train is awaited by its hour. */
 const FARTHEST = 90;
+const FARTHEST_TRAIN = 6 * 60;
 
 /** What leaves from now on. A display counts the minutes itself between two answers. */
 export function departuresOf(
   { departures }: PanelOf<'departures'>,
   now: number,
+  zone: string,
 ) {
   const stations = new Set(departures.map(({ station }) => station));
   return departures.flatMap((one, index) => {
     const minutes = Math.floor((Date.parse(one.at) - now) / 60_000);
-    if (minutes < -1 || minutes > FARTHEST) return [];
+    const isTrain = one.mode === 'train';
+    if (minutes < -1 || minutes > (isTrain ? FARTHEST_TRAIN : FARTHEST))
+      return [];
+    const hour = schoolTime(Date.parse(one.at), zone).minute;
     return [
       {
         id: `${index} ${one.at} ${one.line}`,
         line: one.line,
         color: one.color,
         textColor: one.textColor,
-        isRound: one.mode !== 'other',
+        isRound: one.mode === 'tram' || one.mode === 'metro',
+        /** Without a colour, the name of a train is a code that no traveller knows */
+        isUnnamed: isTrain && !one.color,
+        time: isTrain ? hourOf(hour) : undefined,
         destination:
           stations.size > 1
             ? `${one.destination}, depuis ${one.station}`

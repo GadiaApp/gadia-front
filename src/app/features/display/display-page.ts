@@ -223,7 +223,7 @@ const OLD = {
               </ae-display-panel>
             }
             @case ('departures') {
-              @let leaving = departuresOf(panel, now());
+              @let leaving = departuresOf(panel, now(), surroundings().zone);
               <ae-display-panel
                 #list="paged"
                 heading="Prochains départs"
@@ -236,14 +236,16 @@ const OLD = {
                     ? 'Informations indisponibles'
                     : leaving.length
                       ? undefined
-                      : 'Aucun départ dans l’heure et demie'
+                      : 'Aucun départ prochainement'
                 "
                 [page]="list.page()"
                 [pages]="list.pages()"
               >
                 @for (one of list.shown(); track one.id) {
                   <ae-departure-row
-                    [line]="one.line"
+                    [line]="one.isUnnamed ? 'Train' : one.line"
+                    [icon]="one.isUnnamed ? 'train' : undefined"
+                    [time]="one.time"
                     [color]="one.color"
                     [textColor]="one.textColor"
                     [round]="one.isRound"
