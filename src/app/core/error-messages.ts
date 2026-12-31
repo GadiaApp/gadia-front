@@ -60,6 +60,8 @@ const TEXTS: Record<string, string> = {
     'Votre établissement a plusieurs sites : choisissez celui de la salle.',
   E_NAME_TAKEN: 'Ce nom est déjà pris.',
   E_CODE_TAKEN: 'Une autre matière a déjà ce code national.',
+  E_PERSON_HAS_MEASURE:
+    'Un élève puni ou sanctionné pour cet incident doit y rester.',
   E_INCIDENT_NOT_FOUND: 'Cet incident n’existe pas, ou vous ne le voyez plus.',
   E_INCIDENT_KIND:
     'Ce type d’incident n’est plus proposé. Choisissez-en un autre.',
