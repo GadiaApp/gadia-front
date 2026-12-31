@@ -114,6 +114,38 @@ describe('Acting on a day', () => {
     await app.settle();
   };
 
+  it('takes teachers along with a class that is out', async () => {
+    const outing = {
+      id: 'o1',
+      group: { id: 'g1', name: '2de B' },
+      startsOn: DAY,
+      startMinute: 480,
+      endsOn: DAY,
+      endMinute: 1080,
+    };
+    await openDay({
+      outings: [{ ...outing, escorts: [CHOICES.teachers[1]] }],
+    });
+    expect(text()).toContain('Avec Enzo Rey');
+    await press('Une classe en sortie');
+    await app.answer(`/api/schedules/choices?day=${DAY}`, CHOICES);
+    await pick('Classe ou groupe', 'g1');
+    const preview = '/api/group-absences/preview';
+    const nothing = { lessons: [], left: [], alreadyAway: [] };
+    await app.answer(preview, nothing);
+    await tick('Faure Hélène');
+    const asked = app.http.expectOne(preview);
+    expect(asked.request.body.escortIds).toEqual(['t1']);
+    asked.flush({ success: true, data: { ...nothing, left: [lesson('a')] } });
+    await app.settle();
+    expect(text()).toContain('1 cours des accompagnateurs sera à régler');
+    await press('Noter la sortie');
+    const sent = app.http.expectOne('/api/group-absences');
+    expect(sent.request.body).toEqual(
+      jasmine.objectContaining({ groupId: 'g1', escortIds: ['t1'] }),
+    );
+  });
+
   it('shows what a teacher is asked for, and lets it be changed', async () => {
     const absence = {
       id: 'd1',

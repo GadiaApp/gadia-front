@@ -48,6 +48,7 @@ import { formatDay } from '@shared/dates';
 import { counted, formatHours } from '@shared/texts';
 
 import {
+  Booked,
   Moment,
   addDays,
   closureOn,
@@ -69,6 +70,7 @@ import {
   writeMinute,
 } from './schedule';
 import { showTypicalWeek, TypicalWeek } from './typical-week';
+import { previewOfDetention, showDetention } from './detentions';
 import { CalendarDrawer } from './calendar-drawer';
 import { LessonFrame } from './lesson-frame';
 import { describeDuty, previewOf } from './lesson-texts';
@@ -160,7 +162,9 @@ export class TimetableView {
     const lesson = this.find(id);
     if (lesson) return previewOf(lesson, this.owner().kind);
     const booked = this.booked().find((one) => one.id === id);
-    return booked ? previewOfBooking(booked) : null;
+    if (booked) return previewOfBooking(booked);
+    const detention = this.detentions().find((one) => one.id === id);
+    return detention ? previewOfDetention(detention) : null;
   };
 
   /** What the teacher is asked for elsewhere, this week */
@@ -183,10 +187,24 @@ export class TimetableView {
     const schedule = this.schedule();
     return schedule ? listBookedTimes(schedule, this.dates()) : [];
   });
+  private readonly detentions = computed(
+    () => this.schedule()?.detentions ?? [],
+  );
+
+  /** What is not a lesson, among the lessons of the screen */
+  private readonly others = computed<Booked[]>(() => [
+    ...this.booked().map((one) => ({ ...one, shown: showBooking(one) })),
+    ...this.detentions().map((one) => ({
+      ...one,
+      shown: showDetention(one, this.isWide()),
+    })),
+  ]);
   protected readonly week = computed(() => {
     const schedule = this.schedule();
-    return schedule && this.withBooked(schedule, this.now());
+    return schedule && this.withOthers(schedule, this.now(), this.others());
   });
+
+  /** Without the detentions: anybody can read a sheet on a wall */
   protected readonly printed = computed(() => {
     const schedule = this.schedule();
     if (!schedule) return null;
@@ -194,7 +212,14 @@ export class TimetableView {
     const { name } = this.school.identity() ?? {};
     const week = typical
       ? showTypicalWeek(typical, this.owner().kind)
-      : { ...this.withBooked(schedule, null), title: this.weekName() };
+      : {
+          ...this.withOthers(
+            schedule,
+            null,
+            this.booked().map((one) => ({ ...one, shown: showBooking(one) })),
+          ),
+          title: this.weekName(),
+        };
     const hours = [...week.slots, ...week.lessons];
     const length =
       Math.max(...hours.map(({ to }) => to)) -
@@ -267,7 +292,7 @@ export class TimetableView {
       this.owner().kind,
       this.day(),
       this.now(),
-      this.booked().map((one) => ({ ...one, shown: showBooking(one) })),
+      this.others(),
     ),
   );
 
@@ -289,7 +314,7 @@ export class TimetableView {
     const { lessons, isPublished, closures } = schedule;
     const wide = this.isWide();
     const last = addDays(this.monday(), 6);
-    const isUsed = lessons.length > 0 || this.booked().length > 0;
+    const isUsed = lessons.length > 0 || this.others().length > 0;
     if (wide ? isUsed : this.lines().length) return null;
     const next = lessonAfter(schedule, wide ? last : this.day());
     if (!isPublished && !next && !lessons.length)
@@ -350,13 +375,14 @@ export class TimetableView {
 
   private shownOwner: Owner | null = null;
 
-  private withBooked(schedule: Schedule, now: Moment | null) {
+  private withOthers(schedule: Schedule, now: Moment | null, others: Booked[]) {
     const week = showWeek(schedule, this.owner().kind, this.monday(), now);
-    const booked = this.booked().map((one) => ({
-      ...showBooking(one),
-      day: this.dates().indexOf(one.date),
+    const added = others.map(({ shown, date }) => ({
+      ...shown,
+      day: this.dates().indexOf(date),
     }));
-    return { ...week, lessons: [...week.lessons, ...booked] };
+    const known = added.filter(({ day }) => day >= 0);
+    return { ...week, lessons: [...week.lessons, ...known] };
   }
 
   private find(id: string) {
