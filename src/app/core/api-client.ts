@@ -147,6 +147,23 @@ const ROUTES = {
   'schedules.typical_room': ['GET', '/api/rooms/:id/typical-week'],
   'schedules.typical_pupil': ['GET', '/api/pupils/:id/typical-week'],
   'schedules.changes': ['GET', '/api/schedules/changes'],
+  'substitution_offers.day': ['GET', '/api/days/:day/offers'],
+  'substitution_offers.create': ['PUT', '/api/occurrences/:id/offer'],
+  'substitution_offers.withdraw': ['DELETE', '/api/occurrences/:id/offer'],
+  'substitution_offers.mine': ['GET', '/api/substitution-offers'],
+  'substitution_offers.take': ['POST', '/api/substitution-offers/:id/take'],
+  'substitution_offers.decline': [
+    'POST',
+    '/api/substitution-offers/:id/decline',
+  ],
+  'substitution_offers.show_setting': [
+    'GET',
+    '/api/settings/substitution-offers',
+  ],
+  'substitution_offers.change_setting': [
+    'PUT',
+    '/api/settings/substitution-offers',
+  ],
   'days.show': ['GET', '/api/days/:day'],
   'days.substitutes': ['GET', '/api/occurrences/:id/substitutes'],
   'days.places': ['GET', '/api/occurrences/:id/places'],

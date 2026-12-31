@@ -116,6 +116,18 @@ const SAMPLES: Record<ChosenKind, object> = {
       until: null,
     },
   },
+  open_substitutions: {
+    lessons: [
+      { startMinute: 780, groups: ['2de A'], rooms: ['B207'] },
+      { startMinute: 835, groups: ['2de E'], rooms: ['A105'] },
+    ].map((one) => ({
+      ...one,
+      id: String(one.startMinute),
+      day: '2027-03-09',
+      endMinute: one.startMinute + 55,
+      subject: 'Anglais',
+    })),
+  },
   absent_teachers: {
     span: 'today',
     absences: [

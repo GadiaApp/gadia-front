@@ -200,17 +200,22 @@ describe('Settings', () => {
 
   describe('rights', () => {
     const toggle = async () => {
-      app.element.querySelector<HTMLElement>('input[role="switch"]')!.click();
+      app.element
+        .querySelector<HTMLElement>('gadia-rights-form input[role="switch"]')!
+        .click();
       await app.settle();
     };
     const isOn = () =>
-      app.element.querySelector<HTMLInputElement>('input[role="switch"]')!
-        .checked;
+      app.element.querySelector<HTMLInputElement>(
+        'gadia-rights-form input[role="switch"]',
+      )!.checked;
 
     it('are only for those who can adjust them', async () => {
       await open();
       app.http.expectNone(RIGHTS);
-      expect(app.element.querySelector('input[role="switch"]')).toBeNull();
+      expect(
+        app.element.querySelector('gadia-rights-form input[role="switch"]'),
+      ).toBeNull();
     });
 
     it('apply at once', async () => {
@@ -240,7 +245,9 @@ describe('Settings', () => {
       await app.answer(RIGHTS, [{ key: KEY, isEnabled: false }]);
       await toggle();
       await app.cut(`${RIGHTS}/${KEY}`);
-      expect(app.element.querySelector('input[role="switch"]')).toBeNull();
+      expect(
+        app.element.querySelector('gadia-rights-form input[role="switch"]'),
+      ).toBeNull();
       expect(app.text()).toContain('Gadia ne répond pas');
       await app.answer(RIGHTS, [{ key: KEY, isEnabled: true }]);
       expect(isOn()).toBeTrue();

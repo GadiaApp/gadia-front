@@ -278,6 +278,20 @@ export function freeRoomsOf(
     .filter((group) => group.rooms.length > 0);
 }
 
+/** The day only shows when it is another one: "mar. 9 mars, 8 h 00" */
+export function coversOf(
+  { lessons }: PanelOf<'open_substitutions'>,
+  today: string,
+) {
+  return lessons.map(({ id, day, startMinute, subject, groups, rooms }) => ({
+    id,
+    time: `${day === today ? '' : `${shortDay(day)}, `}${hourOf(startMinute)}`,
+    classroom: classroomOf(groups),
+    subject,
+    room: rooms.join(', ') || undefined,
+  }));
+}
+
 export function datesOf({ dates }: PanelOf<'next_dates'>) {
   return dates.map(({ id, name, type, day, resumesOn, days }) => ({
     id,

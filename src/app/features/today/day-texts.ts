@@ -24,6 +24,8 @@ export type Outing = Day['outings'][number];
 export type Closure = Day['closures'][number];
 type Substitute = Response<'days.substitutes'>['teachers'][number];
 
+type Offer = Response<'substitution_offers.day'>['offers'][number];
+
 export interface Span {
   startsOn: string;
   startMinute: number;
@@ -124,6 +126,26 @@ export function findSettled(before: DayLesson[], settled: DayLesson[]) {
  * The free teachers: those of these pupils first, then those of the subject. Nobody is chosen:
  * this belongs to the person.
  */
+/** Who may still take the lesson. An hour before it, somebody has to decide. */
+export function describeOffer(offer: Offer | undefined) {
+  if (!offer) return '';
+  const [waiting, declined] = [false, true].map((hasDeclined) =>
+    offer.teachers.filter((one) => one.hasDeclined === hasDeclined),
+  );
+  const refusals = declined.length
+    ? `. ${counted(declined.length, 'refus', 'refus')}`
+    : '';
+  if (!waiting.length) return 'Proposé, mais personne ne peut le prendre';
+  const names = `Proposé à ${listed(waiting.map(nameOf))}`;
+  return offer.isLate
+    ? `${names}${refusals}. Toujours sans réponse : décidez maintenant`
+    : `${names}${refusals}`;
+}
+
+/** With several teachers, the one who is away leaves the lesson */
+export const absentOf = ({ teachers, absentTeacherIds }: DayLesson) =>
+  absentTeacherIds.at(0) ?? teachers.at(0)?.id ?? null;
+
 export function sortSubstitutes(teachers: Substitute[], lesson: DayLesson) {
   const describe = (one: Substitute, hint?: string): ChoiceOption => ({
     value: one.id,

@@ -21,6 +21,7 @@ import { SCHOOL_PAGES } from '@shared/pages';
 import { ROLE_NAMES } from '@shared/roles';
 
 import { ComingChanges } from './coming-changes';
+import { LessonOffers } from './lesson-offers';
 import { LinkNotice } from './link-notice';
 import { OtherSpaces } from './other-spaces';
 import { RecoveryNotice } from './recovery-notice';
@@ -39,6 +40,7 @@ const WITH_LESSONS = new Set(['pupil', 'guardian', 'teacher']);
     AeLines,
     AeLineText,
     ComingChanges,
+    LessonOffers,
     LinkNotice,
     OtherSpaces,
     PageLayout,
@@ -60,6 +62,9 @@ const WITH_LESSONS = new Set(['pupil', 'guardian', 'teacher']);
         @if (abilities.can('log.read')) {
           <gadia-role-alerts />
           <gadia-sign-in-alerts />
+        }
+        @if (abilities.can('lesson.take')) {
+          <gadia-lesson-offers />
         }
         @if (hasLessons()) {
           <gadia-coming-changes />

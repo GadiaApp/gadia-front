@@ -93,6 +93,7 @@ const KIND_GROUPS: { label: string; kinds: ChosenKind[] }[] = [
     label: 'Vie du lycée',
     kinds: ['messages', 'next_dates', 'image', 'absent_teachers'],
   },
+  { label: 'Salle des professeurs', kinds: ['open_substitutions'] },
 ];
 
 const THEMES: { value: Display['theme']; label: string }[] = [
@@ -248,13 +249,17 @@ export class Compose {
       label,
       options: kinds
         .filter((kind) => kind !== 'absent_teachers' || this.canShowAbsences())
+        .filter((kind) => kind !== 'open_substitutions' || this.hasOffers())
         .map((kind) => ({
           value: kind,
           label: PANEL_NAMES[kind],
           preview: this.samples()[this.kinds.indexOf(kind)],
         })),
-    })),
+    })).filter(({ options }) => options.length),
   );
+
+  /** The school has to turn the offers on first, in its settings */
+  private readonly hasOffers = signal(false);
 
   /** Every visitor reads these names: only the management decides it */
   protected readonly canShowAbsences = computed(
@@ -312,6 +317,10 @@ export class Compose {
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor() {
+    this.api.call('substitution_offers.show_setting').subscribe({
+      next: ({ isOn }) => this.hasOffers.set(isOn),
+      error: () => {},
+    });
     effect(() => {
       this.id();
       untracked(() => this.load());

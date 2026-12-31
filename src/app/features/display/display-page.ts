@@ -11,6 +11,7 @@ import {
   AeDisplayHeader,
   AeDisplayMessage,
   AeDisplayPanel,
+  AeCoverRow,
   AeFreeRoomList,
   AeMessagePage,
   AePoster,
@@ -27,6 +28,7 @@ import {
   changeRowsOf,
   datesOf,
   describeMoment,
+  coversOf,
   freeRoomsOf,
   hourOf,
   schoolTime,
@@ -59,6 +61,7 @@ const OLD = {
     AeDisplayHeader,
     AeDisplayMessage,
     AeDisplayPanel,
+    AeCoverRow,
     AeFreeRoomList,
     AeMessagePage,
     AePoster,
@@ -185,6 +188,32 @@ const OLD = {
                 }
               </ae-display-panel>
             }
+            @case ('open_substitutions') {
+              <ae-display-panel
+                #list="paged"
+                heading="Remplacements à prendre"
+                emptyIcon="check-circle"
+                foot="Pour en prendre un, ouvrez Gadia : il est sur votre accueil."
+                [gadiaPaged]="coversOf(panel, time().day)"
+                [perPage]="capacity(panel, $index)"
+                [empty]="
+                  panel.lessons.length
+                    ? undefined
+                    : 'Aucun remplacement à prendre'
+                "
+                [page]="list.page()"
+                [pages]="list.pages()"
+              >
+                @for (cover of list.shown(); track cover.id) {
+                  <ae-cover-row
+                    [time]="cover.time"
+                    [classroom]="cover.classroom"
+                    [subject]="cover.subject"
+                    [room]="cover.room"
+                  />
+                }
+              </ae-display-panel>
+            }
             @case ('absent_teachers') {
               <ae-display-panel
                 #list="paged"
@@ -293,6 +322,7 @@ export class DisplayPageView {
   protected readonly boardOf = boardOf;
   protected readonly changeRowsOf = changeRowsOf;
   protected readonly freeRoomsOf = freeRoomsOf;
+  protected readonly coversOf = coversOf;
   protected readonly datesOf = datesOf;
   protected readonly absencesOf = absencesOf;
   protected readonly hoursOf = (hours: { startMinute: number }[]) =>
@@ -317,6 +347,7 @@ export class DisplayPageView {
       day_changes: 'Changements du jour',
       free_rooms: 'Salles libres',
       absent_teachers: 'Professeurs absents',
+      open_substitutions: 'Remplacements à prendre',
     };
     return names[kind] ?? 'Informations';
   }

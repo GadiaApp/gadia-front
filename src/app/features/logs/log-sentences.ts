@@ -26,6 +26,7 @@ const GUARDIAN_ACCESS: Record<string, string> = {
 const SETTINGS: Record<string, string> = {
   'teacher.pupil.guardians':
     'Accès des enseignants aux responsables de leurs élèves',
+  'substitution.offers': 'Remplacements proposés aux professeurs',
 };
 
 function describeSetting(detail: string | null) {
@@ -245,6 +246,7 @@ const PARTS: Record<Action, string> = {
   'timetable.change': 'les cours du jour',
   'lesson.note': 'le mot d’un cours',
   'lesson.room': 'la salle d’un cours',
+  'lesson.take': 'un cours proposé à plusieurs professeurs',
   'room.book': 'les réservations',
   'attendance.call': 'l’appel d’un cours',
   'attendance.correct': 'l’appel d’un cours passé',

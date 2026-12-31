@@ -43,6 +43,7 @@ const FIRST_SETTINGS: Record<ChosenKind, Settings> = {
   next_dates: {},
   image: { alt: '', heading: null, text: null, until: null },
   absent_teachers: { span: 'today' },
+  open_substitutions: {},
 };
 
 export const newPanel = (kind: ChosenKind): DraftPanel => ({
