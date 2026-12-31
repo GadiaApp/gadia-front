@@ -71,7 +71,7 @@ function changeDatabase(program: string, ...given: string[]) {
 }
 
 const LEAVE_ROOM = `
-  const [login, day] = process.argv.slice(1);
+  const [login, day, kept] = process.argv.slice(1);
   const { rows } = await client.query(
     "select o.lesson_id, (select k.room_type_id from room_type_links k where k.room_id = r.room_id limit 1) as type_id from occurrences o join occurrence_teachers t on t.occurrence_id = o.id join accounts a on a.person_id = t.teacher_id join lesson_rooms r on r.lesson_id = o.lesson_id where a.login = $1 and o.held_on = $2 and exists (select from room_type_links k where k.room_id = r.room_id) order by o.start_minute limit 1",
     [login, day],
@@ -79,6 +79,12 @@ const LEAVE_ROOM = `
   if (rows.length !== 1) throw new Error('No lesson has a typed room for ' + login);
   const [{ lesson_id, type_id }] = rows;
   await client.query('update lessons set needs_room = true, room_type_id = $2 where id = $1', [lesson_id, type_id]);
+  if (kept) {
+    await client.query('update lessons set is_room_pending = true where id = $1', [lesson_id]);
+    await client.query('update occurrences set is_room_pending = true where lesson_id = $1', [lesson_id]);
+    await client.end();
+    process.exit(0);
+  }
   await client.query('delete from lesson_rooms where lesson_id = $1', [lesson_id]);
   await client.query('delete from occurrence_rooms where occurrence_id in (select id from occurrences where lesson_id = $1)', [lesson_id]);
   await client.end();
@@ -87,6 +93,10 @@ const LEAVE_ROOM = `
 /** The first lesson of a teacher on a day now only asks for a type of room, every week */
 export const leaveRoomToChoose = (login: string, day: string) =>
   changeDatabase(LEAVE_ROOM, login, day);
+
+/** The same, with a room that is kept until the teacher confirms it */
+export const leaveRoomToConfirm = (login: string, day: string) =>
+  changeDatabase(LEAVE_ROOM, login, day, 'kept');
 
 const AGE = `
   const [login, days] = process.argv.slice(1);

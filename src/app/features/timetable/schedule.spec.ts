@@ -45,6 +45,7 @@ const lesson = (id: string, more: Partial<Lesson> = {}): Lesson => ({
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
   roomType: null,
   planned: null,
   subject: {

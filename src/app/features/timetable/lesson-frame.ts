@@ -54,13 +54,7 @@ import {
 import { NoteStep } from './note-step';
 import { RoomChoiceStep } from './room-choice-step';
 import { RoomStep } from './room-step';
-import {
-  awaitsRoom,
-  Lesson,
-  momentOf,
-  OwnerKind,
-  writeMoment,
-} from './schedule';
+import { Lesson, momentOf, OwnerKind, writeMoment } from './schedule';
 import { TeachersStep } from './teachers-step';
 
 /** What the API lets those who change the timetable do, and what a teacher does alone */
@@ -417,7 +411,7 @@ export class LessonFrame {
         { step: 'cancel', label: 'Annuler ce cours', variant: 'secondary' },
         {
           step: 'choose_room',
-          label: this.isAwaited() ? 'Choisir la salle' : 'Changer de salle',
+          label: this.roomAction(),
           variant: this.isAwaited() ? 'primary' : 'secondary',
         },
         ...(this.isOwn()
@@ -446,9 +440,16 @@ export class LessonFrame {
         ).filter(({ step }) => this.can(step)),
   );
 
+  /** Nobody knows the room yet, and the timetable only gives its type */
   private readonly isAwaited = computed(() => {
     const lesson = this.current();
-    return !!lesson && awaitsRoom(lesson);
+    return !!lesson?.roomType && !lesson.rooms.length;
+  });
+  private readonly roomAction = computed(() => {
+    if (!this.isAwaited()) return 'Changer de salle';
+    return this.current()?.isRoomPending
+      ? 'Confirmer la salle'
+      : 'Choisir la salle';
   });
 
   /** What a teacher can do on their own lesson without any other right, until it is over */

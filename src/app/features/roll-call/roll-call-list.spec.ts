@@ -58,6 +58,7 @@ const lesson: RollCall['lesson'] = {
   isCancelled: false,
   hasOtherTeachers: false,
   hasOtherRooms: false,
+  isRoomOpen: false,
   roomType: null,
   planned: null,
   subject: {
