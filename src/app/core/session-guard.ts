@@ -57,10 +57,11 @@ const entranceGuard =
 export const signedOutGuard = entranceGuard(null);
 
 /**
- * The sign-in page also tells those who are signed in why a provider sent them back.
+ * The sign-in page also tells those who are signed in, or about to be, why a provider sent them
+ * back.
  */
 export const signInGuard: CanActivateFn = (route, state) =>
-  (route.queryParamMap.has(PROBLEM_KEY) && inject(Session).step() === 'done') ||
+  route.queryParamMap.has(PROBLEM_KEY) ||
   entranceGuard(null, 'closed')(route, state);
 export const codeGuard = entranceGuard('code');
 export const setupGuard = entranceGuard('setup', 'done');

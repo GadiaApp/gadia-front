@@ -19,7 +19,6 @@ import {
 } from '@gadia/aether-ui';
 
 import { BrowserPage } from '@core/browser-page';
-import { SignInMethods } from '@core/sign-in-methods';
 import { CodeSheets, Sheet } from '@core/code-sheets';
 import { describeFailure } from '@core/error-messages';
 import { PageLayout } from '@shared/page-layout';
@@ -81,7 +80,6 @@ export class Codes {
   });
 
   constructor() {
-    inject(SignInMethods).load();
     this.codes.send();
   }
 

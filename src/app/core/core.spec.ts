@@ -280,6 +280,31 @@ describe('core', () => {
       expect(localStorage.length).toBe(0);
     });
 
+    it('keeps whoever has just come in on a computer left open', () => {
+      const shared = TestBed.inject(SharedComputer);
+      shared.start(true, 'former');
+      localStorage.setItem('gadia-shared-until', String(Date.now() - 1));
+      const session = TestBed.inject(Session);
+      session.load();
+      const sent = http.expectOne('/api/auth/logout');
+      expect(sent.request.body).toEqual({ openedAt: 'former' });
+      sent.flush({ success: true, data: { provider: null } });
+      http.expectOne('/api/auth/session').flush({ success: true, data: PAUL });
+      expect(session.account()?.login).toBe('paul.martin');
+    });
+
+    it('says that the provider is still open after an idle hour', () => {
+      localStorage.setItem('gadia-shared-until', String(Date.now() - 1));
+      const session = TestBed.inject(Session);
+      session.load();
+      const provider = { name: 'Mon ENT', signOutUrl: 'https://ent.example/x' };
+      http
+        .expectOne('/api/auth/logout')
+        .flush({ success: true, data: { provider } });
+      expect(page.open).toHaveBeenCalledOnceWith('/deconnexion');
+      expect(localStorage.length).toBe(0);
+    });
+
     it('stays on a personal computer', () => {
       jasmine.clock().install().mockDate(new Date('2026-12-24T08:00:00Z'));
       try {

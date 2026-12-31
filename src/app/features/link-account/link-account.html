@@ -23,6 +23,22 @@
           Ce n’est pas vous ?
         </button>
       </div>
+      @if (session.account(); as account) {
+        <ae-banner>
+          Ce navigateur est connecté au compte Gadia de {{ account.firstName }}
+          {{ account.lastName }}. Pour relier celui de quelqu’un d’autre,
+          déconnectez-le d’abord.
+          <button
+            aeActions
+            aeButton
+            size="sm"
+            [loading]="sending()"
+            (click)="signOut()"
+          >
+            Déconnecter ce compte
+          </button>
+        </ae-banner>
+      }
       <p>
         Vous le ferez une seule fois. Prenez la feuille que votre établissement
         vous a donnée.
@@ -73,7 +89,7 @@
         } @else {
           <ae-field
             label="Code imprimé"
-            help="12 lettres et chiffres, sur la feuille de l’établissement."
+            help="12 lettres et chiffres, sur la feuille de l’établissement. Il annule votre ancien mot de passe Gadia, si vous en avez un."
             [error]="proofError()"
           >
             <input

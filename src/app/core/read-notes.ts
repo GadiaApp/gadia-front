@@ -6,7 +6,7 @@ import { SharedComputer } from './shared-computer';
 const KEY = 'gadia-read';
 
 /** Enough for the notes of the home page, whoever uses this browser */
-const MOST = 50;
+const MOST = 300;
 
 /**
  * Notes of the home page that a person has read, on this device only. Nothing is written on a

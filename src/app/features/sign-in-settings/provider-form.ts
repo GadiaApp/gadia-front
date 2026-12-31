@@ -18,6 +18,7 @@ import {
   AeToaster,
   MessageTone,
 } from '@gadia/aether-ui';
+import { switchMap } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { BrowserPage } from '@core/browser-page';
@@ -25,6 +26,7 @@ import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { formatDay } from '@shared/dates';
 
+import { SettingsStore } from './settings-store';
 import { Provider } from './spaces';
 
 type Outcome = Response<'sign_in_settings.check'>['outcome'];
@@ -184,6 +186,7 @@ export class ProviderForm {
   private readonly page = inject(BrowserPage);
   private readonly proof = inject(Proof);
   private readonly toaster = inject(AeToaster);
+  private readonly store = inject(SettingsStore);
 
   /** Null for a new one */
   readonly provider = input.required<Provider | null>();
@@ -276,17 +279,22 @@ export class ProviderForm {
         });
       return;
     }
-    const { id, isActive } = provider;
-    const body = { ...values, ...clientSecret, isActive };
-    this.proof
-      .before(
-        this.api.call('sign_in_settings.change', { params: { id }, body }),
-      )
-      .subscribe({
-        next: () => this.finish(id),
-        error: (failure: ApiFailure) => this.fail(failure),
-        complete: () => this.sending.set(null),
-      });
+    const { id } = provider;
+    const change = this.store.read().pipe(
+      switchMap(({ providers }) => {
+        const isActive = providers.some((one) => one.id === id && one.isActive);
+        const body = { ...values, ...clientSecret, isActive };
+        return this.api.call('sign_in_settings.change', {
+          params: { id },
+          body,
+        });
+      }),
+    );
+    this.proof.before(change).subscribe({
+      next: () => this.finish(id),
+      error: (failure: ApiFailure) => this.fail(failure),
+      complete: () => this.sending.set(null),
+    });
   }
 
   protected async copy({ name, url }: { name: string; url: string }) {

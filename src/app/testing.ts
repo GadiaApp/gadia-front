@@ -21,6 +21,7 @@ export const PAUL = {
   elsewhere: [] as object[],
   asksDevice: false,
   isShared: false,
+  openedAt: '2026-12-24T08:00:00.000Z',
 };
 
 /** Shows the pages as on a computer, whatever the size of the window of the tests */
@@ -61,8 +62,14 @@ export class TestApp {
     { isGadiaOpen: true, providers: [] };
 
   /** How the person who is signed in can come in */
-  ways: { links: object[]; hasPassword: boolean; canHavePassword: boolean } = {
+  ways: {
+    links: object[];
+    providers: { id: string; name: string }[];
+    hasPassword: boolean;
+    canHavePassword: boolean;
+  } = {
     links: [],
+    providers: [],
     hasPassword: true,
     canHavePassword: true,
   };

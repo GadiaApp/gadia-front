@@ -126,13 +126,17 @@ export class Session {
 
   /**
    * The hour of a shared computer is over, but the server may count it differently: it closes
-   * the session before anything is shown. Without its answer, nothing is.
+   * that session before anything is shown. Without its answer, nothing is. Somebody else may have
+   * just come in from a provider: their session stays.
    */
   private closeForgotten() {
-    this.api.call('sign_in.sign_out').subscribe({
-      next: () => {
+    const body = { openedAt: this.shared.openedAt() };
+    this.api.call('sign_in.sign_out', { body }).subscribe({
+      next: ({ provider }) => {
         this.shared.stop();
-        this.identify();
+        if (!provider) return this.identify();
+        this.exit.keep(provider);
+        this.hide('/deconnexion');
       },
       error: () => this.progress.set('unavailable'),
     });
@@ -252,22 +256,22 @@ export class Session {
         ? { ...session, asksDevice: false, isShared }
         : session,
     );
-    this.shared.start(isShared);
+    this.shared.start(isShared, this.account()?.openedAt);
   }
 
   /** The server knows better than this page how long the session lasts */
   private follow(session: OpenSession) {
     if (session.step !== 'done') return;
     if (session.isShared) void this.forgetRollCalls();
-    this.shared.start(session.isShared);
+    this.shared.start(session.isShared, session.openedAt);
   }
 
   private open(answer: Observable<OpenSession>, isShared: boolean) {
     return this.keep(
       answer.pipe(
-        tap(() => {
+        tap(({ openedAt }) => {
           if (isShared) void this.forgetRollCalls();
-          this.shared.start(isShared);
+          this.shared.start(isShared, openedAt);
         }),
       ),
     );

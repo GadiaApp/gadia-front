@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 
 const KEY = 'gadia-shared-until';
+const SESSION_KEY = 'gadia-shared-session';
 
 /**
  * One hour, as on the server, and a minute because their clocks do not start together
@@ -13,9 +14,16 @@ const IDLE_MS = 61 * 60_000;
  */
 @Injectable({ providedIn: 'root' })
 export class SharedComputer {
-  start(isShared: boolean) {
-    if (isShared) this.postpone();
-    else this.stop();
+  /** "openedAt" names the session that has to end with this marker, and no other one */
+  start(isShared: boolean, openedAt?: string) {
+    this.stop();
+    if (!isShared) return;
+    this.postpone();
+    if (openedAt) localStorage.setItem(SESSION_KEY, openedAt);
+  }
+
+  openedAt() {
+    return localStorage.getItem(SESSION_KEY);
   }
 
   isShared() {
@@ -24,6 +32,7 @@ export class SharedComputer {
 
   stop() {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(SESSION_KEY);
   }
 
   /** The server has just seen the person. Once the hour is over, it is too late. */

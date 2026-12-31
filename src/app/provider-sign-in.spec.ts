@@ -109,6 +109,35 @@ describe('Signing in from a provider', () => {
       expect(app.page.open).toHaveBeenCalledOnceWith('/connexion');
     });
 
+    for (const step of ['setup', 'closed', 'code'])
+      it(`tells that another account is open, at the step ${step}`, async () => {
+        const elsewhere = step === 'closed' ? [CLOSED] : undefined;
+        await app.answer(SESSION, { step, elsewhere, firstName: 'Paul' });
+        app.http.match('/api/account/mfa');
+        await go('/connexion?probleme=ent-autre-compte');
+        expect(app.title()).toBe('Un autre compte est déjà ouvert');
+      });
+
+    it('leaves the page when the space closes during the session', async () => {
+      app.page.reload.calls.reset();
+      await app.answer(SESSION, { ...PAUL, actions: ['log.read'] });
+      await go('/journal');
+      app.http
+        .match(({ url }) => url.startsWith('/api/logs'))
+        .forEach((sent) =>
+          sent.flush(
+            {
+              success: false,
+              error: { status: 403, code: 'E_SPACE_CLOSED', message: 'x' },
+            },
+            { status: 403, statusText: 'Refused' },
+          ),
+        );
+      await app.settle();
+      expect(app.page.reload).toHaveBeenCalled();
+      app.http.match(() => true);
+    });
+
     it('shows what the school says of a closed space', async () => {
       await app.answer(SESSION, { step: 'closed', elsewhere: [CLOSED] });
       await go('/compte');
@@ -368,13 +397,13 @@ describe('Signing in from a provider', () => {
       await startSignedOut('/deconnexion');
     };
 
-    it('offers to leave the provider too, then says that it is done', async () => {
+    it('offers to leave the provider too, without saying that it is done', async () => {
       await leave(EXIT);
       expect(app.text()).toContain('Vous êtes encore connecté à Mon ENT.');
       await app.click('Se déconnecter aussi de Mon ENT');
       expect(app.page.open).toHaveBeenCalledOnceWith(EXIT);
       await go('/connexion');
-      expect(app.text()).toContain('Vous êtes déconnecté des deux');
+      expect(app.text()).toContain('Vérifiez que Mon ENT vous a bien');
     });
 
     it('says what to do when the provider does not answer', async () => {

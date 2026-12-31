@@ -418,6 +418,13 @@ function readFailure(error: unknown): ApiFailure {
   );
 }
 
+/**
+ * The school has closed the space during the session. Linking an account is refused in the same
+ * way, about somebody who is not signed in yet.
+ */
+const isShut = (name: RouteName, { code }: ApiFailure) =>
+  code === 'E_SPACE_CLOSED' && name !== 'account_links.link';
+
 /** The service worker leaves such a call to the browser: no answer goes through it */
 const OUTSIDE_WORKER = { 'ngsw-bypass': 'true' };
 
@@ -438,7 +445,7 @@ export class ApiClient {
   /** The API says that nobody is signed in any more */
   readonly signedOut = this.closed.asObservable();
 
-  /** The API wants the second step before anything else */
+  /** The API wants the second step before anything else, or no longer opens the space */
   readonly stepMissing = this.unfinished.asObservable();
 
   /** The API refuses an action that the page thought allowed */
@@ -493,7 +500,8 @@ export class ApiClient {
         catchError((error: unknown) => {
           const failure = readFailure(error);
           if (failure.code === 'E_SIGNED_OUT') this.closed.next();
-          if (failure.code === 'E_MFA_REQUIRED') this.unfinished.next();
+          if (failure.code === 'E_MFA_REQUIRED' || isShut(name, failure))
+            this.unfinished.next();
           if (failure.code === 'E_RIGHT_MISSING') this.refusals.next();
           return throwError(() => failure);
         }),

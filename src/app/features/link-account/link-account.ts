@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import {
+  AeActions,
   AeBanner,
   AeButton,
   AeField,
@@ -22,7 +23,7 @@ import {
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { BrowserPage } from '@core/browser-page';
 import { describeFailure } from '@core/error-messages';
-import { ProviderExit, providerStart } from '@core/providers';
+import { providerStart } from '@core/providers';
 import { readReturnAddress } from '@core/return-address';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
@@ -53,6 +54,7 @@ const LOST =
 @Component({
   selector: 'gadia-link-account',
   imports: [
+    AeActions,
     AeBanner,
     AeButton,
     AeField,
@@ -72,7 +74,6 @@ export class LinkAccount {
   private readonly api = inject(ApiClient);
   private readonly page = inject(BrowserPage);
   private readonly router = inject(Router);
-  private readonly exit = inject(ProviderExit);
   private readonly focus = injectFocus();
   protected readonly session = inject(Session);
 
@@ -251,10 +252,7 @@ export class LinkAccount {
     this.sending.set(true);
     this.api.call('account_links.forget').subscribe({
       next: () => {
-        if (address) {
-          this.exit.leave();
-          this.page.open(address);
-        } else this.page.open('/connexion');
+        this.page.open(address ?? '/connexion');
       },
       error: (failure: ApiFailure) => {
         this.sending.set(false);

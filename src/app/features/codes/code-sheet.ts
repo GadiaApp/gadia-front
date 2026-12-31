@@ -10,8 +10,8 @@ import { AePaper, AePaperFacts } from '@gadia/aether-ui';
 import { BRAND } from '@core/brand';
 import { Sheet } from '@core/code-sheets';
 import { School } from '@core/school';
-import { SignInMethods } from '@core/sign-in-methods';
 import { nameOf } from '@shared/person-name';
+import { oneOf } from '@shared/texts';
 
 /**
  * What is given to one person: a page of paper, folded or put in an envelope.
@@ -78,15 +78,11 @@ export class CodeSheet {
   protected readonly school = computed(
     () => this.identity()?.name ?? BRAND.name,
   );
-  private readonly methods = inject(SignInMethods).current;
-  protected readonly providers = computed(() => {
-    const names = this.methods()?.providers.map(({ name }) => name) ?? [];
-    return names.length
-      ? new Intl.ListFormat('fr', { type: 'disjunction' }).format(names)
-      : '';
-  });
+  protected readonly providers = computed(() =>
+    oneOf(this.sheet().ways.providers),
+  );
   protected readonly isGadiaOpen = computed(
-    () => this.methods()?.isGadiaOpen !== false || !this.providers(),
+    () => this.sheet().ways.isGadiaOpen || !this.providers(),
   );
   protected readonly brand = BRAND.name;
   protected readonly address = location.origin;

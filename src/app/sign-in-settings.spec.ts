@@ -88,6 +88,10 @@ describe('Settings of the sign-in', () => {
     return sent.request.body as object;
   };
 
+  /** The page reads the settings again before each change */
+  const reread = (providers: object[] = [ENT], spaces: object[] = SPACES) =>
+    app.answer(SETTINGS, { providers, spaces });
+
   beforeEach(() => (app = new TestApp()));
   afterEach(() => {
     app.http.verify();
@@ -161,6 +165,7 @@ describe('Settings of the sign-in', () => {
       await app.click('Modifier Mon ENT');
       await app.click('Remplacer le secret');
       app.type('Secret', 'first');
+      app.page.ask.and.returnValue(true);
       await app.click('Modifier Espace Cité');
       await app.click('Remplacer le secret');
       expect(app.field('Secret').value).toBe('');
@@ -179,6 +184,7 @@ describe('Settings of the sign-in', () => {
       label.click();
       await app.settle();
       await press('Désactiver');
+      await reread();
       const body = await accept(`${PROVIDERS}/ent`, 'PUT');
       expect(body).toEqual({
         name: 'Mon ENT',
@@ -208,6 +214,7 @@ describe('Settings of the sign-in', () => {
       expect(app.text()).toContain('1 espace change');
       expect(TestBed.inject(UnsavedWork).exists()).toBeTrue();
       await app.click('Vérifier et enregistrer');
+      await reread();
       const changed = { isGadiaAllowed: false, providerIds: ['ent'] };
       const spaces = choices({ guardian: changed });
       const effects = [{ role: 'guardian', losing: 0, unlinked: 412 }];
@@ -228,6 +235,7 @@ describe('Settings of the sign-in', () => {
       app.type('Message pour ces personnes', ' Lundi. ');
       await app.settle();
       await app.click('Vérifier et enregistrer');
+      await reread();
       const effects = [{ role: 'pupil', losing: 600, unlinked: 0 }];
       expect(await accept(PREVIEW, 'POST', effects)).toEqual({
         spaces: choices({
@@ -244,6 +252,7 @@ describe('Settings of the sign-in', () => {
       await open();
       await tick('Parents', 'Mon ENT');
       await app.click('Vérifier et enregistrer');
+      await reread();
       await app.refuse(PREVIEW, 403, 'E_PROOF_REQUIRED', { needs: 'code' });
       await press('Annuler');
       expect(app.text()).toContain('1 espace change');
@@ -255,9 +264,57 @@ describe('Settings of the sign-in', () => {
       await tick('Parents', 'Mon ENT');
       await app.click('Modifier Mon ENT');
       await app.click('Enregistrer l’ENT');
+      await reread();
       await accept(`${PROVIDERS}/ent`, 'PUT');
       await app.answer(SETTINGS, { providers: [ENT], spaces: SPACES });
       expect(app.text()).toContain('1 espace change');
     });
+
+    it('do not undo what somebody else has changed since', async () => {
+      await open();
+      await tick('Parents', 'Mon ENT');
+      await app.click('Vérifier et enregistrer');
+      const closed = { isGadiaAllowed: false, message: 'Lundi.' };
+      const spaces = SPACES.map((one) =>
+        one.role === 'pupil' ? { ...one, ...closed } : one,
+      );
+      await reread([ENT], spaces);
+      expect(await accept(PREVIEW, 'POST', [])).toEqual({
+        spaces: choices({ pupil: closed, guardian: { providerIds: ['ent'] } }),
+      });
+      await press('Revenir');
+    });
+
+    it('never close by themselves after their provider is switched off', async () => {
+      await open();
+      await tick('Parents', 'Mon ENT');
+      await tick('Parents', 'Compte Gadia');
+      await app.click('Vérifier et enregistrer');
+      await reread([{ ...ENT, isActive: false }]);
+      await accept(PREVIEW, 'POST', []);
+      expect(space('Parents').textContent).toContain('Compte Gadia');
+      expect(space('Parents').textContent).not.toContain('Fermé');
+      expect(app.text()).not.toContain('espace change');
+    });
+  });
+
+  it('asks before what was typed for a provider is lost', async () => {
+    await open([ENT, { ...ENT, id: 'other', name: 'Espace Cité' }]);
+    await app.click('Modifier Mon ENT');
+    app.type('Nom affiché', 'Autre nom');
+    await app.settle();
+    app.page.ask.and.returnValue(false);
+    await app.click('Modifier Espace Cité');
+    expect(app.field('Nom affiché').value).toBe('Autre nom');
+  });
+
+  it('keeps a provider on when a colleague has just switched it on', async () => {
+    await open([{ ...ENT, isActive: false }]);
+    await app.click('Modifier Mon ENT');
+    await app.click('Enregistrer l’ENT');
+    await reread();
+    const body = await accept(`${PROVIDERS}/ent`, 'PUT');
+    expect(body).toEqual(jasmine.objectContaining({ isActive: true }));
+    await reread();
   });
 });

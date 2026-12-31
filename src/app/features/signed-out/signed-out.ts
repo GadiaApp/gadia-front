@@ -27,7 +27,7 @@ import { AuthLayout } from '@shared/auth-layout';
             variant="primary"
             size="lg"
             block
-            (click)="leave(address)"
+            (click)="leave(one.name, address)"
           >
             Se déconnecter aussi de {{ one.name }}
           </button>
@@ -52,8 +52,8 @@ export class SignedOut {
   private readonly page = inject(BrowserPage);
   protected readonly exit = this.provider.read();
 
-  protected leave(address: string) {
-    this.provider.leave();
+  protected leave(name: string, address: string) {
+    this.provider.leave(name);
     this.page.open(address);
   }
 }

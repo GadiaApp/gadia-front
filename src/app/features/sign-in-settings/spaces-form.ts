@@ -3,8 +3,6 @@ import {
   Component,
   computed,
   inject,
-  input,
-  output,
   signal,
 } from '@angular/core';
 import {
@@ -19,6 +17,7 @@ import {
   AePageSection,
   AeToaster,
 } from '@gadia/aether-ui';
+import { switchMap } from 'rxjs';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
@@ -26,6 +25,7 @@ import { Proof } from '@core/proof';
 import { SPACE_NAMES } from '@shared/roles';
 import { counted } from '@shared/texts';
 
+import { SettingsStore } from './settings-store';
 import {
   Choice,
   choiceOf,
@@ -33,15 +33,15 @@ import {
   describeChoice,
   isClosed,
   isSame,
-  Provider,
   Space,
 } from './spaces';
 
 type Effect = Response<'sign_in_settings.preview'>[number];
 
 /**
- * Which ways open each space. What was chosen and not saved stays when the providers change in the
- * meantime. The effects are shown before anything is saved.
+ * Which ways open each space. What was chosen and not saved stays when something else changes in the
+ * meantime, unless its provider was switched off: the space could close by itself. The effects are
+ * shown before anything is saved.
  */
 @Component({
   selector: 'gadia-spaces-form',
@@ -170,23 +170,21 @@ export class SpacesForm {
   private readonly proof = inject(Proof);
   private readonly toaster = inject(AeToaster);
 
-  readonly spaces = input.required<Space[]>();
-  readonly providers = input.required<Provider[]>();
-  readonly saved = output<void>();
+  private readonly store = inject(SettingsStore);
 
   private readonly edits = signal<ReadonlyMap<Choice['role'], Choice>>(
     new Map(),
   );
   protected readonly active = computed(() =>
-    this.providers().filter(({ isActive }) => isActive),
+    (this.store.settings()?.providers ?? []).filter(({ isActive }) => isActive),
   );
   protected readonly rows = computed(() => {
     const active = this.active();
     const isActive = (id: string) => active.some((one) => one.id === id);
-    return this.spaces().map((space) => {
-      const edit = this.edits().get(space.role) ?? space;
-      const providerIds = edit.providerIds.filter(isActive);
-      const choice: Choice = { ...edit, providerIds };
+    return (this.store.settings()?.spaces ?? []).map((space) => {
+      const edit = this.edits().get(space.role);
+      const isLost = !edit?.providerIds.every(isActive);
+      const choice: Choice = edit && !isLost ? edit : space;
       return {
         role: space.role,
         name: SPACE_NAMES[space.role],
@@ -261,14 +259,19 @@ export class SpacesForm {
     if (this.sending()) return;
     this.sending.set(true);
     this.problem.set('');
-    const body = { spaces: this.read() };
-    this.proof
-      .before(this.api.call('sign_in_settings.preview', { body }))
-      .subscribe({
-        next: (effects) => this.effects.set(effects),
-        error: (failure: ApiFailure) => this.fail(failure),
-        complete: () => this.sending.set(false),
-      });
+    const preview = this.store.read().pipe(
+      switchMap(() => {
+        const body = { spaces: this.read() };
+        return this.api.call('sign_in_settings.preview', { body });
+      }),
+    );
+    this.proof.before(preview).subscribe({
+      next: (effects) => {
+        if (this.changed().length) this.effects.set(effects);
+      },
+      error: (failure: ApiFailure) => this.fail(failure),
+      complete: () => this.sending.set(false),
+    });
   }
 
   protected save() {
@@ -280,7 +283,10 @@ export class SpacesForm {
       .subscribe({
         next: () => {
           this.toaster.show('Réglage enregistré.', { tone: 'success' });
-          this.saved.emit();
+          this.store.read().subscribe({
+            next: () => this.edits.set(new Map()),
+            error: (failure: ApiFailure) => this.fail(failure),
+          });
         },
         error: (failure: ApiFailure) => this.fail(failure),
         complete: () => this.sending.set(false),
@@ -300,5 +306,7 @@ export class SpacesForm {
   private fail(failure: ApiFailure) {
     this.sending.set(false);
     this.problem.set(describeFailure(failure));
+    if (failure.code === 'E_PROVIDER_UNKNOWN')
+      this.store.read().subscribe({ error: () => {} });
   }
 }

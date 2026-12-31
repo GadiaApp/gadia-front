@@ -224,13 +224,18 @@ export class SchoolForm {
   );
   protected readonly nameError = signal('');
 
-  private readonly contact = computed(() => this.school.identity()?.contact);
-  protected readonly phone = linkedSignal(() => this.contact()?.phone ?? '');
-  protected readonly hours = linkedSignal(() => this.contact()?.hours ?? '');
+  private readonly savedPhone = computed(
+    () => this.school.identity()?.contact?.phone ?? '',
+  );
+  private readonly savedHours = computed(
+    () => this.school.identity()?.contact?.hours ?? '',
+  );
+  protected readonly phone = linkedSignal(() => this.savedPhone());
+  protected readonly hours = linkedSignal(() => this.savedHours());
   protected readonly isContactChanged = computed(
     () =>
-      this.phone().trim() !== (this.contact()?.phone ?? '') ||
-      this.hours().trim() !== (this.contact()?.hours ?? ''),
+      this.phone().trim() !== this.savedPhone() ||
+      this.hours().trim() !== this.savedHours(),
   );
   protected readonly contactProblem = signal('');
 

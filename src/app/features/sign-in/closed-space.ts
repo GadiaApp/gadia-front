@@ -13,7 +13,7 @@ import { describeFailure } from '@core/error-messages';
 import { Session } from '@core/session';
 import { AuthLayout } from '@shared/auth-layout';
 import { SPACE_NAMES } from '@shared/roles';
-import { listed } from '@shared/texts';
+import { oneOf } from '@shared/texts';
 
 import { ProviderButtons } from './provider-buttons';
 
@@ -91,7 +91,7 @@ export class ClosedSpace {
         ...first.providers.map(({ name }) => name),
         ...(first.isGadiaAllowed ? ['votre compte Gadia'] : []),
       ];
-      return `L’espace ${SPACE_NAMES[first.role]} s’ouvre avec ${listed(ways)}`;
+      return `L’espace ${SPACE_NAMES[first.role]} s’ouvre avec ${oneOf(ways)}`;
     }
     if (first) return 'Vos espaces s’ouvrent autrement';
     const [closed, ...rest] = this.spaces();

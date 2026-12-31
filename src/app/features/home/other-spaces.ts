@@ -11,7 +11,7 @@ import { ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { Elsewhere, Session } from '@core/session';
 import { SPACE_NAMES } from '@shared/roles';
-import { listed } from '@shared/texts';
+import { oneOf } from '@shared/texts';
 
 /**
  * Spaces of the person that this way in does not open: a teacher who comes from the provider may
@@ -80,6 +80,6 @@ function describe({ role, isGadiaAllowed, providers, message }: Elsewhere) {
     role,
     isOpen: true,
     heading: `L’espace ${name} s’ouvre autrement`,
-    text: `Pour le voir, connectez-vous avec ${listed(ways)}.`,
+    text: `Pour le voir, connectez-vous avec ${oneOf(ways)}.`,
   };
 }

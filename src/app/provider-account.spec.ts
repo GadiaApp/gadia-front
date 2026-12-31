@@ -62,7 +62,12 @@ describe('Accounts that a provider opens', () => {
 
     it('has no password to change when there is none', async () => {
       app.school = { ...app.school, canSendMail: true };
-      app.ways = { links: [LINK], hasPassword: false, canHavePassword: false };
+      app.ways = {
+        ...app.ways,
+        links: [LINK],
+        hasPassword: false,
+        canHavePassword: false,
+      };
       await open('/compte');
       expect(headings()).toContain('Se connecter');
       expect(headings()).not.toContain('Mot de passe');
@@ -72,7 +77,12 @@ describe('Accounts that a provider opens', () => {
     });
 
     it('leads to the printed code to make a password', async () => {
-      app.ways = { links: [LINK], hasPassword: false, canHavePassword: true };
+      app.ways = {
+        ...app.ways,
+        links: [LINK],
+        hasPassword: false,
+        canHavePassword: true,
+      };
       await open('/compte');
       await app.click('Créer un mot de passe Gadia');
       await app.click('J’ai un code, continuer');
@@ -81,7 +91,7 @@ describe('Accounts that a provider opens', () => {
     });
 
     it('offers the provider to somebody who has not linked it', async () => {
-      app.methods = { isGadiaOpen: true, providers: [ENT] };
+      app.ways = { ...app.ways, providers: [ENT] };
       await open('/compte');
       await app.click('Relier Mon ENT');
       expect(app.page.open).toHaveBeenCalledOnceWith(
@@ -90,7 +100,12 @@ describe('Accounts that a provider opens', () => {
     });
 
     it('removes the last way in with a printed code only', async () => {
-      app.ways = { links: [LINK], hasPassword: false, canHavePassword: false };
+      app.ways = {
+        ...app.ways,
+        links: [LINK],
+        hasPassword: false,
+        canHavePassword: false,
+      };
       await open('/compte');
       await app.click('Retirer Mon ENT, relié le 9 mars 2026');
       expect(app.text()).toContain('Vous n’aurez plus aucun moyen d’entrer');
@@ -111,7 +126,12 @@ describe('Accounts that a provider opens', () => {
     });
 
     it('says that the password still works without the link', async () => {
-      app.ways = { links: [LINK], hasPassword: true, canHavePassword: true };
+      app.ways = {
+        ...app.ways,
+        links: [LINK],
+        hasPassword: true,
+        canHavePassword: true,
+      };
       await open('/compte');
       await app.click('Retirer Mon ENT, relié le 9 mars 2026');
       expect(app.text()).toContain('mot de passe Gadia marche toujours');

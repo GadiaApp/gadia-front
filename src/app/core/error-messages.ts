@@ -20,7 +20,7 @@ const TEXTS: Record<string, string> = {
     'Votre établissement ouvre votre espace seulement avec l’ENT : un mot de passe Gadia n’y servirait à rien. Gardez votre code pour relier votre compte.',
   E_PROVIDER_NOT_FOUND: 'Cet ENT n’existe plus. Rechargez la page.',
   E_PROVIDER_UNKNOWN:
-    'Un des ENT choisis vient d’être désactivé ou retiré. Rechargez la page.',
+    'Un des ENT choisis vient d’être désactivé. Relisez vos choix, puis recommencez.',
   E_PROVIDER_EXISTS: 'Un autre ENT a déjà cette adresse.',
   E_PROVIDER_LINKED:
     'Des comptes sont déjà reliés par cette adresse. Pour en changer, ajoutez un autre ENT.',

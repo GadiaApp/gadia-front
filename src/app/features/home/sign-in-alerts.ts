@@ -14,7 +14,7 @@ import { ReadNotes } from '@core/read-notes';
 import { formatMoment } from '@shared/dates';
 import { loggedName } from '@shared/person-name';
 import { SPACE_NAMES } from '@shared/roles';
-import { listed } from '@shared/texts';
+import { oneOf } from '@shared/texts';
 
 type Change = Response<'sign_in_settings.changes'>[number];
 
@@ -83,7 +83,7 @@ export class SignInAlerts {
       ...space.providers,
     ];
     return ways.length
-      ? `L’espace ${name} s’ouvre maintenant avec ${listed(ways)} : changé ${when}.`
+      ? `L’espace ${name} s’ouvre maintenant avec ${oneOf(ways)} : changé ${when}.`
       : `L’espace ${name} est maintenant fermé : changé ${when}.`;
   }
 }

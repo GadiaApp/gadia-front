@@ -26,7 +26,6 @@ import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { providerStart } from '@core/providers';
 import { Session } from '@core/session';
-import { SignInMethods } from '@core/sign-in-methods';
 import { formatDay } from '@shared/dates';
 import { SPACE_NAMES } from '@shared/roles';
 import { listed } from '@shared/texts';
@@ -136,7 +135,9 @@ type Link = Ways['links'][number];
         (openChange)="$event || removed.set(null)"
       >
         <p>{{ consequence() }}</p>
-        <p>Le reste de votre compte ne change pas.</p>
+        <p>
+          Si vous êtes entré par ce lien aujourd’hui, vous serez déconnecté.
+        </p>
         <ng-container aeFooter>
           <button aeButton (click)="removed.set(null)">Garder le lien</button>
           <button aeButton variant="danger" (click)="remove()">
@@ -154,9 +155,14 @@ type Link = Ways['links'][number];
             ouvrez Gadia.
           </li>
           <li>
-            Donnez votre identifiant Gadia, avec votre mot de passe ou un
-            nouveau code imprimé. Les deux comptes ouvriront le même compte
-            Gadia.
+            @if (ways().hasPassword) {
+              Donnez votre identifiant et votre mot de passe Gadia. Un code
+              imprimé marche aussi, mais il annule ce mot de passe.
+            } @else {
+              Donnez votre identifiant Gadia et un nouveau code imprimé, à
+              demander au secrétariat.
+            }
+            Les deux comptes ouvriront le même compte Gadia.
           </li>
         </ol>
         <ae-banner tone="warning">
@@ -202,14 +208,13 @@ export class SignInWays {
   private readonly page = inject(BrowserPage);
   private readonly proof = inject(Proof);
   private readonly toaster = inject(AeToaster);
-  private readonly methods = inject(SignInMethods);
   protected readonly session = inject(Session);
 
   readonly ways = input.required<Ways>();
   readonly changed = output<void>();
 
   protected readonly missing = computed(() =>
-    this.ways().links.length ? [] : (this.methods.current()?.providers ?? []),
+    this.ways().links.length ? [] : this.ways().providers,
   );
   protected readonly isShown = computed(
     () =>
@@ -233,10 +238,6 @@ export class SignInWays {
       ? `Vous n’entrerez plus dans Gadia avec ce compte ${name}. L’autre lien reste.`
       : 'Vous n’aurez plus aucun moyen d’entrer dans Gadia. Il vous faudra un nouveau code, à demander au secrétariat.';
   });
-
-  constructor() {
-    this.methods.load();
-  }
 
   protected describe({ linkedAt, opens }: Link) {
     const names = opens.map((role) => SPACE_NAMES[role]);

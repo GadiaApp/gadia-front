@@ -25,8 +25,8 @@ type Child = Response<'schedules.mine'>['schedules'][number];
   template: `
     <gadia-auth-done />
     <p>
-      La prochaine fois, ouvrez Gadia depuis {{ provider() }}. Vous n’aurez plus
-      rien à saisir.
+      C’est fait une fois pour toutes. La prochaine fois, ouvrez Gadia depuis
+      {{ provider() }}.
     </p>
     @if (children().length) {
       <h2 id="followed" class="ae-ui ae-strong">Vous suivez</h2>

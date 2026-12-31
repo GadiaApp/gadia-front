@@ -44,16 +44,18 @@ export class ProviderExit {
     }
   }
 
-  /** The person goes to the provider to sign out there, and will come back */
-  leave() {
-    sessionStorage.removeItem(EXIT_KEY);
-    sessionStorage.setItem(LEFT_KEY, 'oui');
+  /**
+   * The person goes to the provider to sign out there. Nothing says whether they do: what is kept
+   * stays, for those who come back at once.
+   */
+  leave(name: string) {
+    sessionStorage.setItem(LEFT_KEY, name);
   }
 
-  /** Tells once that the person comes back from there */
-  hasLeft(): boolean {
-    const hasLeft = sessionStorage.getItem(LEFT_KEY) !== null;
+  /** Gives once the name of the provider that the person comes back from */
+  takeLeft(): string | null {
+    const left = sessionStorage.getItem(LEFT_KEY);
     sessionStorage.removeItem(LEFT_KEY);
-    return hasLeft;
+    return left;
   }
 }

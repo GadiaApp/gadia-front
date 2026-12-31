@@ -115,8 +115,16 @@ export class SignIn {
       this.isFormAsked() || this.isGadiaOpen() || this.providers().length === 0,
   );
 
-  /** Just back from the provider, where the person has signed out too */
-  protected readonly hasLeftBoth = inject(ProviderExit).hasLeft();
+  /** Provider where the person has just gone to sign out too */
+  protected readonly left = inject(ProviderExit).takeLeft();
+
+  /** Whoever signs in on this page goes on, whatever its address still says */
+  private readonly wasOpen = this.session.step() !== null;
+  protected readonly isSentBack = computed(() => {
+    const code = this.sentBack();
+    if (!this.wasOpen || !describeProblem(code)) return false;
+    return this.session.step() !== 'closed' || code === 'ent-autre-compte';
+  });
 
   constructor() {
     this.methods.load();

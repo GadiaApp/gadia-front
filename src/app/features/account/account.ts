@@ -24,7 +24,12 @@ import { SecondStepCard } from './second-step-card';
 import { SignInWays, Ways } from './sign-in-ways';
 
 /** Without an answer, the page stays the usual one */
-const USUAL: Ways = { links: [], hasPassword: true, canHavePassword: true };
+const USUAL: Ways = {
+  links: [],
+  providers: [],
+  hasPassword: true,
+  canHavePassword: true,
+};
 
 @Component({
   selector: 'gadia-account',

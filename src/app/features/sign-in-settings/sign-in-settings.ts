@@ -23,8 +23,10 @@ import {
   AeSkeletonRows,
   AeToaster,
 } from '@gadia/aether-ui';
+import { switchMap } from 'rxjs';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
+import { BrowserPage } from '@core/browser-page';
 import { describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { UnsavedWork } from '@core/unsaved-work';
@@ -32,7 +34,8 @@ import { formatMoment } from '@shared/dates';
 import { PageLayout } from '@shared/page-layout';
 
 import { ProviderForm } from './provider-form';
-import { Provider, Settings } from './spaces';
+import { SettingsStore } from './settings-store';
+import { Provider } from './spaces';
 import { SpacesForm } from './spaces-form';
 import { Instead, SwitchOff } from './switch-off';
 
@@ -110,7 +113,7 @@ import { Instead, SwitchOff } from './switch-off';
                   <button
                     aeButton
                     [attr.aria-label]="'Modifier ' + provider.name"
-                    (click)="edited.set(provider.id)"
+                    (click)="edit(provider.id)"
                   >
                     Modifier
                   </button>
@@ -124,12 +127,12 @@ import { Instead, SwitchOff } from './switch-off';
                 [provider]="editedProvider()"
                 (saved)="load($event)"
                 (tried)="load()"
-                (closed)="edited.set(null)"
+                (closed)="edit(null)"
               />
             }
           } @else {
             <div>
-              <button aeButton icon="plus" (click)="edited.set('')">
+              <button aeButton icon="plus" (click)="edit('')">
                 {{
                   known.providers.length
                     ? 'Ajouter un autre ENT'
@@ -139,11 +142,7 @@ import { Instead, SwitchOff } from './switch-off';
             </div>
           }
         </ae-page-section>
-        <gadia-spaces-form
-          [spaces]="known.spaces"
-          [providers]="known.providers"
-          (saved)="load()"
-        />
+        <gadia-spaces-form />
         @if (leaving(); as provider) {
           <gadia-switch-off
             [provider]="provider"
@@ -157,6 +156,7 @@ import { Instead, SwitchOff } from './switch-off';
       }
     </gadia-page-layout>
   `,
+  providers: [SettingsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignInSettings {
@@ -168,7 +168,9 @@ export class SignInSettings {
     { label: 'Réglages', link: '/reglages' },
     { label: 'Connexion' },
   ];
-  protected readonly settings = signal<Settings | null>(null);
+  private readonly store = inject(SettingsStore);
+  private readonly page = inject(BrowserPage);
+  protected readonly settings = this.store.settings;
   protected readonly problem = signal('');
 
   /** Identifier of the provider being changed, empty for a new one */
@@ -194,14 +196,19 @@ export class SignInSettings {
     this.load();
   }
 
+  /** Another form replaces this one: what was typed goes with it */
+  protected edit(id: string | null) {
+    if (id === this.edited()) return;
+    const isLost = this.form()?.isChanged();
+    if (isLost && !this.page.ask('Abandonner ce que vous avez saisi ?')) return;
+    this.edited.set(id);
+  }
+
   /** Goes on with the provider that was just saved, once it is known */
   protected load(edited = this.edited()) {
     this.problem.set('');
-    this.api.call('sign_in_settings.show').subscribe({
-      next: (settings) => {
-        this.settings.set(settings);
-        this.edited.set(edited);
-      },
+    this.store.read().subscribe({
+      next: () => this.edited.set(edited),
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
     });
@@ -220,29 +227,37 @@ export class SignInSettings {
     else this.switchTo(provider, true, []);
   }
 
-  protected switchTo(provider: Provider, isActive: boolean, instead: Instead) {
-    const { id, name, issuer, clientId } = provider;
+  /** Only the state changes: a colleague may have just corrected the rest */
+  protected switchTo(
+    { id, name }: Provider,
+    isActive: boolean,
+    instead: Instead,
+  ) {
     this.leaving.set(null);
     this.switching.set(id);
     this.problem.set('');
-    const body = { name, issuer, clientId, isActive, instead };
-    this.proof
-      .before(
-        this.api.call('sign_in_settings.change', { params: { id }, body }),
-      )
-      .subscribe({
-        next: () => {
-          const message = isActive
-            ? `${name} est activé. Choisissez maintenant les espaces qu’il ouvre.`
-            : `${name} est désactivé.`;
-          this.toaster.show(message, { tone: 'success' });
-          this.load();
-        },
-        error: (failure: ApiFailure) => {
-          this.switching.set(null);
-          this.problem.set(describeFailure(failure));
-        },
-        complete: () => this.switching.set(null),
-      });
+    const change = this.store.read().pipe(
+      switchMap(({ providers }) => {
+        const known = providers.find((one) => one.id === id)!;
+        const { issuer, clientId } = known;
+        const body = { name: known.name, issuer, clientId, isActive, instead };
+        const params = { id };
+        return this.api.call('sign_in_settings.change', { params, body });
+      }),
+    );
+    this.proof.before(change).subscribe({
+      next: () => {
+        const message = isActive
+          ? `${name} est activé. Choisissez maintenant les espaces qu’il ouvre.`
+          : `${name} est désactivé.`;
+        this.toaster.show(message, { tone: 'success' });
+        this.load();
+      },
+      error: (failure: ApiFailure) => {
+        this.switching.set(null);
+        this.problem.set(describeFailure(failure));
+      },
+      complete: () => this.switching.set(null),
+    });
   }
 }

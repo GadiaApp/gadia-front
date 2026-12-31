@@ -37,8 +37,13 @@ import { describeProblem } from './sign-in-problems';
       }
       @if (isSomebodyElse()) {
         <p>
-          Ce navigateur est connecté au compte de <strong>{{ name() }}</strong>.
-          Si ce n’est pas vous, déconnectez-le, puis recommencez.
+          @if (name()) {
+            Ce navigateur est connecté au compte de
+            <strong>{{ name() }}</strong>.
+          } @else {
+            Quelqu’un d’autre a commencé à se connecter dans ce navigateur.
+          }
+          Si ce n’est pas vous, déconnectez ce compte, puis recommencez.
         </p>
         <button
           aeButton

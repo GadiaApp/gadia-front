@@ -80,6 +80,8 @@ test('opens a space with a provider, then switches it off', async ({
   await checkScreen(page);
   await pressInWindow(page, 'Désactiver');
   await expect(page.getByText('Désactivé', { exact: true })).toBeVisible();
+  await expect(parents.getByText('Fermé')).toHaveCount(0);
+  await expect(page.getByText(/espaces? change/)).toHaveCount(0);
   await family.goto('/connexion');
   await expect(family.getByLabel('Identifiant')).toBeVisible();
   await expect(
@@ -118,6 +120,7 @@ test('links an account, then asks about the device', async ({ page }) => {
     elsewhere: [],
     asksDevice: true,
     isShared: true,
+    openedAt: new Date().toISOString(),
   });
   await give('**/api/auth/device', {});
   await page.goto('/');
