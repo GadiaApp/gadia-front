@@ -29,9 +29,9 @@ import { UntilField } from './until-field';
 type Choice = Response<'room_choices.show'>;
 
 /**
- * Says in which room a lesson takes place, when the timetable only gives a type of room. Its
- * teacher chooses alone, for this lesson or until a day. Nobody is told of a change: there was no
- * room before.
+ * Says in which room a lesson takes place, when the timetable only gives a type of room, or keeps
+ * one to confirm. Its teacher chooses alone, for this lesson or until a day. Nobody is told of a
+ * change: they knew of no room before.
  */
 @Component({
   selector: 'gadia-room-choice-step',
@@ -51,6 +51,12 @@ type Choice = Response<'room_choices.show'>;
       </ae-banner>
     }
     @if (known(); as found) {
+      @if (kept(); as room) {
+        <ae-banner tone="info" [heading]="'Réservé pour ce cours : ' + room">
+          Confirmez, ou prenez une autre salle libre. Tant que rien n’est
+          enregistré, le cours affiche « Salle à confirmer ».
+        </ae-banner>
+      }
       <p class="ae-ui">
         Voici les salles libres à cette heure, du type «&nbsp;{{
           found.roomType
@@ -85,7 +91,7 @@ type Choice = Response<'room_choices.show'>;
             [loading]="change.sending()"
             (click)="save(roomId())"
           >
-            Enregistrer la salle
+            {{ keepsKept() ? 'Confirmer la salle' : 'Enregistrer la salle' }}
           </button>
           @if (found.roomId) {
             <button
@@ -126,6 +132,14 @@ export class RoomChoiceStep implements OnInit {
       aside: capacity ? counted(capacity, 'place') : undefined,
     })),
   );
+  /** The room that the timetable keeps, until the teacher confirms it or takes another one */
+  protected readonly kept = computed(() => {
+    const id = this.known()?.keptRoomId;
+    return this.known()?.rooms.find((room) => room.id === id)?.name;
+  });
+  protected readonly keepsKept = computed(
+    () => !!this.kept() && this.roomId() === this.known()?.keptRoomId,
+  );
   protected readonly isDated = computed(() => {
     const until = this.until();
     return until === undefined || until >= this.lesson().date;
@@ -152,7 +166,7 @@ export class RoomChoiceStep implements OnInit {
       .subscribe({
         next: (known) => {
           this.known.set(known);
-          this.roomId.set(known.roomId);
+          this.roomId.set(known.roomId ?? known.keptRoomId);
         },
         error: (failure: ApiFailure) =>
           this.problem.set(describeFailure(failure)),
@@ -173,7 +187,7 @@ export class RoomChoiceStep implements OnInit {
         this.done.emit({
           text: name
             ? `Le cours a lieu ici : ${name}.`
-            : 'La salle est de nouveau à choisir.',
+            : 'Vous avez rendu la salle.',
           left: describeSkipped(skipped),
         }),
     );
