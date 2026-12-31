@@ -79,7 +79,7 @@ import {
   usedPanels,
   writePages,
 } from './draft';
-import { PanelSettings } from './panel-settings';
+import { PanelSettings, Station } from './panel-settings';
 import { samplePage, surroundingsOf } from './samples';
 
 type Preview = Response<'displays.preview'>;
@@ -93,6 +93,7 @@ const KIND_GROUPS: { label: string; kinds: ChosenKind[] }[] = [
     label: 'Vie du lycée',
     kinds: ['messages', 'next_dates', 'image', 'absent_teachers'],
   },
+  { label: 'Autour du lycée', kinds: ['departures', 'weather'] },
   { label: 'Salle des professeurs', kinds: ['open_substitutions'] },
 ];
 
@@ -250,6 +251,8 @@ export class Compose {
       options: kinds
         .filter((kind) => kind !== 'absent_teachers' || this.canShowAbsences())
         .filter((kind) => kind !== 'open_substitutions' || this.hasOffers())
+        .filter((kind) => kind !== 'departures' || this.stations().length)
+        .filter((kind) => kind !== 'weather' || this.hasWeather())
         .map((kind) => ({
           value: kind,
           label: PANEL_NAMES[kind],
@@ -260,6 +263,10 @@ export class Compose {
 
   /** The school has to turn the offers on first, in its settings */
   private readonly hasOffers = signal(false);
+  private readonly hasWeather = signal(false);
+
+  /** Those that the school has chosen in its settings */
+  protected readonly stations = signal<Station[]>([]);
 
   /** Every visitor reads these names: only the management decides it */
   protected readonly canShowAbsences = computed(
@@ -319,6 +326,15 @@ export class Compose {
   constructor() {
     this.api.call('substitution_offers.show_setting').subscribe({
       next: ({ isOn }) => this.hasOffers.set(isOn),
+      error: () => {},
+    });
+    this.api.call('weather.show').subscribe({
+      next: ({ hasKey, town }) => this.hasWeather.set(hasKey && !!town),
+      error: () => {},
+    });
+    this.api.call('transit.show').subscribe({
+      next: ({ networks }) =>
+        this.stations.set(networks.flatMap(({ stations }) => stations)),
       error: () => {},
     });
     effect(() => {

@@ -12,6 +12,8 @@ import { OffersForm } from './offers-form';
 import { RecordForm } from './record-form';
 import { RightsForm } from './rights-form';
 import { SchoolForm } from './school-form';
+import { TransitForm } from './transit-form';
+import { WeatherForm } from './weather-form';
 
 @Component({
   selector: 'gadia-settings',
@@ -26,6 +28,8 @@ import { SchoolForm } from './school-form';
     PageLayout,
     RightsForm,
     SchoolForm,
+    TransitForm,
+    WeatherForm,
   ],
   template: `
     <gadia-page-layout>
@@ -42,6 +46,8 @@ import { SchoolForm } from './school-form';
         </ae-page-section>
       }
       <gadia-offers-form />
+      <gadia-transit-form />
+      <gadia-weather-form />
       @if (abilities.can('attendance.settings')) {
         <gadia-attendance-form />
         <gadia-letters-form />

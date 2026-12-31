@@ -18,6 +18,8 @@ const CAPACITY: Record<Panel['kind'], Record<Size, number>> = {
   day_changes: { tall: 7, half: 3, low: 2, portrait: 10 },
   free_rooms: { tall: 6, half: 2, low: 2, portrait: 12 },
   open_substitutions: { tall: 7, half: 3, low: 2, portrait: 12 },
+  departures: { tall: 6, half: 2, low: 2, portrait: 10 },
+  weather: { tall: 1, half: 1, low: 1, portrait: 1 },
   absent_teachers: { tall: 6, half: 2, low: 1, portrait: 10 },
   messages: { tall: 3, half: 1, low: 1, portrait: 5 },
   next_dates: { tall: 4, half: 2, low: 1, portrait: 4 },
@@ -55,6 +57,8 @@ function countLines(panel: Panel) {
       return panel.rooms.length;
     case 'open_substitutions':
       return panel.lessons.length;
+    case 'departures':
+      return panel.departures.length;
     case 'absent_teachers':
       return panel.absences.length;
     case 'messages':

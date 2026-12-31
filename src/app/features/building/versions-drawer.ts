@@ -17,6 +17,8 @@ import {
   AeInlineQuestion,
   AeInput,
   AeModal,
+  AeRadioGroup,
+  ChoiceOption,
 } from '@gadia/aether-ui';
 import { Observable } from 'rxjs';
 
@@ -35,6 +37,21 @@ const STATES = {
   archived: { label: 'Archivée', tone: 'neutral' },
 } as const;
 
+type Content = 'all' | 'lessons';
+
+const CONTENTS: ChoiceOption<Content>[] = [
+  {
+    value: 'all',
+    label: 'Les séances et leur placement',
+    hint: 'Pour retoucher l’emploi du temps.',
+  },
+  {
+    value: 'lessons',
+    label: 'Les séances seulement',
+    hint: 'Sans les heures, ni les salles, ni les verrous : tout est à placer.',
+  },
+];
+
 /**
  * The versions of the timetable of a year: creates, renames and deletes the drafts. A published
  * one stays as it was: a new version starts from it.
@@ -49,6 +66,7 @@ const STATES = {
     AeInlineQuestion,
     AeInput,
     AeModal,
+    AeRadioGroup,
     RouterLink,
   ],
   templateUrl: './versions-drawer.html',
@@ -84,6 +102,8 @@ export class VersionsDrawer {
         .sort((one, other) => one.startsOn.localeCompare(other.startsOn))
         .at(-1)?.id ?? '',
   );
+  protected readonly contents = CONTENTS;
+  protected readonly content = signal<Content | null>('all');
   protected readonly editing = signal<Version | null>(null);
   protected readonly deletingId = signal('');
   protected readonly sending = signal(false);
@@ -99,6 +119,7 @@ export class VersionsDrawer {
 
   protected create() {
     const [name, fromId] = [this.name().trim(), this.fromId()];
+    const keepsPlaces = this.content() !== 'lessons';
     if (!name) {
       this.problem.set('Donnez un nom à cette version.');
       return;
@@ -106,7 +127,7 @@ export class VersionsDrawer {
     this.send(
       this.api.call('timetables.create', {
         params: { id: this.year().id },
-        body: { name, ...(fromId && { fromId }) },
+        body: { name, ...(fromId && { fromId, keepsPlaces }) },
       }),
       ({ id }) => this.chosen.emit(id),
     );

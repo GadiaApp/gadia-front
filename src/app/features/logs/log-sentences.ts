@@ -27,12 +27,17 @@ const SETTINGS: Record<string, string> = {
   'teacher.pupil.guardians':
     'Accès des enseignants aux responsables de leurs élèves',
   'substitution.offers': 'Remplacements proposés aux professeurs',
+  'transit.network': 'Réseaux de transport des écrans',
+  'transit.stations': 'Arrêts des écrans',
+  'weather.town': 'Commune de la météo des écrans',
 };
+
+const STATES: Record<string, string> = { on: 'activé', off: 'désactivé' };
 
 function describeSetting(detail: string | null) {
   const [key, state] = (detail ?? '').split(' ');
   const name = SETTINGS[key] ?? 'Réglage des droits';
-  return `${name} : ${state === 'on' ? 'activé' : 'désactivé'}`;
+  return `${name} : ${STATES[state] ?? 'modifié'}`;
 }
 
 /** The API writes "guardian gadia <provider>", or "pupil closed" */

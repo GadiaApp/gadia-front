@@ -45,6 +45,9 @@ const POSTER = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="800"><rect width="600" height="800" fill="#5f3fd9"/><circle cx="300" cy="320" r="150" fill="#fff"/><rect x="120" y="580" width="360" height="50" rx="25" fill="#fff"/></svg>',
 )}`;
 
+const inMinutes = (count: number) =>
+  new Date(Date.now() + (count + 1) * 60_000).toISOString();
+
 /** Invented content, to recognise each kind of panel in the list */
 const SAMPLES: Record<ChosenKind, object> = {
   room_lessons: {
@@ -127,6 +130,29 @@ const SAMPLES: Record<ChosenKind, object> = {
       endMinute: one.startMinute + 55,
       subject: 'Anglais',
     })),
+  },
+  departures: {
+    isAvailable: true,
+    sources: ['Réseau de la ville'],
+    departures: [
+      { line: '4', destination: 'Gare', at: inMinutes(4) },
+      { line: 'A', destination: 'Centre-ville', at: inMinutes(12) },
+    ].map((one) => ({
+      ...one,
+      station: 'Lycée',
+      isLive: true,
+      notice: null,
+    })),
+  },
+  weather: {
+    isAvailable: true,
+    town: 'Votre ville',
+    readAt: '2027-03-09T07:00:00Z',
+    moments: [
+      { hour: null, sky: 'bright', temperature: 9 },
+      { hour: 12, sky: 'sun', temperature: 14 },
+      { hour: 17, sky: 'rain', temperature: 12 },
+    ],
   },
   absent_teachers: {
     span: 'today',

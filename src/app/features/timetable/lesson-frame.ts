@@ -137,6 +137,8 @@ const isConfirmed = (step: Step | null): step is Confirmed =>
       [kind]="canAct() ? 'drawer' : 'popover'"
       [width]="step() === 'move' ? '60rem' : undefined"
       [open]="lesson() !== null"
+      [origin]="origin()"
+      (returned)="returned.emit()"
       [heading]="heading()"
       [subtitle]="subtitle()"
       [statuses]="statuses()"
@@ -297,6 +299,9 @@ export class LessonFrame {
 
   /** The person who reads gives these lessons */
   readonly isMine = input(false, { transform: booleanAttribute });
+  /** The list that the lesson was picked in, such as "Les 3 cours" */
+  readonly origin = input<string>();
+  readonly returned = output<void>();
   readonly closed = output<void>();
 
   /** The timetable has to be read again */

@@ -79,6 +79,10 @@ export class TestApp {
   /** Lessons offered to several teachers. Null when the test answers by itself. */
   offers: { isOn: boolean } | null = { isOn: false };
 
+  /** Networks and town of the displays. Null when the test answers by itself. */
+  outside: { networks: object[]; hasKey: boolean; town: string | null } | null =
+    { networks: [], hasKey: false, town: null };
+
   /** What the management reads about the ways into Gadia */
   signInChanges: object[] = [];
   readonly http: HttpTestingController;
@@ -124,6 +128,7 @@ export class TestApp {
       this.fixture.detectChanges();
     }
     this.settleOffers();
+    this.settleOutside();
     if (!this.changes) return;
     const schedules = this.changes;
     for (const request of this.http.match('/api/schedules/changes'))
@@ -138,6 +143,17 @@ export class TestApp {
     const found = this.http.match(
       ({ url, method }) =>
         method === 'GET' && /substitution-offers$|\/offers$/.test(url),
+    );
+    for (const request of found)
+      if (!request.cancelled) request.flush({ success: true, data });
+    this.fixture.detectChanges();
+  }
+
+  private settleOutside() {
+    if (!this.outside) return;
+    const data = this.outside;
+    const found = this.http.match(({ url, method }) =>
+      method === 'GET' ? /settings\/(transit|weather)$/.test(url) : false,
     );
     for (const request of found)
       if (!request.cancelled) request.flush({ success: true, data });

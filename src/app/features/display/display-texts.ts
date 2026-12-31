@@ -292,6 +292,59 @@ export function coversOf(
   }));
 }
 
+/** Farther than this, a number of minutes no longer helps */
+const FARTHEST = 90;
+
+/** What leaves from now on. A display counts the minutes itself between two answers. */
+export function departuresOf(
+  { departures }: PanelOf<'departures'>,
+  now: number,
+) {
+  const stations = new Set(departures.map(({ station }) => station));
+  return departures.flatMap((one, index) => {
+    const minutes = Math.floor((Date.parse(one.at) - now) / 60_000);
+    if (minutes < -1 || minutes > FARTHEST) return [];
+    return [
+      {
+        id: `${index} ${one.at} ${one.line}`,
+        line: one.line,
+        destination:
+          stations.size > 1
+            ? `${one.destination}, depuis ${one.station}`
+            : one.destination,
+        minutes: Math.max(0, minutes),
+        notice: one.notice ?? undefined,
+      },
+    ];
+  });
+}
+
+/** "Temps réel. Réseau urbain TBM" */
+export function sourceOf({ departures, sources }: PanelOf<'departures'>) {
+  const live = departures.filter(({ isLive }) => isLive).length;
+  const times = !live
+    ? 'Horaires prévus'
+    : live < departures.length
+      ? 'Temps réel et horaires prévus'
+      : 'Temps réel';
+  return [times, ...sources].join('. ');
+}
+
+export function weatherOf({ moments }: PanelOf<'weather'>) {
+  return moments.map(({ hour, sky, temperature }) => ({
+    label: hour === null ? 'Maintenant' : hourOf(hour * 60),
+    sky,
+    temperature,
+  }));
+}
+
+/** "Source : Météo-France, lue à 14 h 30" */
+export function weatherSource({ readAt }: PanelOf<'weather'>, zone: string) {
+  if (!readAt) return undefined;
+  const { minute } = schoolTime(Date.parse(readAt), zone);
+  return `Source : Météo-France, lue à ${hourOf(minute)}`;
+}
+
 export function datesOf({ dates }: PanelOf<'next_dates'>) {
   return dates.map(({ id, name, type, day, resumesOn, days }) => ({
     id,

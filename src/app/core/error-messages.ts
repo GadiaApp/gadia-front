@@ -142,6 +142,17 @@ const TEXTS: Record<string, string> = {
     'Ce cours est annulé. Revenez d’abord au cours normal pour le changer.',
   E_ROOM_TYPE:
     'La salle de ce cours est décidée par l’établissement : vous ne pouvez pas la choisir.',
+  E_CATALOGUE_UNAVAILABLE:
+    'La liste des réseaux ne répond pas. Réessayez dans quelques minutes.',
+  E_NETWORK_NOT_FOUND: 'Ce réseau n’existe plus. Rechargez la page.',
+  E_NETWORK_KNOWN: 'Ce réseau est déjà suivi.',
+  E_TOO_MANY_NETWORKS: 'Trois réseaux sont déjà suivis. Retirez-en un.',
+  E_STATION_NOT_FOUND: 'Un de ces arrêts n’existe plus. Rechargez la page.',
+  E_TOO_MANY_STATIONS: 'Six arrêts sont déjà choisis. Retirez-en un.',
+  E_WEATHER_MISSING: 'La météo n’est pas disponible sur ce serveur.',
+  E_TOWN_NOT_FOUND: 'Cette commune n’existe pas.',
+  E_TOWNS_UNAVAILABLE:
+    'La liste des communes ne répond pas. Réessayez dans quelques minutes.',
   E_OFFERS_OFF:
     'Votre établissement ne propose plus les remplacements aux professeurs.',
   E_OFFER_NOT_FOUND: 'Cette proposition n’est plus pour vous.',

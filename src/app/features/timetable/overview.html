@@ -181,9 +181,12 @@
         [owner]="lines().kind"
         (closed)="chosenId.set(null)"
         (changed)="load()"
+        [origin]="week()?.originLabel()"
+        (returned)="goBack()"
       >
         @if (isWeek()) {
           <ae-overview-week
+            #week
             opensRows
             pressable
             [preview]="preview"
