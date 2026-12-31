@@ -132,6 +132,8 @@ export class Today {
   protected readonly change = injectChange();
   protected readonly isWide = isWideScreen();
   protected readonly nameOf = nameOf;
+  protected readonly nameAll = (people: Parameters<typeof nameOf>[0][]) =>
+    listed(people.map(nameOf));
   protected readonly groupsOf = groupsOf;
   protected readonly peopleOf = peopleOf;
   protected readonly backToNormal = BACK_TO_NORMAL;

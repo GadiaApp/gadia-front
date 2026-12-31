@@ -9,7 +9,12 @@ import { Response } from '@core/api-client';
 import { formatShortDay, formatSpan } from '@shared/dates';
 import { listed } from '@shared/texts';
 
-export type Schedule = Response<'schedules.pupil'>;
+export type Detention = Response<'schedules.pupil'>['detentions'][number];
+
+/** The detentions only come with the timetable of a pupil */
+export type Schedule = Response<'schedules.teacher'> & {
+  detentions?: Detention[];
+};
 export type Lesson = Schedule['lessons'][number];
 type Closure = Schedule['closures'][number];
 
@@ -458,7 +463,10 @@ export type DayLine =
 const SHORTEST_PAUSE = 40;
 const MEAL = { from: 11 * 60, to: 14 * 60 };
 
-interface Booked {
+/** Nobody eats until a detention of the evening */
+const LATEST_BACK = 16 * 60;
+
+export interface Booked {
   date: string;
   startMinute: number;
   endMinute: number;
@@ -492,7 +500,10 @@ export function listDay(
     end = Math.max(end, lesson.endMinute);
     const line: DayLine = { kind: 'lesson', lesson: lesson.shown };
     if (lesson.startMinute - start < SHORTEST_PAUSE) return [line];
-    const isMeal = start >= MEAL.from && start < MEAL.to;
+    const isMeal =
+      start >= MEAL.from &&
+      start < MEAL.to &&
+      lesson.startMinute <= LATEST_BACK;
     const pause = {
       from: start / 60,
       to: lesson.startMinute / 60,

@@ -94,7 +94,10 @@ const TEXTS: Record<string, string> = {
   E_NAMES_PUPIL:
     'Ce texte nomme un autre élève de l’incident, et la famille le lirait. Retirez son nom.',
   E_PUPIL_BUSY: 'L’élève a déjà un cours ou une retenue à cette heure.',
-  E_DETENTION_ROOM: 'Un cours a lieu dans cette salle à cette heure.',
+  E_DETENTION_ROOM:
+    'Cette salle est occupée, réservée ou fermée à cette heure.',
+  E_SUPERVISOR_BUSY:
+    'La personne qui surveille a cours ou est demandée ailleurs à cette heure.',
   E_ENTRY_NOT_FOUND: 'Ce mot n’existe plus, ou vous ne pouvez pas le changer.',
   E_ALREADY_SHOWN:
     'La famille peut déjà le lire. Seule la vie scolaire peut encore le changer.',

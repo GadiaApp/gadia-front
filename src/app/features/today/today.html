@@ -254,6 +254,11 @@
               <span class="ae-ui min-w-0 flex-1 basis-60">
                 <strong>{{ outing.group.name }}</strong>, en sortie
                 {{ describeSpan(outing, day()) }}
+                @if (outing.escorts.length) {
+                  <span class="ae-small ae-muted block"
+                    >Avec {{ nameAll(outing.escorts) }}</span
+                  >
+                }
               </span>
               <button
                 aeButton
@@ -377,7 +382,7 @@
     @case ("unout") {
       <gadia-confirm-drawer
         [heading]="'Retirer la sortie : ' + opened.outing!.group.name"
-        text="Les cours annulés par cette sortie reprennent, sauf ceux qui ont déjà commencé."
+        text="Les cours annulés par cette sortie reprennent, sauf ceux qui ont déjà commencé. Les accompagnateurs ne sont plus demandés ailleurs."
         keepLabel="Garder la sortie"
         confirmLabel="Retirer la sortie"
         [seenAt]="seenAt()"

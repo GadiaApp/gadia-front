@@ -20,11 +20,13 @@ import {
   AeInput,
   AeModal,
 } from '@gadia/aether-ui';
-import { AeNotifyBlock } from '@gadia/aether-ui/timetable';
+import { AeNotifyBlock, AePickMany } from '@gadia/aether-ui/timetable';
 
 import { ApiClient, ApiFailure, Response } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
+import { listedName } from '@shared/person-name';
+import { counted, listed } from '@shared/texts';
 
 import { fullDay, writeMinute } from '../timetable/schedule';
 import { groupsOf, roomsOf, spanOf, tooLate, writeField } from './day-texts';
@@ -33,6 +35,9 @@ type Lesson = Response<'absences.preview_group'>['lessons'][number];
 type Group = Response<'schedules.choices'>['groups'][number];
 
 const DAY = { from: 8 * 60, to: 18 * 60 };
+
+/** Named one by one, below this number */
+const FEW = 6;
 
 /**
  * Notes that a class is out. The API says which lessons are cancelled, and which ones go on for
@@ -49,6 +54,7 @@ const DAY = { from: 8 * 60, to: 18 * 60 };
     AeInput,
     AeModal,
     AeNotifyBlock,
+    AePickMany,
   ],
   template: `
     <ae-modal
@@ -113,7 +119,31 @@ const DAY = { from: 8 * 60, to: 18 * 60 };
             />
           </ae-field>
         </div>
+        <div class="flex flex-col gap-2">
+          <p class="ae-label" aria-hidden="true">Accompagnateurs, facultatif</p>
+          <p class="ae-small ae-muted">
+            Ils sont notés « Demandé ailleurs » pendant la sortie.
+          </p>
+          <ae-pick-many
+            label="Accompagnateurs, facultatif"
+            searchLabel="Chercher un professeur"
+            [items]="teachers()"
+            [(chosen)]="escortIds"
+          />
+        </div>
+        @if (busy()) {
+          <ae-banner tone="warning">
+            Déjà absent ou demandé ailleurs à ces heures : {{ busy() }}. Rien ne
+            change pour ces personnes.
+          </ae-banner>
+        }
         @if (lessons()) {
+          @if (toSettle(); as list) {
+            <div role="status" class="ae-notify">
+              <strong class="ae-ui">{{ list.title }}</strong>
+              <span class="ae-small ae-muted">{{ list.detail }}</span>
+            </div>
+          }
           @for (day of days(); track day.date) {
             <section class="flex flex-col">
               <h3 class="ae-ui ae-strong">{{ fullDay(day.date) }}</h3>
@@ -218,6 +248,27 @@ export class OutingDrawer implements OnInit {
   protected readonly problem = signal('');
   protected readonly isUrgent = signal(false);
 
+  protected readonly teachers = signal<{ id: string; name: string }[]>([]);
+  protected readonly escortIds = signal<string[]>([]);
+
+  /** Those who are already away keep what they have */
+  private readonly busyIds = signal<string[]>([]);
+  protected readonly busy = computed(() => this.nameAll(this.busyIds()));
+
+  /** The lessons that the escorts would give to other pupils */
+  private readonly left = signal<Lesson[]>([]);
+  protected readonly toSettle = computed(() => {
+    const left = this.left();
+    if (!left.length) return null;
+    const names = left.map(
+      (one) => `${groupsOf(one)} à ${writeMinute(one.startMinute)}`,
+    );
+    return {
+      title: `${counted(left.length, 'cours', 'cours')} des accompagnateurs ${left.length > 1 ? 'seront' : 'sera'} à régler`,
+      detail: left.length <= FEW ? listed(names) : '',
+    };
+  });
+
   /** Null until the API has said what would change */
   protected readonly lessons = signal<Lesson[] | null>(null);
   protected readonly days = computed(() => {
@@ -235,13 +286,22 @@ export class OutingDrawer implements OnInit {
   constructor() {
     effect((onCleanup) => {
       const [groupId, span] = [this.groupId(), this.span()];
+      const escortIds = this.escortIds();
       this.lessons.set(null);
+      this.left.set([]);
+      this.busyIds.set([]);
       if (!groupId || !span) return;
       this.problem.set('');
       const asked = this.api
-        .call('absences.preview_group', { body: { ...span, groupId } })
+        .call('absences.preview_group', {
+          body: { ...span, groupId, escortIds },
+        })
         .subscribe({
-          next: ({ lessons }) => this.lessons.set(lessons),
+          next: ({ lessons, left, alreadyAway }) => {
+            this.lessons.set(lessons);
+            this.left.set(left);
+            this.busyIds.set(alreadyAway);
+          },
           error: (failure: ApiFailure) =>
             this.problem.set(describeFailure(failure)),
         });
@@ -254,17 +314,34 @@ export class OutingDrawer implements OnInit {
       .call('schedules.choices', { query: { day: this.day() } })
       .pipe(this.whileShown)
       .subscribe({
-        next: ({ groups }) => this.groups.set(groups),
+        next: ({ groups, teachers }) => {
+          this.groups.set(groups);
+          this.teachers.set(
+            teachers
+              .map((one) => ({ id: one.id, name: listedName(one) }))
+              .sort((one, other) => one.name.localeCompare(other.name, 'fr')),
+          );
+        },
         error: (failure: ApiFailure) =>
           this.problem.set(describeFailure(failure)),
       });
+  }
+
+  private nameAll(ids: string[]) {
+    const known = this.teachers().filter(({ id }) => ids.includes(id));
+    return listed(known.map(({ name }) => name));
   }
 
   protected save() {
     const [groupId, span] = [this.groupId(), this.span()];
     if (!span || !this.lessons()) return;
     const name = this.groups().find(({ id }) => id === groupId)?.name;
-    const body = { ...span, groupId, isUrgent: this.isUrgent() };
+    const body = {
+      ...span,
+      groupId,
+      escortIds: this.escortIds(),
+      isUrgent: this.isUrgent(),
+    };
     this.change.send(this.api.call('absences.declare_group', { body }), () =>
       this.done.emit(`Sortie notée : ${name}.`),
     );
