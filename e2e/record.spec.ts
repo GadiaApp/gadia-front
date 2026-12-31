@@ -10,6 +10,15 @@ import {
   test,
 } from './school';
 
+/** Each one has its own pupils and its own hours: they share a school */
+const PROJECTS = ['computer', 'phone', 'firefox', 'webkit'];
+const EVENING_HOURS = [
+  ['17:45', '18:10'],
+  ['18:15', '18:40'],
+  ['18:45', '19:10'],
+  ['19:15', '19:40'],
+];
+
 /** A Wednesday when the fictional school is open */
 const DETENTION_DAY = '2027-01-13';
 const EXCLUSION = { from: '2027-01-14', to: '2027-01-15' };
@@ -174,7 +183,7 @@ test('gives a detention, and tells who has come', async ({ page, request }, {
   await signIn(page, await activeLogin(request, 'jade.brun'));
   await setUpSecondStep(page);
   await page.goto('/suivi');
-  const pupil = (await pupilsOf(page))[project.name === 'computer' ? 2 : 3];
+  const pupil = (await pupilsOf(page))[2 + PROJECTS.indexOf(project.name)];
   await page.getByRole('button', { name: 'Donner une punition' }).click();
   await choosePupil(page, 'Chercher un élève', pupil);
   await dialog.getByLabel('Punition').selectOption('detention');
@@ -217,6 +226,43 @@ test('gives a detention, and tells who has come', async ({ page, request }, {
   await expect(kinds.getByRole('listitem').first()).toBeVisible();
   await checkScreen(page);
   await shoot('settings');
+});
+
+test('shows a detention on the timetable of the pupil', async ({
+  page,
+  request,
+}, { project }) => {
+  test.setTimeout(120_000);
+  const dialog = page.getByRole('dialog');
+  const hours = EVENING_HOURS[PROJECTS.indexOf(project.name)];
+  await page.goto('/suivi');
+  await signIn(page, await activeLogin(request, 'louise.boyer'));
+  await setUpSecondStep(page);
+  await page.goto('/suivi');
+  await page.getByRole('button', { name: 'Donner une punition' }).click();
+  const pupil = { id: '', firstName: 'Léa', lastName: 'Martin' };
+  await choosePupil(page, 'Chercher un élève', pupil);
+  await dialog.getByLabel('Punition').selectOption('detention');
+  await dialog.getByLabel('Motif').fill('Bavardages');
+  await dialog.getByLabel('Travail à faire').fill('Exercice 4');
+  await dialog.getByLabel('Jour').fill(DETENTION_DAY);
+  await dialog.getByLabel('De', { exact: true }).fill(hours[0]);
+  await dialog.getByLabel('À', { exact: true }).fill(hours[1]);
+  await dialog.getByRole('radio', { name: 'Tout de suite' }).press('Space');
+  await dialog.getByRole('button', { name: 'Donner cette punition' }).click();
+  await expect(page.getByText(/c’est noté/).first()).toBeVisible();
+  await signOut(page);
+
+  const address = `/emploi-du-temps?jour=${DETENTION_DAY}`;
+  await page.goto(address);
+  await signIn(page, await activeLogin(request, 'lea.martin'));
+  await expect(page.getByText('Retenue').first()).toBeVisible();
+  await expect(page.getByText('Bavardages')).toHaveCount(0);
+  await checkScreen(page);
+  await page.screenshot({
+    path: `.e2e/record-timetable-${project.name}.png`,
+    fullPage: true,
+  });
 });
 
 test('lets a family read and sign the notebook', async ({ page, request }, {

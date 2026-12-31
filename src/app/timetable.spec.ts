@@ -275,6 +275,38 @@ describe('Timetable', () => {
     expect(shown[1].closest('[data-print]')).not.toBeNull();
   });
 
+  it('shows a detention among the lessons, and never on the printed sheet', async () => {
+    const detention = {
+      id: 'x',
+      date: '2027-03-10',
+      startMinute: 1020,
+      endMinute: 1080,
+      task: 'Exercice 4',
+      room: { id: 'r1', name: 'B204' },
+    };
+    await openMine(LESSONS, { detentions: [detention] });
+    const [week, printed] = [
+      ...app.element.querySelectorAll('main ae-schedule-week'),
+    ].map(({ textContent }) => textContent);
+    expect(week?.replace(/\u00a0/g, ' ')).toContain('Retenue, 17 h');
+    expect(printed).not.toContain('Retenue');
+  });
+
+  it('names no meal before a detention of the evening', async () => {
+    isWide = false;
+    const detention = {
+      id: 'x',
+      date: '2027-03-09',
+      startMinute: 1095,
+      endMinute: 1140,
+      task: null,
+      room: null,
+    };
+    await openMine(LESSONS, { detentions: [detention] });
+    expect(text()).toContain('Retenue');
+    expect(text()).not.toContain('Repas');
+  });
+
   it('asks for the next week, and keeps it in the address', async () => {
     await openMine(LESSONS);
     await app.click('Semaine suivante');

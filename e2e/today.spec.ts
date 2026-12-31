@@ -181,3 +181,46 @@ test('moves a lesson, and cancels those of a class that is out', async ({
   await expect(drawer).toBeHidden();
   await expect(page.getByText(/déplacé/).first()).toBeVisible();
 });
+
+/** Wednesdays, for the same reason */
+const OUTINGS: Record<string, string> = {
+  computer: '2027-05-19',
+  phone: '2027-05-26',
+  firefox: '2027-06-02',
+  webkit: '2027-06-09',
+};
+
+test('takes teachers along with a class that is out', async ({
+  page,
+  request,
+  viewport,
+}, { project }) => {
+  test.skip(viewport!.width < 768, 'Only on a computer');
+  test.setTimeout(120_000);
+  const address = `/emploi-du-temps/aujourd-hui?jour=${OUTINGS[project.name]}`;
+  await page.goto(address);
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await page.goto(address);
+  await page.getByRole('button', { name: 'Une classe en sortie' }).click();
+  const drawer = page.getByRole('dialog');
+  const groups = drawer.getByLabel('Classe ou groupe');
+  await expect(groups.locator('option').nth(1)).toBeAttached();
+  await groups.selectOption({ index: 1 });
+  const escorts = drawer.getByRole('list', { name: /^Accompagnateurs/ });
+  const boxes = escorts.getByRole('checkbox');
+  await boxes.nth(1).press('Space', { timeout: 15_000 });
+  await boxes.nth(2).press('Space');
+  await expect(drawer.getByText(/Annulé|Aucun cours/).first()).toBeVisible();
+  await checkScreen(page);
+  await page.screenshot({ path: `.e2e/outing-${project.name}.png` });
+  await drawer.getByRole('button', { name: 'Noter la sortie' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText(/^Avec .+ et /)).toBeVisible();
+  await expect(page.getByText(/Sortie : /).first()).toBeVisible();
+  await checkWholePage(page);
+  await page.screenshot({
+    path: `.e2e/outing-day-${project.name}.png`,
+    fullPage: true,
+  });
+});
