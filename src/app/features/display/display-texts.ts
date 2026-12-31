@@ -308,6 +308,9 @@ export function departuresOf(
       {
         id: `${index} ${one.at} ${one.line}`,
         line: one.line,
+        color: one.color,
+        textColor: one.textColor,
+        isRound: one.mode !== 'other',
         destination:
           stations.size > 1
             ? `${one.destination}, depuis ${one.station}`

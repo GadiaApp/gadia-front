@@ -244,6 +244,9 @@ const OLD = {
                 @for (one of list.shown(); track one.id) {
                   <ae-departure-row
                     [line]="one.line"
+                    [color]="one.color"
+                    [textColor]="one.textColor"
+                    [round]="one.isRound"
                     [destination]="one.destination"
                     [minutes]="one.minutes"
                     [notice]="one.notice"
@@ -253,8 +256,8 @@ const OLD = {
             }
             @case ('weather') {
               <ae-display-panel
+                heading="Météo"
                 emptyIcon="cloud-slash"
-                [heading]="panel.town ? 'Météo, ' + panel.town : 'Météo'"
                 [foot]="weatherSource(panel, surroundings().zone)"
                 [empty]="
                   panel.isAvailable ? undefined : 'Informations indisponibles'
