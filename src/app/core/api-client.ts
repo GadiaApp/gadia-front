@@ -29,6 +29,20 @@ const ROUTES = {
   'sign_in.show': ['GET', '/api/auth/session'],
   'sign_in.sign_in': ['POST', '/api/auth/login'],
   'sign_in.sign_out': ['POST', '/api/auth/logout'],
+  'sign_in.answer_device': ['POST', '/api/auth/device'],
+  'account_links.show_pending': ['GET', '/api/auth/link'],
+  'account_links.link': ['POST', '/api/auth/link'],
+  'account_links.forget': ['DELETE', '/api/auth/link'],
+  'account_links.index': ['GET', '/api/account/links'],
+  'account_links.remove': ['DELETE', '/api/account/links/:id'],
+  'sign_in_settings.methods': ['GET', '/api/auth/methods'],
+  'sign_in_settings.changes': ['GET', '/api/sign-in-changes'],
+  'sign_in_settings.show': ['GET', '/api/settings/sign-in'],
+  'sign_in_settings.choose': ['PUT', '/api/settings/sign-in'],
+  'sign_in_settings.preview': ['POST', '/api/settings/sign-in/preview'],
+  'sign_in_settings.add': ['POST', '/api/settings/identity-providers'],
+  'sign_in_settings.check': ['POST', '/api/settings/identity-providers/check'],
+  'sign_in_settings.change': ['PUT', '/api/settings/identity-providers/:id'],
   'second_step.enter': ['POST', '/api/auth/mfa/code'],
   'mfa.prove': ['POST', '/api/auth/proof'],
   'mfa.show': ['GET', '/api/account/mfa'],
@@ -325,6 +339,7 @@ const ROUTES = {
   'accounts.disable': ['POST', '/api/people/:id/account/disable'],
   'accounts.enable': ['POST', '/api/people/:id/account/enable'],
   'accounts.remove_second_step': ['DELETE', '/api/people/:id/account/mfa'],
+  'accounts.remove_link': ['DELETE', '/api/people/:id/account/links/:linkId'],
   'accounts.issue_codes': ['POST', '/api/accounts/codes'],
   'recovery_email.show': ['GET', '/api/account/recovery-email'],
   'recovery_email.ask': ['POST', '/api/account/recovery-email'],
@@ -358,12 +373,6 @@ const ROUTES = {
 } as const satisfies {
   [Name in keyof Api]?: readonly [Api[Name]['method'], Api[Name]['url']];
 };
-
-/** What this version knows how to ask before a grave change */
-type Needs = 'code' | 'password';
-
-const knownProof = (needs: string | null | undefined): Needs | null =>
-  needs === 'code' || needs === 'password' ? needs : null;
 
 export type RouteName = keyof typeof ROUTES;
 export type Response<Name extends RouteName> = Api[Name]['response'];
@@ -401,11 +410,15 @@ export class ApiFailure extends Error {
     /** Time to wait before the next try, in seconds */
     readonly retryAfter: number | null = null,
     /** Proof to give before trying again */
-    readonly needs: Needs | null = null,
+    readonly needs: ApiError['error']['needs'] | null = null,
     /** Who stops a change about several people */
     readonly personId: string | null = null,
     /** How many things stop a change */
     readonly count: number | null = null,
+    /** Attempts left before a wait */
+    readonly remaining: number | null = null,
+    /** When a printed code stopped working */
+    readonly expiredAt: string | null = null,
   ) {
     super(code || kind);
   }
@@ -433,11 +446,20 @@ function readFailure(error: unknown): ApiFailure {
     body.error.code,
     body.error.fields ?? [],
     wait > 0 ? wait : null,
-    knownProof(body.error.needs),
+    body.error.needs ?? null,
     body.error.personId ?? null,
     body.error.count ?? null,
+    body.error.remaining ?? null,
+    body.error.expiredAt ?? null,
   );
 }
+
+/**
+ * The school has closed the space during the session. Linking an account is refused in the same
+ * way, about somebody who is not signed in yet.
+ */
+const isShut = (name: RouteName, { code }: ApiFailure) =>
+  code === 'E_SPACE_CLOSED' && name !== 'account_links.link';
 
 /** The service worker leaves such a call to the browser: no answer goes through it */
 const OUTSIDE_WORKER = { 'ngsw-bypass': 'true' };
@@ -459,7 +481,7 @@ export class ApiClient {
   /** The API says that nobody is signed in any more */
   readonly signedOut = this.closed.asObservable();
 
-  /** The API wants the second step before anything else */
+  /** The API wants the second step before anything else, or no longer opens the space */
   readonly stepMissing = this.unfinished.asObservable();
 
   /** The API refuses an action that the page thought allowed */
@@ -514,7 +536,8 @@ export class ApiClient {
         catchError((error: unknown) => {
           const failure = readFailure(error);
           if (failure.code === 'E_SIGNED_OUT') this.closed.next();
-          if (failure.code === 'E_MFA_REQUIRED') this.unfinished.next();
+          if (failure.code === 'E_MFA_REQUIRED' || isShut(name, failure))
+            this.unfinished.next();
           if (failure.code === 'E_RIGHT_MISSING') this.refusals.next();
           return throwError(() => failure);
         }),

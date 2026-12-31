@@ -21,8 +21,11 @@ import { SCHOOL_PAGES } from '@shared/pages';
 import { ROLE_NAMES } from '@shared/roles';
 
 import { ComingChanges } from './coming-changes';
+import { LinkNotice } from './link-notice';
+import { OtherSpaces } from './other-spaces';
 import { RecoveryNotice } from './recovery-notice';
 import { RoleAlerts } from './role-alerts';
+import { SignInAlerts } from './sign-in-alerts';
 
 /** Those who have a timetable of their own, or children who have one */
 const WITH_LESSONS = new Set(['pupil', 'guardian', 'teacher']);
@@ -36,10 +39,13 @@ const WITH_LESSONS = new Set(['pupil', 'guardian', 'teacher']);
     AeLines,
     AeLineText,
     ComingChanges,
+    LinkNotice,
+    OtherSpaces,
     PageLayout,
     RecoveryNotice,
     RoleAlerts,
     RouterLink,
+    SignInAlerts,
   ],
   template: `
     <gadia-page-layout>
@@ -49,8 +55,11 @@ const WITH_LESSONS = new Set(['pupil', 'guardian', 'teacher']);
           <p class="ae-body ae-muted">{{ today }}</p>
         </div>
         <gadia-recovery-notice />
+        <gadia-link-notice />
+        <gadia-other-spaces />
         @if (abilities.can('log.read')) {
           <gadia-role-alerts />
+          <gadia-sign-in-alerts />
         }
         @if (hasLessons()) {
           <gadia-coming-changes />

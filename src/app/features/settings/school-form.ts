@@ -29,6 +29,8 @@ import { School } from '@core/school';
 import { UnsavedWork } from '@core/unsaved-work';
 import { initialsOf } from '@shared/school-brand';
 
+type Part = 'name' | 'contact' | 'logo';
+
 const MAX_BYTES = 1024 * 1024;
 
 /** The API accepts these only: an SVG can hold scripts */
@@ -44,7 +46,7 @@ const readAsAddress = (file: File) =>
   });
 
 /**
- * Name and logo of the school, with what the menu will show.
+ * Name and logo of the school, with what the menu will show, and how to reach its office.
  */
 @Component({
   selector: 'gadia-school-form',
@@ -88,6 +90,53 @@ const readAsAddress = (file: File) =>
             [loading]="sending() === 'name'"
           >
             Enregistrer le nom
+          </button>
+        </div>
+      </form>
+    </ae-page-section>
+    <ae-page-section
+      heading="Secrétariat"
+      detail="Montré à ceux qui n’arrivent pas à relier leur compte. Facultatif, et visible avant la connexion."
+    >
+      <form
+        class="flex flex-col gap-5"
+        novalidate
+        (submit)="$event.preventDefault(); saveContact()"
+      >
+        @if (contactProblem()) {
+          <ae-banner tone="danger">{{ contactProblem() }}</ae-banner>
+        }
+        <ae-field label="Téléphone du secrétariat">
+          <input
+            #phoneField
+            aeInput
+            type="tel"
+            autocomplete="off"
+            maxlength="30"
+            [value]="phone()"
+            (input)="phone.set(phoneField.value)"
+          />
+        </ae-field>
+        <ae-field label="Horaires du secrétariat">
+          <input
+            #hoursField
+            aeInput
+            autocomplete="off"
+            maxlength="200"
+            placeholder="Du lundi au vendredi, de 8 h à 17 h"
+            [value]="hours()"
+            (input)="hours.set(hoursField.value)"
+          />
+        </ae-field>
+        <div>
+          <button
+            aeButton
+            variant="primary"
+            type="submit"
+            [disabled]="!isContactChanged()"
+            [loading]="sending() === 'contact'"
+          >
+            Enregistrer le contact
           </button>
         </div>
       </form>
@@ -175,6 +224,21 @@ export class SchoolForm {
   );
   protected readonly nameError = signal('');
 
+  private readonly savedPhone = computed(
+    () => this.school.identity()?.contact?.phone ?? '',
+  );
+  private readonly savedHours = computed(
+    () => this.school.identity()?.contact?.hours ?? '',
+  );
+  protected readonly phone = linkedSignal(() => this.savedPhone());
+  protected readonly hours = linkedSignal(() => this.savedHours());
+  protected readonly isContactChanged = computed(
+    () =>
+      this.phone().trim() !== this.savedPhone() ||
+      this.hours().trim() !== this.savedHours(),
+  );
+  protected readonly contactProblem = signal('');
+
   protected readonly picked = signal<{ file: File; address: string } | null>(
     null,
   );
@@ -182,12 +246,14 @@ export class SchoolForm {
     () => this.picked()?.address ?? this.school.identity()?.logo ?? undefined,
   );
   protected readonly removing = signal(false);
-  protected readonly sending = signal<'name' | 'logo' | null>(null);
+  protected readonly sending = signal<Part | null>(null);
   protected readonly problem = signal('');
 
   constructor() {
     effect(() =>
-      this.work.exists.set(this.isRenamed() || this.picked() !== null),
+      this.work.exists.set(
+        this.isRenamed() || this.isContactChanged() || this.picked() !== null,
+      ),
     );
     inject(DestroyRef).onDestroy(() => this.work.exists.set(false));
   }
@@ -198,6 +264,23 @@ export class SchoolForm {
     if (!name || !this.isRenamed()) return;
     const change = this.api.call('school.update', { body: { name } });
     this.send('name', change, 'Nom enregistré.');
+  }
+
+  /** The API reads the name with every change: the one that is saved, not the one being typed */
+  protected saveContact() {
+    if (!this.isContactChanged()) return;
+    const name = this.savedName();
+    if (!name) {
+      this.contactProblem.set('Enregistrez d’abord le nom de l’établissement.');
+      return;
+    }
+    const body = {
+      name,
+      contactPhone: this.phone().trim() || null,
+      contactHours: this.hours().trim() || null,
+    };
+    const change = this.api.call('school.update', { body });
+    this.send('contact', change, 'Contact enregistré.');
   }
 
   protected async pick(file: File) {
@@ -228,13 +311,13 @@ export class SchoolForm {
     this.send('logo', this.api.call('school.remove_logo'), 'Logo retiré.');
   }
 
-  private send(
-    what: 'name' | 'logo',
-    change: Observable<unknown>,
-    message: string,
-  ) {
+  private send(what: Part, change: Observable<unknown>, message: string) {
     if (this.sending()) return;
-    const fail = what === 'name' ? this.nameError : this.problem;
+    const fail = {
+      name: this.nameError,
+      contact: this.contactProblem,
+      logo: this.problem,
+    }[what];
     this.sending.set(what);
     fail.set('');
     this.proof.before(change).subscribe({

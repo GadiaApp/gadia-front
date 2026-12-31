@@ -12,9 +12,11 @@ import { keptCodesGuard } from '@core/kept-codes';
 import { unsavedGuard } from '@core/unsaved-work';
 import {
   codeGuard,
+  deviceGuard,
   setupGuard,
   signedInGuard,
   signedOutGuard,
+  signInGuard,
 } from '@core/session-guard';
 import { passwordLinkGuard } from '@core/password-link';
 
@@ -63,9 +65,30 @@ export const routes: Routes = [
   {
     path: 'connexion',
     title: 'Connexion',
-    canActivate: [signedOutGuard],
+    canActivate: [signInGuard],
     loadComponent: async () =>
       (await import('@features/sign-in/sign-in')).SignIn,
+  },
+  {
+    path: 'relier',
+    title: 'Relier mon compte',
+    loadComponent: async () =>
+      (await import('@features/link-account/link-account')).LinkAccount,
+  },
+  {
+    path: 'appareil',
+    title: 'Mon appareil',
+    canActivate: [deviceGuard],
+    loadComponent: async () =>
+      (await import('@features/personal-device/personal-device'))
+        .PersonalDevice,
+  },
+  {
+    path: 'deconnexion',
+    title: 'Déconnexion',
+    canActivate: [signedOutGuard],
+    loadComponent: async () =>
+      (await import('@features/signed-out/signed-out')).SignedOut,
   },
   {
     path: 'verification',
@@ -534,6 +557,16 @@ export const routes: Routes = [
     data: { action: 'school.update' },
     loadComponent: async () =>
       (await import('@features/settings/settings')).Settings,
+  },
+  {
+    path: 'reglages/connexion',
+    title: 'Connexion',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'sign_in.adjust' },
+    loadComponent: async () =>
+      (await import('@features/sign-in-settings/sign-in-settings'))
+        .SignInSettings,
   },
   {
     path: 'acces-refuse',

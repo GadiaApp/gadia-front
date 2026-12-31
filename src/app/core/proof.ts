@@ -49,7 +49,9 @@ export class Proof {
     );
   }
 
-  give(body: { code: string } | { password: string }) {
+  give(
+    body: { code: string } | { password: string } | { printedCode: string },
+  ) {
     return this.api.call('mfa.prove', { body }).pipe(
       tap(() => {
         const { waiting } = this;

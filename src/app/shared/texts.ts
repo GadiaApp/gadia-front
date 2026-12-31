@@ -3,6 +3,11 @@ const LIST = new Intl.ListFormat('fr');
 /** "2de A, 2de B et 2de C" */
 export const listed = (names: string[]) => LIST.format(names);
 
+const CHOICE = new Intl.ListFormat('fr', { type: 'disjunction' });
+
+/** "votre compte Gadia ou Mon ENT" */
+export const oneOf = (names: string[]) => CHOICE.format(names);
+
 /** "1 classe", "3 classes": in French, zero is singular */
 export const counted = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count > 1 ? many : one}`;

@@ -18,6 +18,10 @@ export const PAUL = {
   roles: ['guardian'],
   actions: ['pupil.identity', 'pupil.record'],
   canLend: false,
+  elsewhere: [] as object[],
+  asksDevice: false,
+  isShared: false,
+  openedAt: '2026-12-24T08:00:00.000Z',
 };
 
 /** Shows the pages as on a computer, whatever the size of the window of the tests */
@@ -42,14 +46,38 @@ export class TestApp {
     'copy',
     'confirmLeaving',
   ]);
-  school: { name: string | null; logo: string | null; canSendMail: boolean } = {
+  school: {
+    name: string | null;
+    logo: string | null;
+    canSendMail: boolean;
+    contact?: { phone: string | null; hours: string | null };
+  } = {
     name: null,
     logo: null,
     canSendMail: false,
   };
 
+  /** How the sign-in page lets people come in */
+  methods: { isGadiaOpen: boolean; providers: { id: string; name: string }[] } =
+    { isGadiaOpen: true, providers: [] };
+
+  /** How the person who is signed in can come in */
+  ways: {
+    links: object[];
+    providers: { id: string; name: string }[];
+    hasPassword: boolean;
+    canHavePassword: boolean;
+  } = {
+    links: [],
+    providers: [],
+    hasPassword: true,
+    canHavePassword: true,
+  };
+
   /** What the home page tells of the next days. Null when the test answers by itself. */
   changes: object[] | null = [];
+  /** What the management reads about the ways into Gadia */
+  signInChanges: object[] = [];
   readonly http: HttpTestingController;
   readonly fixture: ComponentFixture<App>;
   readonly element: HTMLElement;
@@ -83,6 +111,15 @@ export class TestApp {
     do await new Promise((resolve) => setTimeout(resolve, 20));
     while (router.currentNavigation());
     await new Promise((resolve) => setTimeout(resolve, 20));
+    for (const [url, data] of [
+      ['/api/account/links', this.ways],
+      ['/api/sign-in-changes', this.signInChanges],
+      ['/api/auth/methods', this.methods],
+    ] as const) {
+      for (const request of this.http.match(url))
+        if (!request.cancelled) request.flush({ success: true, data });
+      this.fixture.detectChanges();
+    }
     if (!this.changes) return;
     const schedules = this.changes;
     for (const request of this.http.match('/api/schedules/changes'))

@@ -34,6 +34,7 @@ const sheet = (id: string, className = '2de A') => ({
   lastName: `Nom${id}`,
   login: `zoe.${id}`,
   code: `CODE-${id}`,
+  ways: { isGadiaOpen: true, providers: [] as string[] },
   classes: [className],
 });
 
@@ -254,6 +255,26 @@ describe('People', () => {
       await app.settle();
       expect(address()).toBe('/personnes/codes');
       expect(app.text()).toContain('CODE-2');
+    });
+
+    it('explains on each sheet the ways of that person only', async () => {
+      await open('/personnes', [person('1'), person('2')]);
+      await select('1');
+      await select('2');
+      await create();
+      const only = { isGadiaOpen: false, providers: ['Mon ENT'] };
+      asked().request.flush({
+        success: true,
+        data: [sheet('1'), { ...sheet('2'), ways: only }],
+      });
+      await app.settle();
+      const [usual, outside] = [
+        ...app.element.querySelectorAll('gadia-code-sheet'),
+      ].map((one) => one.textContent ?? '');
+      expect(usual).toContain('Choisissez votre mot de passe');
+      expect(usual).not.toContain('Mon ENT');
+      expect(outside).toContain('Connectez-vous à Mon ENT');
+      expect(outside).not.toContain('Choisissez votre mot de passe');
     });
 
     it('asks for no code for a disabled account', async () => {

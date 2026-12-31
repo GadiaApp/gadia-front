@@ -21,10 +21,14 @@ import { Api } from './api.types';
 import { BrowserPage } from './browser-page';
 import { EXPIRED_KEY, RETURN_KEY, returnAddressFrom } from './return-address';
 import { KeptRollCalls } from './kept-roll-calls';
+import { ProviderExit } from './providers';
 import { SharedComputer } from './shared-computer';
 
 type OpenSession = Response<'sign_in.show'>;
 export type SignedInAccount = Extract<OpenSession, { step: 'done' }>;
+
+/** Space of the person that this way in does not open */
+export type Elsewhere = SignedInAccount['elsewhere'][number];
 export const CHANNEL_NAME = 'gadia-session';
 
 const IDLE_CHECK_MS = 30_000;
@@ -53,6 +57,7 @@ export class Session {
   private readonly router = inject(Router);
   private readonly shared = inject(SharedComputer);
   private readonly kept = inject(KeptRollCalls);
+  private readonly exit = inject(ProviderExit);
   private readonly channel = new BroadcastChannel(CHANNEL_NAME);
 
   private readonly current = signal<OpenSession | null>(null);
@@ -65,6 +70,14 @@ export class Session {
     const session = this.current();
     return session?.step === 'done' ? session : null;
   });
+
+  readonly elsewhere = computed<Elsewhere[]>(() => {
+    const session = this.current();
+    return session && 'elsewhere' in session ? session.elsewhere : [];
+  });
+
+  /** Nobody has said yet whether this browser is on a personal device */
+  readonly asksDevice = computed(() => this.account()?.asksDevice ?? false);
   private readonly progress = signal<
     'loading' | 'ready' | 'unavailable' | 'leaving'
   >('loading');
@@ -113,13 +126,17 @@ export class Session {
 
   /**
    * The hour of a shared computer is over, but the server may count it differently: it closes
-   * the session before anything is shown. Without its answer, nothing is.
+   * that session before anything is shown. Without its answer, nothing is. Somebody else may have
+   * just come in from a provider: their session stays.
    */
   private closeForgotten() {
-    this.api.call('sign_in.sign_out').subscribe({
-      next: () => {
+    const body = { openedAt: this.shared.openedAt() };
+    this.api.call('sign_in.sign_out', { body }).subscribe({
+      next: ({ provider }) => {
         this.shared.stop();
-        this.identify();
+        if (!provider) return this.identify();
+        this.exit.keep(provider);
+        this.hide('/deconnexion');
       },
       error: () => this.progress.set('unavailable'),
     });
@@ -128,6 +145,7 @@ export class Session {
   private identify() {
     this.api.call('sign_in.show').subscribe({
       next: (account) => {
+        this.follow(account);
         this.current.set(account);
         this.progress.set('ready');
       },
@@ -151,7 +169,11 @@ export class Session {
     const day = await this.kept.dayOf(today);
     if (day) {
       this.offline.set(true);
-      this.current.set({ ...day.account, actions: ['attendance.call'] });
+      this.current.set({
+        ...day.account,
+        actions: ['attendance.call'],
+        asksDevice: false,
+      });
     }
     this.progress.set(day ? 'ready' : 'unavailable');
   }
@@ -198,18 +220,58 @@ export class Session {
     return this.keep(this.api.call('sign_in.show'));
   }
 
-  signOut(): Observable<void> {
+  /** Links the account to the person whom a provider knows, and opens it */
+  link(input: Api['account_links.link']['body']): Observable<void> {
+    return this.keep(this.api.call('account_links.link', { body: input }));
+  }
+
+  answerDevice(isPersonal: boolean): Observable<void> {
     return this.api
-      .call('sign_in.sign_out')
-      .pipe(map(() => this.leave('/connexion')));
+      .call('sign_in.answer_device', { body: { isPersonal } })
+      .pipe(map(() => this.settle(isPersonal)));
+  }
+
+  /** The person goes on without an answer: the session stays a short one */
+  leaveDeviceUnknown() {
+    this.settle(false);
+  }
+
+  /**
+   * The provider still knows the person, and would let the next one in: a page says so, unless
+   * the person asked for another one.
+   */
+  signOut(next?: string): Observable<void> {
+    return this.api.call('sign_in.sign_out').pipe(
+      map(({ provider }) => {
+        if (provider && !next) this.exit.keep(provider);
+        this.leave(next ?? (provider ? '/deconnexion' : '/connexion'));
+      }),
+    );
+  }
+
+  private settle(isPersonal: boolean) {
+    const isShared = !isPersonal;
+    this.current.update((session) =>
+      session?.step === 'done'
+        ? { ...session, asksDevice: false, isShared }
+        : session,
+    );
+    this.shared.start(isShared, this.account()?.openedAt);
+  }
+
+  /** The server knows better than this page how long the session lasts */
+  private follow(session: OpenSession) {
+    if (session.step !== 'done') return;
+    if (session.isShared) void this.forgetRollCalls();
+    this.shared.start(session.isShared, session.openedAt);
   }
 
   private open(answer: Observable<OpenSession>, isShared: boolean) {
     return this.keep(
       answer.pipe(
-        tap(() => {
+        tap(({ openedAt }) => {
           if (isShared) void this.forgetRollCalls();
-          this.shared.start(isShared);
+          this.shared.start(isShared, openedAt);
         }),
       ),
     );
@@ -218,6 +280,7 @@ export class Session {
   private keep(answer: Observable<OpenSession>): Observable<void> {
     return answer.pipe(
       tap((session) => {
+        this.follow(session);
         this.current.set(session);
         this.tell(nameOf(session));
       }),

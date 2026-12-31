@@ -24,6 +24,8 @@ import { describeBlock, describeFailure } from '@core/error-messages';
 import { Proof } from '@core/proof';
 import { stateOf } from '@shared/person-name';
 
+import { SignInLinks } from './sign-in-links';
+
 type Change = 'code' | 'disable' | 'enable' | 'secondStep';
 
 const CHANGES: Record<
@@ -44,7 +46,7 @@ const CHANGES: Record<
   },
   enable: {
     heading: 'Réactiver le compte',
-    text: 'La personne pourra de nouveau se connecter avec son mot de passe. Si elle n’en a jamais eu, créez-lui un code.',
+    text: 'La personne pourra de nouveau se connecter avec son mot de passe ou par l’ENT. Si elle n’a ni l’un ni l’autre, créez-lui un code.',
     button: 'Réactiver',
     done: 'Compte réactivé.',
   },
@@ -61,7 +63,15 @@ const CHANGES: Record<
  */
 @Component({
   selector: 'gadia-account-panel',
-  imports: [AeBadge, AeBanner, AeButton, AeFooter, AeModal, AePageSection],
+  imports: [
+    AeBadge,
+    AeBanner,
+    AeButton,
+    AeFooter,
+    AeModal,
+    AePageSection,
+    SignInLinks,
+  ],
   template: `
     <ae-page-section
       heading="Compte"
@@ -79,6 +89,7 @@ const CHANGES: Record<
       @if (person().hasSecondStep) {
         <p>La double authentification est activée.</p>
       }
+      <gadia-sign-in-links [person]="person()" (changed)="changed.emit()" />
       @if (block(); as reason) {
         <p class="text-content-muted">{{ reason }}</p>
       } @else {
@@ -98,6 +109,9 @@ const CHANGES: Record<
     </ae-page-section>
     <ae-modal [heading]="texts[asked()].heading" [(open)]="confirming">
       <p>{{ texts[asked()].text }}</p>
+      @if (asked() === 'code' && person().ways?.links?.length) {
+        <p><strong>Le lien avec l’ENT reste en place.</strong></p>
+      }
       <ng-container aeFooter>
         <button aeButton (click)="confirming.set(false)">Annuler</button>
         <button

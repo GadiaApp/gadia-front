@@ -1,16 +1,16 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
-import { readReturnAddress, RETURN_KEY } from './return-address';
+import { PROBLEM_KEY, readReturnAddress, RETURN_KEY } from './return-address';
 import { Session } from './session';
 
 type Step = ReturnType<Session['step']>;
 
+const DEVICE_PAGE = '/appareil';
+
 const ENTRANCES = {
   code: '/verification',
   setup: '/double-authentification',
-
-  /** The school has closed the space of this person: only another account opens something */
   closed: '/connexion',
 };
 
@@ -28,8 +28,21 @@ function pageOf(step: Step, router: Router, target: string) {
  * These guards only choose the right page: the API refuses by itself what is not allowed.
  */
 export const signedInGuard: CanActivateFn = (_, { url }) => {
-  const step = inject(Session).step();
-  return step === 'done' || pageOf(step, inject(Router), url);
+  const session = inject(Session);
+  const step = session.step();
+  if (step !== 'done') return pageOf(step, inject(Router), url);
+  if (!session.asksDevice()) return true;
+  return inject(Router).createUrlTree([DEVICE_PAGE], {
+    queryParams: { [RETURN_KEY]: url },
+  });
+};
+
+/** Asked once, before any page, to those who come from a provider */
+export const deviceGuard: CanActivateFn = ({ queryParamMap }) => {
+  const session = inject(Session);
+  const target = readReturnAddress(queryParamMap.get(RETURN_KEY));
+  const isAsked = session.step() === 'done' && session.asksDevice();
+  return isAsked || pageOf(session.step(), inject(Router), target);
 };
 
 /** Opens an entrance page during some steps only */
@@ -41,6 +54,14 @@ const entranceGuard =
     return steps.includes(step) || pageOf(step, inject(Router), target);
   };
 
-export const signedOutGuard = entranceGuard(null, 'closed');
+export const signedOutGuard = entranceGuard(null);
+
+/**
+ * The sign-in page also tells those who are signed in, or about to be, why a provider sent them
+ * back.
+ */
+export const signInGuard: CanActivateFn = (route, state) =>
+  route.queryParamMap.has(PROBLEM_KEY) ||
+  entranceGuard(null, 'closed')(route, state);
 export const codeGuard = entranceGuard('code');
 export const setupGuard = entranceGuard('setup', 'done');

@@ -78,6 +78,34 @@ describe('Settings', () => {
     expect(app.field('Nom').value).toBe('Lycée Simone-Veil');
   });
 
+  it('tells how to reach the office', async () => {
+    await open();
+    app.type('Téléphone du secrétariat', ' 05 00 ');
+    await app.settle();
+    await app.click('Enregistrer le contact');
+    const sent = app.http.expectOne(
+      ({ url, method }) => url === '/api/school' && method === 'PUT',
+    );
+    expect(sent.request.body).toEqual({
+      name: 'Lycée Jules-Ferry',
+      contactPhone: '05 00',
+      contactHours: null,
+    });
+    sent.flush({ success: true, data: null });
+    await app.settle();
+  });
+
+  it('keeps a contact being typed when the logo is saved', async () => {
+    await open();
+    app.type('Téléphone du secrétariat', '05 00');
+    await pick(png);
+    await app.click('Enregistrer le logo');
+    app.http.expectOne('/api/school/logo').flush({ success: true, data: null });
+    app.school = { ...app.school, logo: '/api/school/logo/2' };
+    await app.settle();
+    expect(app.field('Téléphone du secrétariat').value).toBe('05 00');
+  });
+
   it('shows a logo before it is sent', async () => {
     await open();
     await pick(png);
