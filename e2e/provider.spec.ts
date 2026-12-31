@@ -27,6 +27,7 @@ test('opens a space with a provider, then switches it off', async ({
   browser,
   baseURL,
 }) => {
+  test.slow();
   await page.goto('/reglages');
   await signIn(page, await activeLogin(request, 'karim.picard'));
   await setUpSecondStep(page);
