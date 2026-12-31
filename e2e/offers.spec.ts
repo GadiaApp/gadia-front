@@ -7,10 +7,10 @@ import {
   test,
 } from './school';
 
-/** Thursdays when the fictional school is open, one for each screen */
+/** Fridays when the fictional school is open: other days than those of the other journeys */
 const DAYS: Record<string, string> = {
-  computer: '2027-05-20',
-  firefox: '2027-06-03',
+  computer: '2027-05-21',
+  firefox: '2027-06-04',
 };
 
 /** "Hélène Faure" signs in as "helene.faure" */
@@ -91,4 +91,10 @@ test('offers a lesson, that a teacher takes on a phone', async ({
 
   await page.reload();
   await expect(page.getByText(`Remplacé par ${name}`).first()).toBeVisible();
+
+  await page.goto('/reglages');
+  await expect(setting).toBeChecked();
+  await setting.press('Space');
+  await expect(page.getByText('Réglage enregistré.')).toBeVisible();
+  await expect(setting).not.toBeChecked();
 });
