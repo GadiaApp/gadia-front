@@ -9,6 +9,9 @@ type Step = ReturnType<Session['step']>;
 const ENTRANCES = {
   code: '/verification',
   setup: '/double-authentification',
+
+  /** The school has closed the space of this person: only another account opens something */
+  closed: '/connexion',
 };
 
 /**
@@ -38,6 +41,6 @@ const entranceGuard =
     return steps.includes(step) || pageOf(step, inject(Router), target);
   };
 
-export const signedOutGuard = entranceGuard(null);
+export const signedOutGuard = entranceGuard(null, 'closed');
 export const codeGuard = entranceGuard('code');
 export const setupGuard = entranceGuard('setup', 'done');

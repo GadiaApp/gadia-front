@@ -9,6 +9,7 @@ export const LETTER_KINDS: Record<LetterKind, string> = {
   absences: 'Absences',
   threshold: 'Demi-journées manquées',
   summons: 'Rendez-vous',
+  measure: 'Punition ou sanction',
 };
 
 /** What a text names between braces and that a letter of this kind cannot say */

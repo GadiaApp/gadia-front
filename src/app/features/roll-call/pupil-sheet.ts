@@ -28,6 +28,9 @@ const PLACES: ChoiceOption<ExitPlace>[] = [
   { value: 'excluded', label: EXIT_PLACES.excluded, icon: 'sign-out' },
 ];
 
+/** What the teacher writes about a pupil, besides the roll call */
+export type Told = 'entry' | 'punishment' | 'incident';
+
 /**
  * What happens less often than an absence or a delay: a pupil goes out of the lesson, or does
  * not have to follow it.
@@ -91,6 +94,22 @@ const PLACES: ChoiceOption<ExitPlace>[] = [
             Dispenser de ce cours
           </button>
         }
+        @if (canTell()) {
+          <button
+            aeButton
+            icon="note-pencil"
+            block
+            (click)="told.emit('entry')"
+          >
+            Écrire dans le carnet
+          </button>
+          <button aeButton block (click)="told.emit('punishment')">
+            Donner une punition
+          </button>
+          <button aeButton icon="flag" block (click)="told.emit('incident')">
+            Signaler un incident
+          </button>
+        }
         @if (isOther()) {
           <button aeButton block (click)="chosen.emit(present)">
             Remettre présent
@@ -112,6 +131,9 @@ export class PupilSheet {
   /** Minute of the day, when the sheet opens */
   readonly now = input.required<number>();
   readonly chosen = output<Noted>();
+  /** Writing about the pupil needs the network, unlike the roll call */
+  readonly canTell = input(false);
+  readonly told = output<Told>();
   readonly closed = output<void>();
 
   protected readonly places = PLACES;

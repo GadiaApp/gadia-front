@@ -11,6 +11,9 @@ import {
 
 const RANKS = ['computer', 'phone', 'firefox', 'webkit'];
 
+/** After the teachers of the tests about the families */
+const WRITING_RANK = 36;
+
 /** Time that a teacher has for a class where two pupils are away */
 const FAST_ENOUGH = 30_000;
 
@@ -73,6 +76,37 @@ test('calls the roll of a class, and corrects it', async ({ page, request }, {
   await page.getByRole('button', { name: 'Enregistrer' }).click();
   await expect(page.getByText('Appel terminé')).toBeVisible();
   await expect(page.getByText('Absence', { exact: true })).toHaveCount(2);
+});
+
+test('writes to the family of a pupil without leaving the roll call', async ({
+  page,
+  request,
+}, { project }) => {
+  test.setTimeout(120_000);
+  const rank = WRITING_RANK + RANKS.indexOf(project.name);
+  const login = await activeLogin(request, teacherAtWork(rank));
+  await page.goto('/appel');
+  await signIn(page, login);
+  await expect(rowOf(page, 1)).toBeVisible();
+  await optionOf(page, 0, 'Absent').press('Space');
+  const row = rowOf(page, 1);
+  const openSheet = () =>
+    row
+      .locator('button.ae-rollcall__who')
+      .or(row.getByRole('button', { name: /, / }))
+      .click();
+  const dialog = page.getByRole('dialog');
+  await openSheet();
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: 'Écrire dans le carnet' }).click();
+  await dialog.getByLabel('Message').fill('Matériel oublié');
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText(/^Mot écrit pour/)).toBeVisible();
+  await expect(optionOf(page, 0, 'Absent')).toBeChecked();
+  await openSheet();
+  await dialog.getByRole('button', { name: 'Donner une punition' }).click();
+  await expect(dialog.getByLabel('Motif')).toBeVisible();
 });
 
 test('notes a pupil who goes out, and comes back', async ({ page, request }, {

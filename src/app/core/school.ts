@@ -2,7 +2,12 @@ import { Injectable, inject, signal } from '@angular/core';
 
 import { ApiClient, Response } from './api-client';
 
-const UNKNOWN = { name: null, logo: null, canSendMail: false };
+const UNKNOWN = {
+  name: null,
+  logo: null,
+  canSendMail: false,
+  contact: { phone: null, hours: null },
+};
 
 /**
  * Name and logo of the school, known before the sign-in. Without an answer, the pages show the
