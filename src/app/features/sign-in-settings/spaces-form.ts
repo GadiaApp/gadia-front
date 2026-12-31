@@ -66,56 +66,58 @@ type Effect = Response<'sign_in_settings.preview'>[number];
       }
       <ul class="flex flex-col">
         @for (row of rows(); track row.role) {
-          <li
-            class="flex flex-col gap-3 border-t border-border py-4 first:border-t-0 first:pt-0"
-            role="group"
-            [attr.aria-label]="'Espace ' + row.name"
-          >
-            <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-              <div class="flex min-w-0 flex-1 basis-[12rem] flex-col">
-                <strong>{{ row.name }}</strong>
-                <span class="ae-small ae-muted">{{ row.count }}</span>
+          <li class="border-t border-border py-4 first:border-t-0 first:pt-0">
+            <div
+              class="flex flex-col gap-3"
+              role="group"
+              [attr.aria-label]="'Espace ' + row.name"
+            >
+              <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <div class="flex min-w-0 flex-1 basis-[12rem] flex-col">
+                  <strong>{{ row.name }}</strong>
+                  <span class="ae-small ae-muted">{{ row.count }}</span>
+                </div>
+                <div class="flex flex-[2_1_18rem] flex-wrap gap-x-6 gap-y-3">
+                  @if (row.role === 'admin') {
+                    <span class="ae-ui">Compte Gadia : toujours ouvert</span>
+                  } @else {
+                    <ae-checkbox
+                      label="Compte Gadia"
+                      [value]="row.choice.isGadiaAllowed"
+                      (valueChange)="allowGadia(row.choice, $event)"
+                    />
+                  }
+                  @for (provider of active(); track provider.id) {
+                    <ae-checkbox
+                      [label]="provider.name"
+                      [value]="row.choice.providerIds.includes(provider.id)"
+                      (valueChange)="allow(row.choice, provider.id, $event)"
+                    />
+                  }
+                </div>
+                <p class="flex flex-1 basis-[12rem] flex-wrap gap-2">
+                  <ae-badge
+                    [icon]="row.isClosed ? 'lock-simple' : undefined"
+                    [tone]="row.isClosed ? 'danger' : 'neutral'"
+                    >{{ row.state }}</ae-badge
+                  >
+                  @if (row.isChanged) {
+                    <ae-badge tone="warning">Pas encore enregistré</ae-badge>
+                  }
+                </p>
               </div>
-              <div class="flex flex-[2_1_18rem] flex-wrap gap-x-6 gap-y-3">
-                @if (row.role === 'admin') {
-                  <span class="ae-ui">Compte Gadia : toujours ouvert</span>
-                } @else {
-                  <ae-checkbox
-                    label="Compte Gadia"
-                    [value]="row.choice.isGadiaAllowed"
-                    (valueChange)="allowGadia(row.choice, $event)"
+              @if (row.isClosed) {
+                <ae-field label="Message pour ces personnes, facultatif">
+                  <input
+                    #message
+                    aeInput
+                    maxlength="500"
+                    [value]="row.choice.message ?? ''"
+                    (input)="change({ ...row.choice, message: message.value })"
                   />
-                }
-                @for (provider of active(); track provider.id) {
-                  <ae-checkbox
-                    [label]="provider.name"
-                    [value]="row.choice.providerIds.includes(provider.id)"
-                    (valueChange)="allow(row.choice, provider.id, $event)"
-                  />
-                }
-              </div>
-              <p class="flex flex-1 basis-[12rem] flex-wrap gap-2">
-                <ae-badge
-                  [icon]="row.isClosed ? 'lock-simple' : undefined"
-                  [tone]="row.isClosed ? 'danger' : 'neutral'"
-                  >{{ row.state }}</ae-badge
-                >
-                @if (row.isChanged) {
-                  <ae-badge tone="warning">Pas encore enregistré</ae-badge>
-                }
-              </p>
+                </ae-field>
+              }
             </div>
-            @if (row.isClosed) {
-              <ae-field label="Message pour ces personnes, facultatif">
-                <input
-                  #message
-                  aeInput
-                  maxlength="500"
-                  [value]="row.choice.message ?? ''"
-                  (input)="change({ ...row.choice, message: message.value })"
-                />
-              </ae-field>
-            }
           </li>
         }
       </ul>
