@@ -156,6 +156,9 @@ describe('Panels of the town', () => {
     line: '4',
     destination: 'Gare',
     at,
+    mode: 'other',
+    color: null,
+    textColor: null,
     isLive: true,
     notice: null,
     ...values,
@@ -181,6 +184,21 @@ describe('Panels of the town', () => {
     );
     expect(shown.map(({ minutes }) => minutes)).toEqual([0, 4]);
     expect(shown[0].destination).toBe('Gare');
+  });
+
+  it('draws trams and metros round, with the colours of the network', () => {
+    const at = '2027-01-05T07:05:00Z';
+    const red = { color: '#e50040', textColor: '#ffffff' };
+    const shown = departuresOf(
+      panel([
+        departure(at, { mode: 'tram', ...red }),
+        departure(at, { mode: 'metro' }),
+        departure(at),
+      ]),
+      NOW,
+    );
+    expect(shown.map(({ isRound }) => isRound)).toEqual([true, true, false]);
+    expect(shown[0]).toEqual(jasmine.objectContaining(red));
   });
 
   it('names the stations when there are several', () => {

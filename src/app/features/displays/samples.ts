@@ -135,10 +135,23 @@ const SAMPLES: Record<ChosenKind, object> = {
     isAvailable: true,
     sources: ['Réseau de la ville'],
     departures: [
-      { line: '4', destination: 'Gare', at: inMinutes(4) },
-      { line: 'A', destination: 'Centre-ville', at: inMinutes(12) },
+      {
+        line: 'A',
+        mode: 'tram',
+        color: '#831f82',
+        destination: 'Gare',
+        at: inMinutes(4),
+      },
+      {
+        line: '4',
+        mode: 'other',
+        color: '#00638f',
+        destination: 'Centre-ville',
+        at: inMinutes(12),
+      },
     ].map((one) => ({
       ...one,
+      textColor: '#ffffff',
       station: 'Lycée',
       isLive: true,
       notice: null,
