@@ -118,3 +118,71 @@ test('makes the groups of what the pupils chose', async ({ page, request }) => {
     page.getByText('3 groupes créés pour la rentrée.'),
   ).toBeVisible();
 });
+
+test('shares out the pupils between the classes', async ({ page, request }) => {
+  await page.goto('/annee/preparer');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await openNextYear(page);
+  await page.getByRole('link', { name: 'Préparer les classes' }).click();
+  const pages = page.getByRole('navigation', {
+    name: 'Préparer les groupes et les classes',
+  });
+  const propose = page.getByRole('button', { name: 'Proposer des classes' });
+  await expect(propose).toBeVisible();
+  await checkScreen(page);
+
+  await pages.getByRole('link', { name: 'Séparer et réunir' }).click();
+  const form = page.getByRole('region', { name: 'Ajouter une demande' });
+  await expect(form).toBeVisible();
+  for (const label of ['Premier élève', 'Second élève']) {
+    await form.getByLabel(label, { exact: true }).fill('ma');
+    await form
+      .getByRole('list', { name: `Résultats, ${label}` })
+      .getByRole('button')
+      .first()
+      .click();
+  }
+  await form.getByText('Éviter de mettre ensemble').click();
+  await form.getByLabel('Motif, facultatif').fill('Ils bavardent.');
+  await checkScreen(page);
+  await form.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await expect(page.getByText('Demande ajoutée.')).toBeVisible();
+  await expect(page.getByText('Ils bavardent.')).toBeVisible();
+  await page
+    .getByRole('button', { name: /^Supprimer la demande pour/ })
+    .click();
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await expect(page.getByText('Demande supprimée.')).toBeVisible();
+
+  await pages.getByRole('link', { name: 'Classes', exact: true }).click();
+  await propose.click();
+  const classes = page.getByRole('region', { name: 'Classes', exact: true });
+  await expect(classes.getByRole('article').first()).toBeVisible();
+  await checkScreen(page);
+  await classes
+    .getByRole('button', { name: /^Ouvrir/ })
+    .first()
+    .click();
+  const members = page.getByRole('list', { name: 'Élèves de la classe' });
+  const keep = members.getByRole('button', { name: /^Garder .* ici$/ }).first();
+  await keep.click();
+  await expect(keep).toHaveAttribute('aria-pressed', 'true');
+  await checkScreen(page);
+  await members
+    .getByRole('button', { name: /^Déplacer/ })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('radiogroup', { name: 'Classes possibles' }),
+  ).toBeVisible();
+  await checkScreen(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Appliquer', exact: true }).click();
+  const dialog = page.getByRole('dialog', {
+    name: 'Appliquer cette proposition ?',
+  });
+  await expect(dialog.getByText(/ont une classe\.$/)).toBeVisible();
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: 'Pas maintenant' }).click();
+});

@@ -17,6 +17,8 @@ export const ACTION_NAMES: Record<Action, string> = {
   'rights.adjust': 'Régler les droits',
   'sign_in.adjust': 'Régler la connexion à Gadia et l’ENT',
   'pupil.enrol': 'Inscrire les élèves dans les classes et les groupes',
+  'placement.prepare':
+    'Dire quels élèves séparer ou réunir à la rentrée, et pourquoi',
   'class.manage': 'Gérer les classes, les groupes et les enseignements',
   'structure.view': 'Voir l’année, les matières et les salles',
   'import.run': 'Importer des élèves, des professeurs et des classes',

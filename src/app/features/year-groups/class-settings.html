@@ -1,0 +1,143 @@
+<div class="flex flex-wrap items-start gap-6">
+  <div class="flex min-w-0 flex-[999_1_min(520px,100%)] flex-col gap-5">
+    <ae-card heading="La taille des classes">
+      <p class="ae-ui ae-muted">Nombre d’élèves, au plus.</p>
+      <div class="flex flex-wrap gap-4">
+        @for (one of classes().classes; track one.id) {
+          <ae-field class="w-[92px]" [label]="one.name">
+            <input
+              #size
+              aeInput
+              inputmode="numeric"
+              autocomplete="off"
+              [attr.aria-label]="'Effectif maximum, ' + one.name"
+              [attr.aria-invalid]="!draft().sizes[one.id] || null"
+              [value]="draft().sizes[one.id] ?? ''"
+              (input)="resize(one.id, size)"
+            />
+          </ae-field>
+        }
+      </div>
+      <ae-field
+        label="Spécialités différentes dans une classe, au plus"
+        help="Laissez vide si cela n’a pas d’importance."
+      >
+        <input
+          #most
+          aeInput
+          class="w-[92px]"
+          inputmode="numeric"
+          autocomplete="off"
+          [value]="draft().maxElectives ?? ''"
+          (input)="limit(most)"
+        />
+      </ae-field>
+    </ae-card>
+    <section class="flex flex-col gap-3" aria-label="Options et langues">
+      <div>
+        <h2 class="ae-heading">Options et langues</h2>
+        <p class="ae-ui ae-muted">
+          Dites où va chaque option. Gadia suit ce réglage, et vous prévient
+          quand il ne peut pas.
+        </p>
+      </div>
+      <ul aeLines layout="roomy" aria-label="Options et langues">
+        @for (one of options(); track one.id) {
+          <li aeLine>
+            <span aeLineText>
+              <strong>{{ one.name }}</strong>
+              <span class="ae-small ae-muted">{{
+                counted(one.count, "élève")
+              }}</span>
+            </span>
+            <select
+              #choice
+              aeInput
+              class="w-full md:w-[260px]"
+              [attr.aria-label]="'Où mettre : ' + one.name"
+              (change)="place(one.id, { choice: choice.value })"
+            >
+              @for (option of where; track option.value) {
+                <option
+                  [value]="option.value"
+                  [selected]="option.value === one.choice"
+                >
+                  {{ option.label }}
+                </option>
+              }
+            </select>
+            @if (one.choice === fixed) {
+              <ae-toggle-tiles
+                class="w-full"
+                [label]="'Classes pour ' + one.name"
+                [tiles]="classTiles()"
+                [value]="one.classIds"
+                (valueChange)="place(one.id, { classIds: $event })"
+              />
+            }
+            @if (one.isEmpty) {
+              <ae-warning class="ae-ui w-full" iconSize="sm" role="status"
+                >Choisissez au moins une classe.</ae-warning
+              >
+            } @else if (one.isFull) {
+              <ae-warning class="ae-ui w-full" iconSize="sm" role="status"
+                >Il n’y a pas assez de places dans ces classes.</ae-warning
+              >
+            }
+          </li>
+        } @empty {
+          <li aeLine>Aucun élève n’a d’option à ce niveau.</li>
+        }
+      </ul>
+    </section>
+  </div>
+  <aside class="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
+    <section class="flex flex-col gap-3" aria-label="L’ordre de ce qui compte">
+      <div>
+        <h2 class="ae-heading">L’ordre de ce qui compte</h2>
+        <p class="ae-ui ae-muted">
+          Si tout n’est pas possible, Gadia respecte d’abord ce qui est en haut.
+        </p>
+      </div>
+      <ae-sortable-list
+        label="Ce qui compte, dans l’ordre"
+        [items]="order()"
+        (sorted)="sort($event)"
+      >
+        <ng-template let-one>
+          <span class="flex flex-col">
+            <strong class="ae-ui">{{ one.label }}</strong>
+            <span class="ae-small ae-muted">{{ one.hint }}</span>
+          </span>
+        </ng-template>
+      </ae-sortable-list>
+    </section>
+    @if (lack(); as text) {
+      <ae-warning class="ae-ui" iconWeight="fill" role="status">{{
+        text
+      }}</ae-warning>
+    } @else {
+      <button
+        aeButton
+        block
+        variant="primary"
+        [disabled]="sending()"
+        (click)="ask(false)"
+      >
+        Proposer des classes
+      </button>
+      <button
+        aeButton
+        block
+        variant="quiet"
+        [disabled]="sending()"
+        (click)="ask(true)"
+      >
+        Faire les classes à la main
+      </button>
+    }
+    <p class="ae-ui ae-muted">
+      Gadia propose, vous décidez. Rien ne change tant que vous n’appliquez pas.
+    </p>
+  </aside>
+</div>

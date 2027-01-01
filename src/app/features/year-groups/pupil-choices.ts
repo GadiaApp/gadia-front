@@ -47,6 +47,7 @@ import { GroupsFrame } from './groups-frame';
 import { GroupsStore } from './groups-store';
 
 type Shown = 'all' | 'without';
+type Part = 'subjects' | 'options';
 
 const FIRST_ROWS = 40;
 const MOST_NAMED = 3;
@@ -90,10 +91,15 @@ export class PupilChoices {
   protected readonly isWide = isWideScreen();
   protected readonly counted = counted;
   protected readonly listedName = listedName;
+  protected readonly partOptions = [
+    { value: 'subjects' as const, label: 'Spécialités' },
+    { value: 'options' as const, label: 'Options et langues' },
+  ];
+  protected readonly part = signal<Part | null>('subjects');
   protected readonly columns: TableColumn[] = [
     { key: 'name', label: 'Élève', width: '34%' },
     { key: 'class', label: 'Classe actuelle', width: '18%' },
-    { key: 'choice', label: 'Spécialités' },
+    { key: 'choice', label: 'Spécialités et options' },
     { key: 'edit', label: '', width: '52px' },
   ];
 
@@ -224,6 +230,33 @@ export class PupilChoices {
       .sort((a, b) => byText(a.name, b.name)),
   );
 
+  /** Options that every ticked pupil has, then those that only some have */
+  protected readonly optionIds = computed(() => {
+    const [first, ...others] = this.chosen();
+    return (first?.optionIds ?? []).filter((id) =>
+      others.every(({ optionIds }) => optionIds.includes(id)),
+    );
+  });
+  protected readonly mixedIds = computed(() => {
+    const shared = new Set(this.optionIds());
+    const ids = this.chosen().flatMap(({ optionIds }) => optionIds);
+    return [...new Set(ids)].filter((id) => !shared.has(id));
+  });
+  private readonly followed = computed(
+    () => new Set(this.store.pupils().flatMap(({ optionIds }) => optionIds)),
+  );
+  protected readonly optionTiles = computed(() =>
+    [...this.followed()]
+      .map((id) => ({ value: id, label: this.store.subjectName(id) }))
+      .sort((a, b) => byText(a.label, b.label)),
+  );
+  protected readonly newOptions = computed(() =>
+    this.store
+      .subjects()
+      .filter(({ id, isActive }) => isActive && !this.followed().has(id))
+      .sort((a, b) => byText(a.name, b.name)),
+  );
+
   constructor() {
     effect(() => {
       this.store.askedYear.set(this.annee());
@@ -273,6 +306,34 @@ export class PupilChoices {
         { tone: 'success' },
       );
       this.chosenIds.set(left);
+      this.store.reload();
+    });
+  }
+
+  protected addOption(select: HTMLSelectElement) {
+    const id = select.value;
+    select.value = '';
+    if (id) this.setOptions([...this.optionIds(), id]);
+  }
+
+  /** Applies at once: what the pupils do not share stays as it is */
+  protected setOptions(ids: string[]) {
+    const year = this.store.year();
+    const pupilIds = this.chosenIds().slice(0, MOST_AT_ONCE);
+    if (!year || !pupilIds.length) return;
+    const known = this.optionIds();
+    const added = ids.filter((id) => !known.includes(id));
+    const removed = known.filter((id) => !ids.includes(id));
+    const names = this.store.nameAll([...added, ...removed]);
+    const call = this.api.call('choices.update_options', {
+      params: { id: year.id },
+      body: { pupilIds, added, removed },
+    });
+    this.change.send(call, () => {
+      this.toaster.show(
+        `${names} ${added.length ? 'ajouté à' : 'retiré à'} ${counted(pupilIds.length, 'élève')}.`,
+        { tone: 'success' },
+      );
       this.store.reload();
     });
   }

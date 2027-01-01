@@ -222,6 +222,9 @@ const TEXTS: Record<string, string> = {
     'La version en place se termine après celle-ci : la fin de l’année n’aurait plus de cours. Reculez le dernier jour.',
   E_WEEKS_MISSING:
     'Des séances ont lieu une semaine sur deux, mais toutes les semaines n’ont pas encore leur lettre, A ou B.',
+  E_WISH_EXISTS: 'Ces deux élèves ont déjà une demande. Modifiez-la plutôt.',
+  E_CLASSES_BLOCKED:
+    'Il faut au moins une classe et un élève à ce niveau pour commencer.',
   E_ELECTIVES_BLOCKED:
     'Il manque un vœu ou un réglage pour faire ces groupes. Rechargez la page.',
   E_SIZES_REFUSED: 'Un minimum dépasse son maximum.',
