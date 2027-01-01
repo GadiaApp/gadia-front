@@ -130,7 +130,7 @@ export const SCHOOL_PAGES: PageEntry[] = [
     group: 'Vie scolaire',
     icon: 'envelope-simple',
     label: 'Absences de mes enfants',
-    detail: 'Expliquez une absence au lycée, ou annoncez-en une.',
+    detail: 'Expliquez une absence à l’établissement, ou annoncez-en une.',
     button: 'Voir leurs absences',
     isOpen: (abilities) =>
       abilities.can('absence.follow') && abilities.hasChildren(),
@@ -188,7 +188,8 @@ export const SCHOOL_PAGES: PageEntry[] = [
     group: 'Vie scolaire',
     icon: 'note-pencil',
     label: 'Carnet de mes enfants',
-    detail: 'Lisez ce que le lycée vous écrit, et dites que vous l’avez lu.',
+    detail:
+      'Lisez ce que l’établissement vous écrit, et dites que vous l’avez lu.',
     button: 'Ouvrir le carnet',
     isOpen: (abilities) =>
       abilities.can('record.follow') && abilities.hasChildren(),
@@ -198,7 +199,7 @@ export const SCHOOL_PAGES: PageEntry[] = [
     group: 'Vie scolaire',
     icon: 'note-pencil',
     label: 'Mon carnet',
-    detail: 'Lisez ce que le lycée vous écrit.',
+    detail: 'Lisez ce que l’établissement vous écrit.',
     button: 'Ouvrir mon carnet',
     isOpen: (abilities) =>
       abilities.can('record.follow') && !abilities.hasChildren(),

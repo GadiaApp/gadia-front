@@ -97,7 +97,7 @@ test('lets a family explain an absence, and the school answer', async ({
   });
   await checkScreen(page);
   await shoot('document');
-  await page.getByRole('button', { name: 'Envoyer au lycée' }).click();
+  await page.getByRole('button', { name: 'Envoyer à l’établissement' }).click();
   await expect(page.getByText('Justificatif envoyé.')).toBeVisible();
   await expect(page.getByText('Envoyée', { exact: true })).toBeVisible();
 
@@ -138,7 +138,9 @@ test('lets a family explain an absence, and the school answer', async ({
   await expect(
     page.getByRole('heading', { name: 'Mes absences' }),
   ).toBeVisible();
-  await expect(page.getByText('Le lycée attend une précision.')).toBeVisible();
+  await expect(
+    page.getByText('L’établissement attend une précision.'),
+  ).toBeVisible();
   await expect(page.getByText(QUESTION)).toBeHidden();
   await checkScreen(page);
   await shoot('pupil');

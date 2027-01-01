@@ -57,7 +57,7 @@ const HALVES: ChoiceOption<Announced['half']>[] = [
     <ae-step-form
       class="mx-auto max-w-2xl"
       heading="Annoncer une absence"
-      action="Prévenir le lycée"
+      action="Prévenir l’établissement"
       [ready]="isReady()"
       [sending]="change.sending()"
       [error]="isNetworkLost() ? 'Le message n’est pas parti' : undefined"
@@ -263,7 +263,7 @@ export class AnnounceForm implements OnInit {
         params: { id: this.childId() },
         body,
       }),
-      () => this.done.emit('Absence annoncée. Le lycée est prévenu.'),
+      () => this.done.emit('Absence annoncée. L’établissement est prévenu.'),
       (failure) => {
         this.isNetworkLost.set(isDown(failure));
         return describeFailure(failure);

@@ -192,7 +192,7 @@ const TEXTS: Record<string, string> = {
   E_ABSENCE_REASON_REFUSED:
     'Ce motif n’est plus proposé. Choisissez-en un autre.',
   E_ABSENCE_DECIDED:
-    'Le lycée a déjà répondu pour cette absence. Pour la changer, contactez la vie scolaire.',
+    'L’établissement a déjà répondu pour cette absence. Pour la changer, contactez la vie scolaire.',
   E_STATEMENT_NOT_FOUND: 'Ce message n’existe plus. Rechargez la page.',
   E_DOCUMENT_KIND: 'Envoyez une photo ou un PDF. Ce fichier n’en est pas un.',
   E_DOCUMENT_SIZE: 'Ce fichier est trop lourd : 10 Mo au plus.',
