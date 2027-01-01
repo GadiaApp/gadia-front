@@ -329,6 +329,22 @@ describe('Import review', () => {
     expect(day()).toBe('2021-01-08');
   });
 
+  it('suggests the end of this year for a pupil whom the wishes forget', async () => {
+    const values = {
+      className: '2de A',
+      since: '2020-09-01',
+      lastDay: '2021-08-31',
+      until: null,
+    };
+    await open({ counts: [count('absent', 'pupil')] });
+    await list('action=absent&page=1', { ...ABSENT, values });
+    await pick('Fin de scolarité');
+    await wait(900);
+    expect(sent('PUT', `${ONE}/decisions`).request.body.decisions).toEqual([
+      { key: ABSENT.key, choice: '2021-08-31' },
+    ]);
+  });
+
   it('folds a long list of absent pupils', async () => {
     await open({ counts: [count('absent', 'pupil', 12)] });
     const absents = Array.from({ length: 12 }, (_, index) => ({

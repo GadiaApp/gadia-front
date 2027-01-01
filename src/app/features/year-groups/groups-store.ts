@@ -13,7 +13,7 @@ import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYears } from '@core/school-years';
-import { findNext } from '@features/next-year/years';
+import { findFormer, findNext } from '@features/next-year/years';
 import { Training, trainingsOf } from '@features/trainings/training-texts';
 import { canHaveSpecialities } from '@shared/level-grades';
 
@@ -43,6 +43,10 @@ export class GroupsStore {
   readonly year = computed(() =>
     findNext(this.years.all() ?? [], this.askedYear()),
   );
+  readonly former = computed(() => {
+    const year = this.year();
+    return year ? findFormer(this.years.all() ?? [], year) : null;
+  });
   readonly hasNoYear = computed(() => !!this.years.all() && !this.year());
   readonly canMakeGroups = computed(() => this.abilities.can('class.manage'));
 

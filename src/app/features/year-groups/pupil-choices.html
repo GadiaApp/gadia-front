@@ -258,6 +258,20 @@
               </button>
             </div>
             <p class="ae-ui ae-muted">{{ chosenNames() }}</p>
+            @if (former()) {
+              <button
+                aeButton
+                size="sm"
+                class="self-start"
+                (click)="isLeaving.set(true)"
+              >
+                {{
+                  chosen().length > 1
+                    ? "Ne reviennent pas à la rentrée"
+                    : "Ne revient pas à la rentrée"
+                }}
+              </button>
+            }
             @if (change.problem(); as text) {
               <ae-banner tone="danger">{{ text }}</ae-banner>
             }
@@ -416,5 +430,14 @@
         }
       </aside>
     </div>
+  }
+  @if (isLeaving() && former(); as year) {
+    <gadia-leave-school
+      [pupils]="chosen()"
+      [year]="year"
+      [known]="year.endsOn"
+      [finish]="finishDeparture"
+      (closed)="isLeaving.set(false)"
+    />
   }
 </gadia-groups-frame>

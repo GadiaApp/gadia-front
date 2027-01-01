@@ -18,6 +18,13 @@ const NEXT = {
   endsOn: '2028-08-31',
   state: 'upcoming',
 };
+const NOW = {
+  id: 'now',
+  name: '2026-2027',
+  startsOn: '2026-09-01',
+  endsOn: '2027-08-31',
+  state: 'current',
+};
 const LEVELS = [
   { id: 'l2', name: 'Seconde', shortName: null },
   { id: 'l1', name: 'Première', shortName: '1RE' },
@@ -61,7 +68,7 @@ describe('Trainings of the pupils', () => {
     await TestBed.inject(Router).navigateByUrl(
       '/annee/preparer/groupes/voeux?annee=next&niveau=l1',
     );
-    await app.answer('/api/years', [NEXT]);
+    await app.answer('/api/years', [NEXT, NOW]);
     await app.answer('/api/levels', LEVELS);
     await app.answer('/api/subjects', []);
     await app.answer('/api/trainings', TRAININGS);
@@ -99,5 +106,13 @@ describe('Trainings of the pupils', () => {
     await app.settle();
     const { request } = app.http.expectOne('/api/years/next/pupil-trainings');
     expect(request.body).toEqual({ pupilIds: ['u1'], trainingId: 's' });
+  });
+
+  it('lets go a pupil who does not come back, at the end of this year', async () => {
+    await app.click('Modifier les vœux de Denis Lou');
+    await app.click('Ne revient pas à la rentrée');
+    await app.click('Enregistrer le départ');
+    const { request } = app.http.expectOne('/api/departures');
+    expect(request.body).toEqual({ pupilIds: ['u2'], lastDay: '2027-08-31' });
   });
 });
