@@ -109,7 +109,7 @@ test('makes the groups of what the pupils chose', async ({ page, request }) => {
   const change = page.getByRole('button', { name: /^Changer .* de groupe$/ });
   await change.first().press('Enter');
   await expect(
-    page.getByRole('heading', { name: 'Changer de groupe' }),
+    page.getByRole('dialog').getByRole('heading', { level: 2 }),
   ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(group).toBeFocused();

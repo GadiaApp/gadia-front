@@ -479,10 +479,13 @@ export class YearClasses {
     );
   }
 
-  /** The button that changes the content of the panel goes away with it: the focus follows */
+  /**
+   * The button that changes the content of the panel goes away with it. The title stays until the
+   * panel closes: the browser can then give the focus back.
+   */
   private openStep(pupilId: string | null) {
     this.openPupilId.set(pupilId);
-    if (this.openClassId() !== null) this.focus('[data-step]');
+    if (this.openClassId() !== null) this.focus('ae-side-panel h2');
   }
 
   private ask(call: Observable<unknown>, isByHand: boolean) {

@@ -443,10 +443,13 @@ export class ProposedGroups {
     );
   }
 
-  /** The button that changes the content of the panel goes away with it: the focus follows */
+  /**
+   * The button that changes the content of the panel goes away with it. The title stays until the
+   * panel closes: the browser can then give the focus back.
+   */
   private openStep(pupilId: string | null) {
     this.openPupilId.set(pupilId);
-    if (this.openRank() !== null) this.focus('[data-step]');
+    if (this.openRank() !== null) this.focus('ae-side-panel h2');
   }
 
   private add(subjectId: string, block: number) {
