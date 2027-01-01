@@ -32,6 +32,7 @@ import {
   AeToaster,
   AeWarning,
   IconName,
+  injectFocus,
 } from '@gadia/aether-ui';
 import { Observable, of, switchMap } from 'rxjs';
 
@@ -120,6 +121,7 @@ const sortSetting = ({
 export class YearClasses {
   private readonly api = inject(ApiClient);
   private readonly toaster = inject(AeToaster);
+  private readonly focus = injectFocus();
   protected readonly store = inject(GroupsStore);
   protected readonly change = injectChange();
   protected readonly application = injectChange();
@@ -378,11 +380,11 @@ export class YearClasses {
     this.change.problem.set('');
     this.targetId.set(null);
     this.isKeptThere.set(true);
-    this.openPupilId.set(id);
+    this.openStep(id);
   }
 
   protected backToClass() {
-    this.openPupilId.set(null);
+    this.openStep(null);
   }
 
   protected closePanel() {
@@ -448,7 +450,7 @@ export class YearClasses {
     this.write(
       { pupilId: id, classId, isKept: this.isKeptThere() },
       `${this.describe(id).name} passe en ${name}.`,
-      () => this.openPupilId.set(null),
+      () => this.openStep(null),
     );
   }
 
@@ -475,6 +477,12 @@ export class YearClasses {
       },
       (failure) => this.describeRefusal(failure),
     );
+  }
+
+  /** The button that changes the content of the panel goes away with it: the focus follows */
+  private openStep(pupilId: string | null) {
+    this.openPupilId.set(pupilId);
+    if (this.openClassId() !== null) this.focus('[data-step]');
   }
 
   private ask(call: Observable<unknown>, isByHand: boolean) {

@@ -198,7 +198,7 @@
       @if (openPupilId() !== null) {
         <div class="flex flex-col gap-4">
           <div>
-            <h3 class="ae-subheading">
+            <h3 data-step class="ae-subheading">
               {{ isPlaced() ? "Changer de groupe" : "Lui trouver une place" }}
             </h3>
             <p class="ae-ui ae-muted">Seuls les choix possibles s’affichent.</p>
@@ -239,7 +239,7 @@
       } @else if (openGroup(); as group) {
         <div class="flex flex-col gap-4">
           @if (members().length) {
-            <p class="ae-ui ae-muted">{{ memberClasses() }}</p>
+            <p data-step class="ae-ui ae-muted">{{ memberClasses() }}</p>
             <ul aeLines aria-label="Élèves du groupe">
               @for (one of members(); track one.id) {
                 <li aeLine>
@@ -260,7 +260,7 @@
               }
             </ul>
           } @else {
-            <p class="ae-ui">Aucun élève pour l’instant.</p>
+            <p data-step class="ae-ui">Aucun élève pour l’instant.</p>
             <button
               aeButton
               variant="danger-quiet"

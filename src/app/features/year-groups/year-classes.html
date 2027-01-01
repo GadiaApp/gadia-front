@@ -295,7 +295,9 @@
     >
       @if (openPupilId() !== null) {
         <div class="flex flex-col gap-4">
-          <p class="ae-ui ae-muted">Voici ce que chaque classe change.</p>
+          <p data-step class="ae-ui ae-muted">
+            Voici ce que chaque classe change.
+          </p>
           @if (change.problem(); as text) {
             <ae-banner tone="danger">{{ text }}</ae-banner>
           }
@@ -333,7 +335,7 @@
           @for (one of card.problems; track one.key) {
             <ae-warning class="ae-ui" iconSize="sm">{{ one.text }}</ae-warning>
           }
-          <p class="ae-ui ae-muted">
+          <p data-step class="ae-ui ae-muted">
             « Garder ici » : le prochain calcul ne déplacera pas l’élève.
           </p>
           <ul aeLines aria-label="Élèves de la classe">

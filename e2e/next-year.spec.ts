@@ -106,6 +106,11 @@ test('makes the groups of what the pupils chose', async ({ page, request }) => {
     page.getByRole('list', { name: 'Élèves du groupe' }).getByRole('listitem'),
   ).toHaveCount(3);
   await checkScreen(page);
+  const change = page.getByRole('button', { name: /^Changer .* de groupe$/ });
+  await change.first().press('Enter');
+  await expect(
+    page.getByRole('heading', { name: 'Changer de groupe' }),
+  ).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(group).toBeFocused();
 
@@ -178,6 +183,9 @@ test('shares out the pupils between the classes', async ({ page, request }) => {
   ).toBeVisible();
   await checkScreen(page);
   await page.keyboard.press('Escape');
+  await expect(
+    page.getByRole('radiogroup', { name: 'Classes possibles' }),
+  ).toBeHidden();
   await page.getByRole('button', { name: 'Appliquer', exact: true }).click();
   const dialog = page.getByRole('dialog', {
     name: 'Appliquer cette proposition ?',
