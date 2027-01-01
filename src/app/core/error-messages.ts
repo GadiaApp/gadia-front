@@ -114,6 +114,9 @@ const TEXTS: Record<string, string> = {
   E_TERMS_OVERLAP: 'Deux périodes se chevauchent. Corrigez leurs dates.',
   E_OFFICIAL_CALENDAR_UNREACHABLE:
     'Le calendrier officiel ne répond pas. Réessayez plus tard, ou ajoutez les dates vous-même.',
+  E_YEAR_STARTED: 'Cette année a déjà commencé : elle ne peut plus être vidée.',
+  E_YEAR_HAS_TIMETABLE:
+    'Cette année a déjà un emploi du temps. Supprimez-le d’abord, brouillons compris.',
   E_YEAR_OVER: 'Cette année est terminée : plus rien ne peut y changer.',
   E_OUT_OF_YEAR: 'Cette date est en dehors de l’année scolaire.',
   E_INVALID_PERIOD: 'Le dernier jour est avant le premier.',

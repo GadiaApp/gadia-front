@@ -33,6 +33,7 @@ import { YearStrip } from '@shared/year-strip';
 
 import { NewYear, NewYearForm } from './new-year-form';
 import { isReady, Preparation, YearChecklist } from './year-checklist';
+import { ResetYear } from './reset-year';
 import { findFormer, findNext } from './years';
 
 /**
@@ -49,6 +50,7 @@ import { findFormer, findNext } from './years';
     AeSkeletonRows,
     NewYearForm,
     PageLayout,
+    ResetYear,
     RouterLink,
     YearChecklist,
     YearStrip,
@@ -87,6 +89,13 @@ export class NextYear {
   );
   protected readonly state = signal<Preparation | null>(null);
   protected readonly copied = signal('');
+  protected readonly isResetting = signal(false);
+  protected readonly canReset = computed(
+    () =>
+      this.year()?.state === 'upcoming' &&
+      this.abilities.can('class.manage') &&
+      this.abilities.can('placement.prepare'),
+  );
   private readonly refusal = signal<ApiFailure | null>(null);
   protected readonly problem = computed(() => {
     const failure = this.refusal() ?? this.years.failure();
@@ -151,6 +160,12 @@ export class NextYear {
     if (copy && former) return this.copy(id, copy.withCourses, former.id);
     this.copied.set('L’année est créée, sans rien recopier.');
     this.years.load();
+  }
+
+  protected restart(id: string, text: string) {
+    this.copied.set('');
+    this.toaster.show(text, { tone: 'success' });
+    this.load(id);
   }
 
   protected copy(id: string, withCourses: boolean, fromId = this.former()?.id) {

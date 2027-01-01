@@ -51,6 +51,21 @@
           Recopier ce qui manque depuis {{ yearName(one) }}
         </button>
       }
+      @if (canReset()) {
+        <button
+          aeButton
+          variant="danger-quiet"
+          icon="arrow-counter-clockwise"
+          (click)="isResetting.set(true)"
+        >
+          Repartir de zéro
+        </button>
+        <gadia-reset-year
+          [year]="shown"
+          [(open)]="isResetting"
+          (emptied)="restart(shown.id, $event)"
+        />
+      }
     } @else if (!problem()) {
       <ae-skeleton-rows [rows]="8" />
     }
