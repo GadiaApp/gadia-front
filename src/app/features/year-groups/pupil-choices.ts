@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AeActions,
   AeBanner,
@@ -82,6 +83,7 @@ const MOST_AT_ONCE = 200;
     AeToggleTiles,
     AeWarning,
     GroupsFrame,
+    RouterLink,
     PaperWishes,
     SpecialityDrawer,
   ],
@@ -217,6 +219,9 @@ export class PupilChoices {
     this.store.subjects().filter((one) => one.isElective && one.isActive),
   );
   protected readonly isChoosing = signal(false);
+  protected readonly canImport = computed(() =>
+    this.abilities.can('import.run'),
+  );
   protected readonly canOffer = computed(() =>
     this.abilities.can('structure.manage'),
   );

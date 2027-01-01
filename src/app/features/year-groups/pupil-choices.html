@@ -1,4 +1,20 @@
 <gadia-groups-frame page="voeux">
+  @if (canImport() && store.year(); as year) {
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="ae-ui ae-muted">
+        Un fichier peut apporter les vœux, les options et les élèves qui
+        arrivent.
+      </p>
+      <a
+        aeButton
+        size="sm"
+        icon="upload-simple"
+        routerLink="/classes/importer"
+        [queryParams]="{ annee: year.id }"
+        >Importer les vœux</a
+      >
+    </div>
+  }
   @if (canOffer() && !offered().length) {
     <ae-banner
       tone="info"

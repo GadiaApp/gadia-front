@@ -63,9 +63,7 @@ export class GroupsStore {
   });
   readonly pupils = computed(() => {
     const [loaded, level] = [this.loaded(), this.level()];
-    return loaded && level
-      ? pupilsOf(loaded.pupils, loaded.levels, level.id)
-      : [];
+    return loaded && level ? pupilsOf(loaded.pupils, level.id) : [];
   });
 
   /** Null until the answer comes, and for somebody who only writes the choices */

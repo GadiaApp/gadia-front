@@ -20,20 +20,9 @@ export const countChosen = (blocks: number | null) =>
 /** Combinations that so few pupils chose are hard to place */
 const RARE = 2;
 
-/**
- * The pupils who will be in a level: as they said, or as their class of the year to come says, or
- * else those of the level just below.
- */
-export function pupilsOf(pupils: PupilChoice[], levels: Level[], id: string) {
-  const rank = levels.findIndex((level) => level.id === id);
-  const below = rank > 0 ? levels[rank - 1].id : null;
-  return pupils.filter(({ choice, nextClass, formerClass }) => {
-    const known = choice?.levelId ?? nextClass?.levelId;
-    return known
-      ? known === id
-      : below !== null && formerClass?.levelId === below;
-  });
-}
+/** The pupils who will be in a level, as the API says */
+export const pupilsOf = (pupils: PupilChoice[], id: string) =>
+  pupils.filter(({ levelId }) => levelId === id);
 
 /** The level that the page opens on: the one with the most choices, or else the second one */
 export function firstLevel(pupils: PupilChoice[], levels: Level[]) {
