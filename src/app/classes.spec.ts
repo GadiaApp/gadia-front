@@ -869,7 +869,9 @@ describe('Classes', () => {
         ...subject,
         code: null,
         isActive: true,
+        isElective: false,
         isGeneric: false,
+        wholeId: null,
       })),
       {
         id: 's-old',
@@ -878,7 +880,9 @@ describe('Classes', () => {
         colour: 2,
         code: null,
         isActive: false,
+        isElective: false,
         isGeneric: false,
+        wholeId: null,
       },
     ];
     const fillPanel = async () => {
