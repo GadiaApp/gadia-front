@@ -242,6 +242,7 @@ const PARTS: Record<Action, string> = {
   'sign_in.adjust': 'les moyens de connexion',
   'pupil.enrol': 'les inscriptions',
   'placement.prepare': 'les demandes pour séparer ou réunir des élèves',
+  'form.manage': 'les questionnaires papier',
   'class.manage': 'les classes et les enseignements',
   'structure.view': 'l’année, les matières ou les salles',
   'import.run': 'les imports',

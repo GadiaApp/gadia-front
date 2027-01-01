@@ -71,3 +71,27 @@ test('offers the teachers of a subject first in a class', async ({
   await panel.getByRole('button', { name: /^Hoarau Adèle/ }).click();
   await expect(panel.getByText('Titulaire, toute l’année')).toBeVisible();
 });
+
+test('offers a speciality of the official list', async ({ page, request }) => {
+  await page.goto('/matieres');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await page.getByRole('button', { name: 'Spécialités proposées' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Spécialités proposées' });
+  const box = drawer.getByRole('checkbox', {
+    name: /^Numérique et sciences informatiques/,
+  });
+  await expect(box).not.toBeChecked();
+  await checkScreen(page);
+  await box.press('Space');
+  await expect(
+    page.getByText('Numérique et sciences informatiques est proposée.'),
+  ).toBeVisible();
+  await expect(box).toBeChecked();
+  await expect(
+    drawer.getByText('Votre matière : Spécialité NSI.'),
+  ).toBeVisible();
+  await drawer.getByRole('button', { name: 'Terminer' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByText('Spécialité NSI').first()).toBeVisible();
+});

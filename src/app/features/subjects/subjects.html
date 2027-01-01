@@ -4,15 +4,22 @@
       <h1 class="ae-pagehead__title">Matières</h1>
       <p role="status" class="ae-ui ae-muted min-h-[1lh]">{{ summary() }}</p>
     </div>
-    @if (known()?.subjects?.length && isWide()) {
-      <button
-        aeButton
-        variant="primary"
-        icon="plus"
-        (click)="editing.set({ subject: null })"
-      >
-        Créer une matière
-      </button>
+    @if (known()?.subjects?.length) {
+      <div class="flex flex-wrap gap-2">
+        <button aeButton (click)="isChoosing.set(true)">
+          Spécialités proposées
+        </button>
+        @if (isWide()) {
+          <button
+            aeButton
+            variant="primary"
+            icon="plus"
+            (click)="editing.set({ subject: null })"
+          >
+            Créer une matière
+          </button>
+        }
+      </div>
     }
   </div>
   @if (problem()) {
@@ -116,6 +123,9 @@
               @if (row.subject.isGeneric) {
                 <ae-badge>Activité</ae-badge>
               }
+              @if (row.subject.isElective) {
+                <ae-badge>Spécialité</ae-badge>
+              }
             </span>
           </ng-template>
           <ng-template aeCell="shortName" let-row>{{
@@ -193,6 +203,9 @@
           </button>
         </div>
       }
+    }
+    @if (isChoosing()) {
+      <gadia-speciality-drawer [(open)]="isChoosing" (changed)="load()" />
     }
     @if (editing(); as task) {
       <gadia-subject-panel
