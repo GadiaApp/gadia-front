@@ -165,7 +165,7 @@ test('shares out the pupils between the classes', async ({ page, request }) => {
     .first()
     .click();
   const members = page.getByRole('list', { name: 'Élèves de la classe' });
-  const keep = members.getByRole('button', { name: /^Garder .* ici$/ }).first();
+  const keep = members.getByRole('button', { name: /^Garder ici : / }).first();
   await keep.click();
   await expect(keep).toHaveAttribute('aria-pressed', 'true');
   await checkScreen(page);

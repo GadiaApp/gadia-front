@@ -347,7 +347,7 @@
                   aeButton
                   size="sm"
                   variant="quiet"
-                  [attr.aria-label]="'Garder ' + one.name + ' ici'"
+                  [attr.aria-label]="'Garder ici : ' + one.name"
                   [attr.aria-pressed]="one.isKept"
                   [disabled]="change.sending()"
                   (click)="keep(one.id, !one.isKept)"
