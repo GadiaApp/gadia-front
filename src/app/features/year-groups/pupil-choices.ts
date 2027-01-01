@@ -1,0 +1,285 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
+import {
+  AeActions,
+  AeBanner,
+  AeButton,
+  AeCell,
+  AeDataTable,
+  AeEmptyState,
+  AeIcon,
+  AeIconButton,
+  AeInput,
+  AeLine,
+  AeLines,
+  AeLineText,
+  AeSearchField,
+  AeSegmentedControl,
+  AeToaster,
+  AeToggleTiles,
+  AeWarning,
+  isWideScreen,
+  TableColumn,
+} from '@gadia/aether-ui';
+
+import { ApiClient } from '@core/api-client';
+import { injectChange } from '@shared/change';
+import { listedName } from '@shared/person-name';
+import { counted, plain } from '@shared/texts';
+
+import {
+  byText,
+  combine,
+  countChosen,
+  keyOf,
+  PupilChoice,
+} from './group-texts';
+import { GroupsFrame } from './groups-frame';
+import { GroupsStore } from './groups-store';
+
+type Shown = 'all' | 'without';
+
+const FIRST_ROWS = 40;
+const MOST_NAMED = 3;
+
+/** How many pupils the API takes at once */
+const MOST_AT_ONCE = 200;
+
+/**
+ * The specialities that each pupil chose for the year to come. On a phone, they are only read.
+ */
+@Component({
+  selector: 'gadia-pupil-choices',
+  imports: [
+    AeActions,
+    AeBanner,
+    AeButton,
+    AeCell,
+    AeDataTable,
+    AeEmptyState,
+    AeIcon,
+    AeIconButton,
+    AeInput,
+    AeLine,
+    AeLines,
+    AeLineText,
+    AeSearchField,
+    AeSegmentedControl,
+    AeToggleTiles,
+    AeWarning,
+    GroupsFrame,
+  ],
+  providers: [GroupsStore],
+  templateUrl: './pupil-choices.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PupilChoices {
+  private readonly api = inject(ApiClient);
+  private readonly toaster = inject(AeToaster);
+  protected readonly store = inject(GroupsStore);
+  protected readonly change = injectChange();
+  protected readonly isWide = isWideScreen();
+  protected readonly counted = counted;
+  protected readonly listedName = listedName;
+  protected readonly columns: TableColumn[] = [
+    { key: 'name', label: 'Élève', width: '34%' },
+    { key: 'class', label: 'Classe actuelle', width: '18%' },
+    { key: 'choice', label: 'Spécialités' },
+    { key: 'edit', label: '', width: '52px' },
+  ];
+
+  readonly annee = input<string>();
+  readonly niveau = input<string>();
+
+  protected readonly search = signal('');
+  protected readonly classId = signal('');
+  protected readonly shown = signal<Shown | null>('all');
+  protected readonly combination = signal('');
+  protected readonly isWhole = signal(false);
+
+  protected readonly classes = computed(() => {
+    const classes = new Map(
+      this.store
+        .pupils()
+        .flatMap(({ formerClass }) =>
+          formerClass ? [[formerClass.id, formerClass.name]] : [],
+        ),
+    );
+    return [...classes]
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => byText(a.name, b.name));
+  });
+  protected readonly without = computed(() =>
+    this.store.pupils().filter(({ choice }) => !choice),
+  );
+  protected readonly views = computed(() => [
+    {
+      value: 'all' as const,
+      label: `Tous, ${this.store.pupils().length}`,
+    },
+    {
+      value: 'without' as const,
+      label: `Sans vœu, ${this.without().length}`,
+    },
+  ]);
+  protected readonly combinations = computed(() =>
+    combine(this.store.pupils(), this.store.nameAll),
+  );
+  protected readonly parts = computed(() =>
+    [
+      {
+        heading: 'Rares',
+        hint: 'Peu d’élèves les ont choisies. Elles seront difficiles à placer.',
+        list: this.combinations().filter(({ isRare }) => isRare),
+      },
+      {
+        heading: 'Les autres',
+        hint: '',
+        list: this.combinations().filter(({ isRare }) => !isRare),
+      },
+    ].filter(({ list }) => list.length),
+  );
+  protected readonly combinationName = computed(
+    () =>
+      this.combinations().find(({ key }) => key === this.combination())?.name ??
+      '',
+  );
+
+  protected readonly found = computed(() => {
+    const [text, classId] = [plain(this.search().trim()), this.classId()];
+    const [view, key] = [this.shown(), this.combination()];
+    return this.store
+      .pupils()
+      .filter(
+        (pupil) =>
+          (!text || plain(listedName(pupil)).includes(text)) &&
+          (!classId || pupil.formerClass?.id === classId) &&
+          (view !== 'without' || !pupil.choice) &&
+          (!key || keyOf(pupil.choice?.subjectIds ?? []) === key),
+      );
+  });
+  protected readonly rows = computed(() =>
+    this.isWhole() ? this.found() : this.found().slice(0, FIRST_ROWS),
+  );
+
+  protected readonly chosenIds = signal<string[]>([]);
+  protected readonly chosen = computed(() => {
+    const ids = new Set(this.chosenIds());
+    return this.store.pupils().filter(({ id }) => ids.has(id));
+  });
+  protected readonly chosenNames = computed(() => {
+    const names = this.chosen().map(listedName);
+    const others = names.length - MOST_NAMED;
+    const named = names.slice(0, MOST_NAMED).join(', ');
+    return others > 0 ? `${named} et ${counted(others, 'autre')}` : named;
+  });
+  protected readonly replaced = computed(() =>
+    this.chosen().length > 1
+      ? this.chosen().filter(({ choice }) => choice).length
+      : 0,
+  );
+
+  protected readonly most = computed(() =>
+    countChosen(this.store.electives()?.blocks ?? null),
+  );
+  /** Starts again when other pupils are ticked: one pupil shows their own choice */
+  protected readonly subjectIds = linkedSignal<string[]>(() => {
+    const [only, ...others] = this.chosen();
+    return only && !others.length ? (only.choice?.subjectIds ?? []) : [];
+  });
+
+  /** A school has many subjects: those of this level come as tiles, the others from a list */
+  private readonly added = signal<string[]>([]);
+  private readonly usual = computed(
+    () =>
+      new Set([
+        ...(this.store.electives()?.offers.map(({ subjectId }) => subjectId) ??
+          []),
+        ...this.store
+          .pupils()
+          .flatMap(({ choice }) => choice?.subjectIds ?? []),
+        ...this.added(),
+      ]),
+  );
+  protected readonly tiles = computed(() =>
+    this.store
+      .subjects()
+      .filter(({ id }) => this.usual().has(id))
+      .map(({ id, shortName }) => ({ value: id, label: shortName }))
+      .sort((a, b) => byText(a.label, b.label)),
+  );
+  protected readonly otherSubjects = computed(() =>
+    this.store
+      .subjects()
+      .filter(({ id, isActive }) => isActive && !this.usual().has(id))
+      .sort((a, b) => byText(a.name, b.name)),
+  );
+
+  constructor() {
+    effect(() => {
+      this.store.askedYear.set(this.annee());
+      this.store.askedLevel.set(this.niveau());
+      untracked(() => this.forget());
+    });
+  }
+
+  protected showWithout() {
+    this.shown.set('without');
+    this.combination.set('');
+    this.search.set('');
+    this.classId.set('');
+  }
+
+  protected showCombination(key: string) {
+    this.combination.update((known) => (known === key ? '' : key));
+    this.shown.set('all');
+  }
+
+  protected addTile(select: HTMLSelectElement) {
+    const id = select.value;
+    if (!id) return;
+    this.added.update((ids) => [...ids, id]);
+    if (this.subjectIds().length < this.most())
+      this.subjectIds.update((ids) => [...ids, id]);
+    select.value = '';
+  }
+
+  protected edit(pupil: PupilChoice) {
+    this.change.problem.set('');
+    this.chosenIds.set([pupil.id]);
+  }
+
+  protected save() {
+    const [year, level] = [this.store.year(), this.store.level()];
+    const pupilIds = this.chosenIds().slice(0, MOST_AT_ONCE);
+    if (!year || !level || !pupilIds.length) return;
+    const call = this.api.call('choices.update', {
+      params: { id: year.id },
+      body: { pupilIds, levelId: level.id, subjectIds: this.subjectIds() },
+    });
+    this.change.send(call, () => {
+      const left = this.chosenIds().slice(MOST_AT_ONCE);
+      this.toaster.show(
+        `Vœux enregistrés pour ${counted(pupilIds.length, 'élève')}.`,
+        { tone: 'success' },
+      );
+      this.chosenIds.set(left);
+      this.store.reload();
+    });
+  }
+
+  private forget() {
+    this.chosenIds.set([]);
+    this.combination.set('');
+    this.classId.set('');
+  }
+}

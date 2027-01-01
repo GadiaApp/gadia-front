@@ -222,6 +222,13 @@ const TEXTS: Record<string, string> = {
     'La version en place se termine après celle-ci : la fin de l’année n’aurait plus de cours. Reculez le dernier jour.',
   E_WEEKS_MISSING:
     'Des séances ont lieu une semaine sur deux, mais toutes les semaines n’ont pas encore leur lettre, A ou B.',
+  E_ELECTIVES_BLOCKED:
+    'Il manque un vœu ou un réglage pour faire ces groupes. Rechargez la page.',
+  E_SIZES_REFUSED: 'Un minimum dépasse son maximum.',
+  E_GROUP_NOT_EMPTY:
+    'Ce groupe a des élèves. Donnez-leur d’abord une autre place.',
+  E_MOVE_REFUSED:
+    'Cette place n’est plus possible : le groupe est complet, ou un cours a lieu à la même heure.',
   E_SOLVER_MISSING: 'Le calcul automatique n’est pas réglé sur ce serveur.',
   E_SOLVER_UNREACHABLE:
     'Le calcul automatique ne répond pas. Réessayez dans quelques minutes.',
