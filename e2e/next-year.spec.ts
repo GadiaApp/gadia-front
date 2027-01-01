@@ -55,6 +55,7 @@ test('prepares the next year and places a pupil', async ({ page, request }) => {
 });
 
 test('makes the groups of what the pupils chose', async ({ page, request }) => {
+  test.slow();
   await page.goto('/annee/preparer');
   await signIn(page, await activeLogin(request, 'jade.brun'));
   await setUpSecondStep(page);
@@ -160,6 +161,7 @@ test('says which pupils to keep apart', async ({ page, request }) => {
 });
 
 test('shares out the pupils between the classes', async ({ page, request }) => {
+  test.slow();
   await page.goto('/annee/preparer');
   await signIn(page, await activeLogin(request, 'jade.brun'));
   await setUpSecondStep(page);

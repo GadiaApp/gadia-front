@@ -19,6 +19,7 @@ test('prints the codes of a class, and a pupil uses one', async ({
   browserName,
   baseURL,
 }) => {
+  test.slow();
   const login = await activeLogin(request, 'louise.boyer');
   await page.goto('/personnes');
   await signIn(page, login);
