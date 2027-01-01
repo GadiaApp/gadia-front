@@ -1,0 +1,262 @@
+<gadia-form-frame page="impression">
+  @if (store.form(); as form) {
+    @if (form.printedAt; as printedAt) {
+      <ae-banner
+        tone="success"
+        [heading]="
+          counted(form.sheetCount, 'feuille prête', 'feuilles prêtes') +
+          ' depuis le ' +
+          formatMoment(printedAt) +
+          '.'
+        "
+      >
+        Le questionnaire ne change plus. Déposez les feuilles remplies dans «
+        Scans ».
+        <a
+          aeActions
+          aeButton
+          size="sm"
+          [routerLink]="['/questionnaires', form.id, 'scans']"
+          >Déposer des scans</a
+        >
+      </ae-banner>
+    }
+    <div class="flex flex-wrap items-start gap-6">
+      <div class="flex min-w-0 flex-[999_1_min(560px,100%)] flex-col gap-5">
+        @if (form.printedAt) {
+          <ae-card heading="Les fichiers à imprimer">
+            <p class="ae-ui ae-muted">
+              Les feuilles sortent par classe, puis par nom. Une page de
+              consignes sort avant elles.
+            </p>
+            <ul aeLines aria-label="Fichiers par classe">
+              @for (one of printed(); track one.id) {
+                <li aeLine>
+                  <span aeLineText>
+                    <strong>{{ one.name }}</strong>
+                    <span class="ae-small ae-muted">{{
+                      counted(one.pupils.length, "feuille")
+                    }}</span>
+                  </span>
+                  <a
+                    aeButton
+                    size="sm"
+                    icon="download-simple"
+                    download
+                    [attr.aria-label]="
+                      'Télécharger les feuilles de ' + one.name
+                    "
+                    [href]="'/api/forms/' + form.id + '/file?classId=' + one.id"
+                    >Télécharger</a
+                  >
+                </li>
+              }
+            </ul>
+            @if (withoutClass().length; as total) {
+              <p class="ae-small ae-muted">
+                {{ counted(total, "élève") }} sans classe : leurs feuilles sont
+                dans le fichier complet.
+              </p>
+            }
+            <a
+              aeFooter
+              aeButton
+              variant="primary"
+              icon="download-simple"
+              download
+              [href]="'/api/forms/' + form.id + '/file'"
+              >Télécharger les {{ counted(form.sheetCount, "feuille") }}</a
+            >
+          </ae-card>
+          <ae-card heading="Réimprimer une seule feuille">
+            <p class="ae-ui ae-muted">
+              Elle garde le même numéro. Si les deux reviennent, Gadia les
+              reconnaît.
+            </p>
+            <ae-search-field
+              label="Chercher un élève à réimprimer"
+              placeholder="Chercher un élève"
+              [(value)]="lostSearch"
+            />
+            @if (lostFound().length) {
+              <ul aeLines aria-label="Élèves trouvés">
+                @for (pupil of lostFound(); track pupil.id) {
+                  <li aeLine>
+                    <span aeLineText>
+                      <strong>{{ listedName(pupil) }}</strong>
+                      <span class="ae-small ae-muted"
+                        >{{ pupil.class?.name ?? "Sans classe" }}, feuille
+                        {{ pupil.sheet.short }}</span
+                      >
+                    </span>
+                    <a
+                      aeButton
+                      size="sm"
+                      icon="printer"
+                      download
+                      [attr.aria-label]="
+                        'Réimprimer la feuille de ' + listedName(pupil)
+                      "
+                      [href]="'/api/form-sheets/' + pupil.sheet.id + '/file'"
+                      >Réimprimer</a
+                    >
+                  </li>
+                }
+              </ul>
+            }
+          </ae-card>
+        }
+        @if (!form.closedAt && offered().length) {
+          @if (form.printedAt) {
+            <h2 class="ae-heading">Ajouter des élèves</h2>
+          }
+          <ae-card heading="Les classes" [step]="1">
+            <p class="ae-ui ae-muted">
+              Chaque élève reçoit une feuille à son nom.
+            </p>
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              @for (one of offered(); track one.id) {
+                <ae-checkbox
+                  [label]="one.name"
+                  [hint]="
+                    form.printedAt
+                      ? counted(
+                          one.pupils.length,
+                          'élève sans feuille',
+                          'élèves sans feuille'
+                        )
+                      : counted(one.pupils.length, 'élève')
+                  "
+                  [value]="chosenIds().includes(one.id)"
+                  (valueChange)="choose(one.id, $event)"
+                />
+              }
+            </div>
+          </ae-card>
+          <ae-card heading="Les gros caractères" [step]="2">
+            <p class="ae-ui ae-muted">
+              Pour les élèves qui lisent mieux ainsi.
+            </p>
+            @if (canAddLarge()) {
+              <ae-search-field
+                label="Chercher un élève pour les gros caractères"
+                placeholder="Chercher un élève"
+                [(value)]="largeSearch"
+              />
+            }
+            @if (largeFound().length) {
+              <ul aeLines aria-label="Élèves trouvés">
+                @for (pupil of largeFound(); track pupil.id) {
+                  <li>
+                    <button
+                      aeLine
+                      class="w-full text-left"
+                      (click)="addLarge(pupil)"
+                    >
+                      <span aeLineText>{{ listedName(pupil) }}</span>
+                      <span class="ae-small ae-muted">{{
+                        pupil.class?.name
+                      }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+            @if (large().length) {
+              <ul aeLines aria-label="Feuilles en gros caractères">
+                @for (pupil of large(); track pupil.id) {
+                  <li aeLine>
+                    <span aeLineText>{{ listedName(pupil) }}</span>
+                    <button
+                      aeButton
+                      size="sm"
+                      variant="quiet"
+                      [attr.aria-label]="'Retirer ' + listedName(pupil)"
+                      (click)="removeLarge(pupil)"
+                    >
+                      Retirer
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </ae-card>
+          <ae-card heading="L’impression" [step]="3">
+            @if (!form.printedAt) {
+              <p class="ae-ui ae-muted">
+                Ensuite, le questionnaire ne change plus.
+              </p>
+            }
+            @if (change.problem() && !isAsking()) {
+              <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+            }
+            <button
+              aeButton
+              variant="primary"
+              icon="printer"
+              class="self-start"
+              [disabled]="!count()"
+              (click)="isAsking.set(true)"
+            >
+              Préparer {{ counted(count(), "feuille") }}
+            </button>
+          </ae-card>
+        } @else if (!form.printedAt) {
+          <ae-banner tone="warning" heading="Aucun élève pour ce niveau.">
+            Les feuilles vont aux élèves du niveau juste en dessous, cette
+            année.
+          </ae-banner>
+        }
+      </div>
+      <aside class="flex min-w-0 flex-[1_1_280px] flex-col gap-3">
+        <h2 class="ae-heading">Pour le scan</h2>
+        <p class="ae-ui ae-muted">
+          Cette page sort avant les feuilles. Gardez-la près du copieur.
+        </p>
+        <ul class="flex flex-col gap-2">
+          @for (line of advice; track line) {
+            <li class="ae-ui flex items-start gap-2">
+              <ae-icon name="check" size="sm" class="mt-1" />{{ line }}
+            </li>
+          }
+        </ul>
+      </aside>
+    </div>
+    @if (isAsking()) {
+      <ae-modal
+        [heading]="'Préparer ' + counted(count(), 'feuille') + ' ?'"
+        [open]="true"
+        (openChange)="isAsking.set($event)"
+      >
+        <div class="flex flex-col gap-3">
+          @if (change.problem(); as text) {
+            <ae-banner tone="danger">{{ text }}</ae-banner>
+          }
+          <ul class="ae-ui flex list-disc flex-col gap-2 pl-5">
+            @if (!form.printedAt) {
+              <li>
+                <strong>Le questionnaire ne changera plus</strong> : ni la
+                question, ni les réponses.
+              </li>
+            }
+            @if (large().length; as total) {
+              <li>{{ counted(total, "feuille") }} en gros caractères.</li>
+            }
+            <li>Vous pourrez toujours réimprimer une feuille perdue.</li>
+          </ul>
+        </div>
+        <div aeFooter class="flex flex-wrap justify-end gap-2">
+          <button aeButton (click)="isAsking.set(false)">Pas maintenant</button>
+          <button
+            aeButton
+            variant="primary"
+            [loading]="change.sending()"
+            (click)="make()"
+          >
+            Préparer {{ counted(count(), "feuille") }}
+          </button>
+        </div>
+      </ae-modal>
+    }
+  }
+</gadia-form-frame>

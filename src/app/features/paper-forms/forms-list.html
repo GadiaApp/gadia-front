@@ -1,0 +1,124 @@
+<gadia-page-layout compact [preparing]="!!year()">
+  @if (year(); as shown) {
+    <gadia-year-strip gadiaStrip home="/annee" [year]="shown" />
+  }
+  <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div class="flex flex-col gap-0.5">
+      <h1 class="ae-pagehead__title">Questionnaires papier</h1>
+      <p class="ae-ui ae-muted">
+        Imprimez une feuille par élève. Scannez le paquet. Gadia lit les cases.
+      </p>
+    </div>
+    @if (year() && forms()?.length) {
+      <a
+        aeButton
+        variant="primary"
+        icon="plus"
+        routerLink="/questionnaires/nouveau"
+        >Créer un questionnaire</a
+      >
+    }
+  </div>
+  @if (problem(); as text) {
+    <ae-banner tone="danger">
+      {{ text }}
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    </ae-banner>
+  }
+  @if (hasNoYear()) {
+    <ae-empty-state icon="calendar-dots" heading="Aucune année à préparer">
+      Les vœux se demandent pour l’année suivante. Elle n’existe pas encore.
+      @if (canPrepare) {
+        <a aeActions aeButton variant="primary" routerLink="/annee/preparer"
+          >Préparer l’année suivante</a
+        >
+      }
+    </ae-empty-state>
+  } @else if (forms(); as all) {
+    @if (!all.length) {
+      <ae-empty-state
+        icon="clipboard-text"
+        tone="neutral"
+        heading="Aucun questionnaire"
+      >
+        Demandez leurs vœux aux élèves, même à ceux qui n’ont pas d’ordinateur.
+        <a
+          aeActions
+          aeButton
+          variant="primary"
+          routerLink="/questionnaires/nouveau"
+          >Créer un questionnaire</a
+        >
+      </ae-empty-state>
+    } @else {
+      <ae-segmented-control
+        label="État des questionnaires"
+        [options]="views()"
+        [(value)]="view"
+      />
+      @if (view() === "closed") {
+        <p class="ae-ui ae-muted">
+          Un questionnaire clos ne reçoit plus de feuilles. Ses résultats
+          restent consultables.
+        </p>
+      }
+      @if (isWide()) {
+        <ae-data-table
+          label="Questionnaires papier"
+          [columns]="columns"
+          [rows]="rows()"
+        >
+          Aucun questionnaire ici.
+          <ng-template aeCell="name" let-form>
+            <a class="ae-strong" [routerLink]="linkOf(form)">{{
+              form.title
+            }}</a>
+            <span class="ae-small ae-muted block">{{ levelName(form) }}</span>
+          </ng-template>
+          <ng-template aeCell="state" let-form>
+            <span class="flex items-center gap-1.5">
+              <ae-icon size="sm" [name]="stateOf(form).icon" />{{
+                stateOf(form).label
+              }}
+            </span>
+          </ng-template>
+          <ng-template aeCell="sheets" let-form>{{
+            describeReturn(form)
+          }}</ng-template>
+          <ng-template aeCell="todo" let-form>
+            @if (form.reviewCount) {
+              <a [routerLink]="['/questionnaires', form.id, 'relecture']"
+                >{{ form.reviewCount }} à relire</a
+              >
+            }
+          </ng-template>
+        </ae-data-table>
+      } @else {
+        <ul aeLines aria-label="Questionnaires papier">
+          @for (form of rows(); track form.id) {
+            <li>
+              <a aeLine [routerLink]="linkOf(form)">
+                <span aeLineText>
+                  <strong>{{ form.title }}</strong>
+                  <span class="ae-small ae-muted"
+                    >{{ levelName(form) }}, {{ stateOf(form).label }}</span
+                  >
+                  <span class="ae-ui">{{ describeReturn(form) }}</span>
+                  @if (form.reviewCount) {
+                    <span class="ae-ui ae-strong"
+                      >{{ form.reviewCount }} à relire</span
+                    >
+                  }
+                </span>
+              </a>
+            </li>
+          } @empty {
+            <li aeLine>Aucun questionnaire ici.</li>
+          }
+        </ul>
+      }
+    }
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="5" />
+  }
+</gadia-page-layout>

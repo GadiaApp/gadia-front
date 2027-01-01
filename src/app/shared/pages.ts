@@ -288,6 +288,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('structure.view'),
   },
   {
+    address: '/questionnaires',
+    group: 'Établissement',
+    icon: 'clipboard-text',
+    label: 'Questionnaires papier',
+    detail: 'Demandez leurs vœux aux élèves sur papier, puis scannez-les.',
+    button: 'Voir les questionnaires',
+    isOpen: (abilities) => abilities.can('form.manage'),
+  },
+  {
     address: '/personnes',
     group: 'Personnes',
     icon: 'users',
