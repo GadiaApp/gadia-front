@@ -83,13 +83,15 @@
         [value]="isGeneric()"
         (valueChange)="isGeneric.set($event)"
       />
-      <ae-checkbox
-        label="Les élèves peuvent la choisir comme spécialité"
-        hint="Elle sera proposée dans les vœux de la rentrée."
-        [value]="isElective()"
-        [disabled]="!!wholeId()"
-        (valueChange)="isElective.set($event)"
-      />
+      @if (hasSpecialities() || isElective()) {
+        <ae-checkbox
+          label="Les élèves peuvent la choisir comme spécialité"
+          hint="Elle sera proposée dans les vœux de la rentrée."
+          [value]="isElective()"
+          [disabled]="!!wholeId()"
+          (valueChange)="isElective.set($event)"
+        />
+      }
       @if (wholes().length) {
         <ae-field
           label="Fait partie de"

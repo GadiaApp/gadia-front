@@ -102,19 +102,26 @@ const GROUPS = {
 describe('Subjects', () => {
   let app: TestApp;
 
-  async function answerAll(subjects: object[] = SUBJECTS) {
+  async function answerAll(
+    subjects: object[] = SUBJECTS,
+    levels: object[] = LEVELS,
+  ) {
+    await app.answer('/api/levels', levels);
     await app.answer('/api/subjects', subjects);
     await app.answer('/api/years/now/courses', COURSES);
     await app.answer('/api/subject-teachers', TEACHERS);
   }
 
-  async function open(subjects: object[] = SUBJECTS) {
+  async function open(
+    subjects: object[] = SUBJECTS,
+    levels: object[] = LEVELS,
+  ) {
     app = new TestApp();
     await app.answer('/api/auth/session', JADE);
     await app.answer('/api/years', [YEAR]);
     await TestBed.inject(Router).navigateByUrl('/matieres');
     await app.settle();
-    await answerAll(subjects);
+    await answerAll(subjects, levels);
   }
 
   async function edit(name: string) {
@@ -309,6 +316,7 @@ describe('Subjects', () => {
     await app.answer('/api/years', [YEAR]);
     await TestBed.inject(Router).navigateByUrl('/matieres');
     await app.settle();
+    await app.answer('/api/levels', LEVELS);
     await app.answer('/api/subjects', SUBJECTS);
     expect(app.text()).not.toContain('Aucun professeur');
     expect(app.text()).not.toContain('À compléter');
@@ -327,5 +335,20 @@ describe('Subjects', () => {
     expect(shorten(['A', 'B', 'C'])).toBe('A et 2 autres');
     expect(shorten(['A', 'B'])).toBe('A, B');
     expect(freeColour([])).toBe(1);
+  });
+
+  it('only offers specialities to a school that can have some', async () => {
+    const button = () =>
+      [...app.element.querySelectorAll('button')].some((one) =>
+        one.textContent?.includes('Spécialités proposées'),
+      );
+    await open(SUBJECTS, [
+      { id: 'l6', name: '6e' },
+      { id: 'l3', name: '3e' },
+    ]);
+    expect(button()).toBeFalse();
+    TestBed.resetTestingModule();
+    await open(SUBJECTS, [{ id: 'l1', name: 'Première' }]);
+    expect(button()).toBeTrue();
   });
 });

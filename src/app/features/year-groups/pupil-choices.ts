@@ -107,12 +107,17 @@ export class PupilChoices {
     { value: 'options' as const, label: 'Options et langues' },
   ];
   protected readonly part = signal<Part | null>('subjects');
-  protected readonly columns: TableColumn[] = [
+  protected readonly columns = computed<TableColumn[]>(() => [
     { key: 'name', label: 'Élève', width: '34%' },
     { key: 'class', label: 'Classe actuelle', width: '18%' },
-    { key: 'choice', label: 'Spécialités et options' },
+    {
+      key: 'choice',
+      label: this.store.hasSpecialities()
+        ? 'Spécialités et options'
+        : 'Options et langues',
+    },
     { key: 'edit', label: '', width: '52px' },
-  ];
+  ]);
 
   readonly annee = input<string>();
   readonly niveau = input<string>();

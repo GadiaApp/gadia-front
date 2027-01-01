@@ -2,8 +2,11 @@
   @if (canImport() && store.year(); as year) {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="ae-ui ae-muted">
-        Un fichier peut apporter les vœux, les options et les élèves qui
-        arrivent.
+        {{
+          store.hasSpecialities()
+            ? "Un fichier peut apporter les vœux, les options et les élèves qui arrivent."
+            : "Un fichier peut apporter les options, les langues et les élèves qui arrivent."
+        }}
       </p>
       <a
         aeButton
@@ -11,11 +14,13 @@
         icon="upload-simple"
         routerLink="/classes/importer"
         [queryParams]="{ annee: year.id }"
-        >Importer les vœux</a
+        >{{
+          store.hasSpecialities() ? "Importer les vœux" : "Importer les options"
+        }}</a
       >
     </div>
   }
-  @if (canOffer() && !offered().length) {
+  @if (store.hasSpecialities() && canOffer() && !offered().length) {
     <ae-banner
       tone="info"
       heading="Dites quelles spécialités votre lycée propose."
@@ -34,7 +39,7 @@
       Choisissez un autre niveau de la rentrée.
     </ae-empty-state>
   } @else {
-    @if (canUsePaper && store.year(); as year) {
+    @if (canUsePaper && store.hasSpecialities() && store.year(); as year) {
       @if (store.level(); as level) {
         <gadia-paper-wishes
           [yearId]="year.id"
@@ -44,7 +49,12 @@
         />
       }
     }
-    @if (without().length === store.pupils().length) {
+    @if (!store.hasSpecialities()) {
+      <p class="ae-ui ae-muted">
+        Les options et les langues sont reprises de cette année. Cochez des
+        élèves pour en ajouter ou en enlever.
+      </p>
+    } @else if (without().length === store.pupils().length) {
       <ae-banner tone="info" heading="Aucun vœu pour l’instant.">
         Cochez une classe ou quelques élèves, puis donnez-leur des spécialités.
       </ae-banner>
@@ -88,11 +98,13 @@
               </option>
             }
           </select>
-          <ae-segmented-control
-            label="Afficher"
-            [options]="views()"
-            [(value)]="shown"
-          />
+          @if (store.hasSpecialities()) {
+            <ae-segmented-control
+              label="Afficher"
+              [options]="views()"
+              [(value)]="shown"
+            />
+          }
         </div>
         @if (combinationName()) {
           <p class="ae-ui flex flex-wrap items-center gap-2">
@@ -111,7 +123,7 @@
           <ae-data-table
             label="Élèves et vœux"
             selectable
-            [columns]="columns"
+            [columns]="columns()"
             [rows]="rows()"
             [rowName]="listedName"
             [(selected)]="chosenIds"
@@ -126,15 +138,19 @@
             <ng-template aeCell="choice" let-pupil>
               @if (pupil.choice) {
                 {{ store.nameAll(pupil.choice.subjectIds) }}
-              } @else {
+              } @else if (store.hasSpecialities()) {
                 <strong class="flex items-center gap-1.5"
                   ><ae-icon name="circle-dashed" size="sm" />Aucun vœu</strong
                 >
               }
               @if (pupil.optionIds.length) {
-                <span class="ae-small ae-muted block">{{
-                  store.nameAll(pupil.optionIds)
-                }}</span>
+                <span
+                  class="block"
+                  [class]="store.hasSpecialities() ? 'ae-small ae-muted' : ''"
+                  >{{ store.nameAll(pupil.optionIds) }}</span
+                >
+              } @else if (!store.hasSpecialities()) {
+                <span class="ae-muted">Aucune option</span>
               }
             </ng-template>
             <ng-template aeCell="edit" let-pupil>
@@ -156,11 +172,13 @@
                   <span class="ae-small ae-muted">{{
                     pupil.formerClass?.name ?? "Arrive à la rentrée"
                   }}</span>
-                  <span class="ae-ui">{{
-                    pupil.choice
-                      ? store.nameAll(pupil.choice.subjectIds)
-                      : "Aucun vœu"
-                  }}</span>
+                  @if (pupil.choice || store.hasSpecialities()) {
+                    <span class="ae-ui">{{
+                      pupil.choice
+                        ? store.nameAll(pupil.choice.subjectIds)
+                        : "Aucun vœu"
+                    }}</span>
+                  }
                   @if (pupil.optionIds.length) {
                     <span class="ae-small ae-muted">{{
                       store.nameAll(pupil.optionIds)
@@ -212,12 +230,14 @@
             @if (change.problem(); as text) {
               <ae-banner tone="danger">{{ text }}</ae-banner>
             }
-            <ae-segmented-control
-              label="Ce que vous changez"
-              [options]="partOptions"
-              [(value)]="part"
-            />
-            @if (part() === "options") {
+            @if (store.hasSpecialities()) {
+              <ae-segmented-control
+                label="Ce que vous changez"
+                [options]="partOptions"
+                [(value)]="part"
+              />
+            }
+            @if (part() === "options" || !store.hasSpecialities()) {
               <p class="ae-ui ae-muted">
                 Un appui l’ajoute à tous. Un second l’enlève. Sans changement,
                 ce sont celles de cette année.
@@ -299,45 +319,47 @@
             }
           </section>
         }
-        <section class="flex flex-col gap-3" aria-label="Les combinaisons">
-          <div>
-            <h2 class="ae-heading">Les combinaisons</h2>
-            <p class="ae-ui ae-muted">
-              Choisissez-en une pour voir ses élèves.
-            </p>
-          </div>
-          @for (part of parts(); track part.heading) {
-            <div class="flex flex-col gap-2">
-              <h3 class="ae-ui ae-strong">{{ part.heading }}</h3>
-              @if (part.hint) {
-                <ae-warning class="ae-small" iconSize="sm">{{
-                  part.hint
-                }}</ae-warning>
-              }
-              <ul aeLines [attr.aria-label]="part.heading">
-                @for (one of part.list; track one.key) {
-                  <li>
-                    <button
-                      aeLine
-                      class="w-full text-left"
-                      [attr.aria-pressed]="one.key === combination()"
-                      (click)="showCombination(one.key)"
-                    >
-                      <span aeLineText>{{ one.name }}</span>
-                      <strong class="ae-ui ae-num">{{
-                        counted(one.count, "élève")
-                      }}</strong>
-                    </button>
-                  </li>
-                }
-              </ul>
+        @if (store.hasSpecialities()) {
+          <section class="flex flex-col gap-3" aria-label="Les combinaisons">
+            <div>
+              <h2 class="ae-heading">Les combinaisons</h2>
+              <p class="ae-ui ae-muted">
+                Choisissez-en une pour voir ses élèves.
+              </p>
             </div>
-          } @empty {
-            <p class="ae-ui ae-muted">
-              Elles apparaîtront avec les premiers vœux.
-            </p>
-          }
-        </section>
+            @for (part of parts(); track part.heading) {
+              <div class="flex flex-col gap-2">
+                <h3 class="ae-ui ae-strong">{{ part.heading }}</h3>
+                @if (part.hint) {
+                  <ae-warning class="ae-small" iconSize="sm">{{
+                    part.hint
+                  }}</ae-warning>
+                }
+                <ul aeLines [attr.aria-label]="part.heading">
+                  @for (one of part.list; track one.key) {
+                    <li>
+                      <button
+                        aeLine
+                        class="w-full text-left"
+                        [attr.aria-pressed]="one.key === combination()"
+                        (click)="showCombination(one.key)"
+                      >
+                        <span aeLineText>{{ one.name }}</span>
+                        <strong class="ae-ui ae-num">{{
+                          counted(one.count, "élève")
+                        }}</strong>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            } @empty {
+              <p class="ae-ui ae-muted">
+                Elles apparaîtront avec les premiers vœux.
+              </p>
+            }
+          </section>
+        }
       </aside>
     </div>
   }

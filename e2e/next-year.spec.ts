@@ -59,7 +59,9 @@ test('makes the groups of what the pupils chose', async ({ page, request }) => {
   await signIn(page, await activeLogin(request, 'jade.brun'));
   await setUpSecondStep(page);
   await openNextYear(page);
-  await page.getByRole('link', { name: 'Voir les vœux' }).click();
+  await page
+    .getByRole('link', { name: 'Voir les vœux et les options' })
+    .click();
   const pages = page.getByRole('navigation', {
     name: 'Préparer les groupes et les classes',
   });

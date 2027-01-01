@@ -185,7 +185,9 @@
               </div>
               <p class="ae-small ae-muted flex flex-col">
                 <span>{{ card.options }}</span>
-                <span>{{ card.electives }}</span>
+                @if (store.hasSpecialities()) {
+                  <span>{{ card.electives }}</span>
+                }
               </p>
               @if (card.marked) {
                 <p class="ae-small">{{ card.marked }}</p>

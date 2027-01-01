@@ -18,20 +18,22 @@
           </ae-field>
         }
       </div>
-      <ae-field
-        label="Spécialités différentes dans une classe, au plus"
-        help="Laissez vide si cela n’a pas d’importance."
-      >
-        <input
-          #most
-          aeInput
-          class="w-[92px]"
-          inputmode="numeric"
-          autocomplete="off"
-          [value]="draft().maxElectives ?? ''"
-          (input)="limit(most)"
-        />
-      </ae-field>
+      @if (store.hasSpecialities()) {
+        <ae-field
+          label="Spécialités différentes dans une classe, au plus"
+          help="Laissez vide si cela n’a pas d’importance."
+        >
+          <input
+            #most
+            aeInput
+            class="w-[92px]"
+            inputmode="numeric"
+            autocomplete="off"
+            [value]="draft().maxElectives ?? ''"
+            (input)="limit(most)"
+          />
+        </ae-field>
+      }
     </ae-card>
     <section class="flex flex-col gap-3" aria-label="Options et langues">
       <div>

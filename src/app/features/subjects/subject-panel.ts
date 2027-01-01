@@ -108,6 +108,9 @@ export class SubjectPanel {
   readonly teachers = input<SubjectTeacher[]>([]);
   readonly year = input<SchoolYear | null>(null);
 
+  /** Whether the school has levels where the pupils choose some */
+  readonly hasSpecialities = input(false);
+
   readonly saved = output<SavedSubject>();
 
   /** Asks for the subject that already has the name */
