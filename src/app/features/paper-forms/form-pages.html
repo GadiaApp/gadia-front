@@ -1,0 +1,124 @@
+<gadia-form-frame page="pages">
+  @if (store.form(); as form) {
+    @if (!store.pages().length) {
+      <ae-empty-state
+        icon="file-pdf"
+        tone="neutral"
+        heading="Aucune page pour l’instant"
+      >
+        Le compte apparaît dès qu’un scan est lu.
+        <a
+          aeActions
+          aeButton
+          variant="primary"
+          [routerLink]="['/questionnaires', form.id, 'scans']"
+          >Déposer des scans</a
+        >
+      </ae-empty-state>
+    } @else {
+      @if (store.isReading()) {
+        <ae-banner tone="info" heading="Un scan est en cours de lecture.">
+          Le compte se complète tout seul.
+        </ae-banner>
+      } @else if (todo(); as text) {
+        <ae-banner tone="warning" heading="Des pages attendent une personne.">
+          {{ text }}.
+          @if (store.toReview().length) {
+            <a
+              aeActions
+              aeButton
+              size="sm"
+              variant="primary"
+              [routerLink]="['/questionnaires', form.id, 'relecture']"
+              >Relire les feuilles</a
+            >
+          }
+        </ae-banner>
+      } @else {
+        <ae-banner tone="success" heading="Tout est lu.">
+          Chaque page a sa place. Il n’y a plus rien à décider.
+          <a
+            aeActions
+            aeButton
+            size="sm"
+            [routerLink]="['/questionnaires', form.id, 'resultats']"
+            >Voir les résultats</a
+          >
+        </ae-banner>
+      }
+      <div class="flex flex-wrap items-start gap-6">
+        <ae-total-breakdown
+          class="min-w-0 flex-[1_1_420px]"
+          [total]="store.pages().length"
+          [label]="
+            store.pages().length > 1
+              ? 'pages reçues, c’est-à-dire :'
+              : 'page reçue, c’est-à-dire :'
+          "
+          [parts]="parts()"
+          [value]="role()"
+          (valueChange)="open($event)"
+        />
+        <section
+          class="flex min-w-0 flex-[1_1_420px] flex-col gap-3"
+          aria-label="Pages"
+        >
+          <h2 class="ae-heading" role="status">{{ heading() }}</h2>
+          <ul aeLines aria-label="Pages">
+            @for (line of shown(); track line.page.id) {
+              <li aeLine>
+                <span aeLineText>
+                  <strong>{{ line.name }}</strong>
+                  @if (line.detail) {
+                    <span class="ae-small ae-muted">{{ line.detail }}</span>
+                  }
+                </span>
+                @if (!form.closedAt) {
+                  @if (line.canReview) {
+                    <a
+                      aeButton
+                      size="sm"
+                      [routerLink]="['/questionnaires', form.id, 'relecture']"
+                      [queryParams]="{ feuille: line.page.sheetId }"
+                      [attr.aria-label]="'Relire, ' + line.name"
+                      >Relire</a
+                    >
+                  } @else if (line.page.role === "unreadable") {
+                    <button
+                      aeButton
+                      size="sm"
+                      [attr.aria-label]="'Rattacher, ' + line.name"
+                      (click)="attached.set(line.page)"
+                    >
+                      Rattacher
+                    </button>
+                  }
+                }
+              </li>
+            } @empty {
+              <li aeLine>Aucune page.</li>
+            }
+          </ul>
+          @if (shown().length < lines().length) {
+            <button
+              aeButton
+              variant="quiet"
+              size="sm"
+              class="self-start"
+              (click)="isWhole.set(true)"
+            >
+              Voir les {{ lines().length - shown().length }} autres
+            </button>
+          }
+        </section>
+      </div>
+      @if (attached(); as page) {
+        <gadia-attach-page
+          [page]="page"
+          (done)="finish()"
+          (closed)="attached.set(null)"
+        />
+      }
+    }
+  }
+</gadia-form-frame>

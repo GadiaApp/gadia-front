@@ -8,6 +8,7 @@ import {
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import {
   AeActions,
@@ -33,6 +34,7 @@ import {
 
 import { Abilities } from '@core/abilities';
 import { ApiClient } from '@core/api-client';
+import { PaperWishes } from '@features/paper-forms/paper-wishes';
 import { SpecialityDrawer } from '@features/subjects/speciality-drawer';
 import { injectChange } from '@shared/change';
 import { listedName } from '@shared/person-name';
@@ -80,6 +82,7 @@ const MOST_AT_ONCE = 200;
     AeToggleTiles,
     AeWarning,
     GroupsFrame,
+    PaperWishes,
     SpecialityDrawer,
   ],
   providers: [GroupsStore],
@@ -92,6 +95,8 @@ export class PupilChoices {
   private readonly abilities = inject(Abilities);
   protected readonly store = inject(GroupsStore);
   protected readonly change = injectChange();
+  private readonly paper = viewChild(PaperWishes);
+  protected readonly canUsePaper = this.abilities.can('form.manage');
   protected readonly isWide = isWideScreen();
   protected readonly counted = counted;
   protected readonly listedName = listedName;
@@ -309,6 +314,14 @@ export class PupilChoices {
     select.value = '';
   }
 
+  protected finishPaper(count: number) {
+    this.toaster.show(
+      `${counted(count, 'vœu enregistré', 'vœux enregistrés')}.`,
+      { tone: 'success' },
+    );
+    this.store.reload();
+  }
+
   protected edit(pupil: PupilChoice) {
     this.change.problem.set('');
     this.chosenIds.set([pupil.id]);
@@ -330,6 +343,7 @@ export class PupilChoices {
       );
       this.chosenIds.set(left);
       this.store.reload();
+      this.paper()?.load();
     });
   }
 

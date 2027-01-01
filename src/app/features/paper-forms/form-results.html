@@ -1,0 +1,159 @@
+<gadia-form-frame page="resultats">
+  @if (store.form(); as form) {
+    @if (change.problem(); as text) {
+      <ae-banner tone="danger">{{ text }}</ae-banner>
+    }
+    @if (left(); as text) {
+      <ae-banner tone="warning" heading="Ces résultats ne sont pas complets.">
+        {{ counted(store.answered().length, "réponse") }} sur
+        {{ form.sheetCount }}. {{ text }}.
+        <ng-container aeActions>
+          @if (!form.closedAt && store.toReview().length) {
+            <a
+              aeButton
+              size="sm"
+              variant="primary"
+              [routerLink]="['/questionnaires', form.id, 'relecture']"
+              >Relire les feuilles</a
+            >
+          }
+          @if (store.missing().length) {
+            <a
+              aeButton
+              size="sm"
+              [routerLink]="['/questionnaires', form.id, 'manquantes']"
+              >Voir les feuilles manquantes</a
+            >
+          }
+        </ng-container>
+      </ae-banner>
+    }
+    @if (newWishes(); as total) {
+      <ae-banner
+        tone="info"
+        [heading]="
+          counted(
+            total,
+            'réponse n’est pas dans les vœux.',
+            'réponses ne sont pas dans les vœux.'
+          )
+        "
+      >
+        Vous les enregistrez depuis la page « Vœux ».
+        <a
+          aeActions
+          aeButton
+          size="sm"
+          routerLink="/annee/preparer/groupes/voeux"
+          [queryParams]="{ annee: form.yearId, niveau: form.levelId }"
+          >Aller aux vœux</a
+        >
+      </ae-banner>
+    }
+    <ae-segmented-control
+      label="Afficher les résultats"
+      [options]="views"
+      [(value)]="view"
+    />
+    @if (view() === "pupils") {
+      <div class="flex flex-wrap items-center gap-4">
+        <ae-search-field
+          class="w-full md:w-[240px]"
+          label="Chercher un élève"
+          [(value)]="search"
+        />
+        <ae-checkbox
+          label="Décidées par une personne"
+          [(value)]="isDecidedOnly"
+        />
+      </div>
+      <ae-data-table
+        label="Réponses par élève"
+        [columns]="columns"
+        [rows]="rows()"
+        [rowName]="listedName"
+      >
+        Aucun élève ne correspond.
+        <ng-template aeCell="name" let-pupil
+          ><strong>{{ listedName(pupil) }}</strong></ng-template
+        >
+        <ng-template aeCell="class" let-pupil>{{
+          pupil.class?.name ?? "Sans classe"
+        }}</ng-template>
+        <ng-template aeCell="answer" let-pupil>{{
+          answerOf(pupil)
+        }}</ng-template>
+        <ng-template aeCell="origin" let-pupil>{{
+          pupil.sheet.isDecided
+            ? "Décidée par une personne"
+            : "Lue sur la feuille"
+        }}</ng-template>
+        <ng-template aeCell="edit" let-pupil>
+          @if (!form.closedAt) {
+            <a
+              aeButton
+              size="sm"
+              variant="quiet"
+              [routerLink]="['/questionnaires', form.id, 'relecture']"
+              [queryParams]="{ feuille: pupil.sheet.id }"
+              [attr.aria-label]="'Corriger la réponse de ' + listedName(pupil)"
+              >Corriger</a
+            >
+          }
+        </ng-template>
+      </ae-data-table>
+      <p class="flex items-center gap-3">
+        <span class="ae-ui ae-muted" role="status">{{
+          counted(found().length, "élève")
+        }}</span>
+        @if (rows().length < found().length) {
+          <button
+            aeButton
+            variant="quiet"
+            size="sm"
+            (click)="isWhole.set(true)"
+          >
+            Voir les {{ found().length - rows().length }} autres élèves
+          </button>
+        }
+      </p>
+    } @else {
+      <ae-card [heading]="form.question">
+        <p class="ae-ui ae-muted">
+          {{ counted(readableCount(), "réponse") }},
+          {{ counted(form.count, "case") }} par élève.
+          @if (ownCount()) {
+            Celles de votre famille ne sont pas comptées ici.
+          }
+        </p>
+        <ae-segmented-control
+          label="Ordre"
+          [options]="orders"
+          [(value)]="order"
+        />
+        <ae-count-bars
+          label="Élèves par réponse"
+          unit="élève"
+          [bars]="bars()"
+        />
+      </ae-card>
+    }
+    @if (canClose()) {
+      <div
+        class="flex flex-wrap items-center gap-3 border-t border-border pt-4"
+      >
+        <button
+          aeButton
+          icon="lock-simple"
+          [loading]="change.sending()"
+          (click)="close(form)"
+        >
+          Clore le questionnaire
+        </button>
+        <span class="ae-ui ae-muted"
+          >Quand vous n’attendez plus aucune feuille.</span
+        >
+      </div>
+    }
+  }
+</gadia-form-frame>

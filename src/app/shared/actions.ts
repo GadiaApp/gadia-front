@@ -19,7 +19,7 @@ export const ACTION_NAMES: Record<Action, string> = {
   'pupil.enrol': 'Inscrire les élèves dans les classes et les groupes',
   'placement.prepare':
     'Dire quels élèves séparer ou réunir à la rentrée, et pourquoi',
-  'form.manage': 'Préparer, imprimer et lire les questionnaires papier',
+  'form.manage': 'Préparer des questionnaires papier, et lire leurs réponses',
   'class.manage': 'Gérer les classes, les groupes et les enseignements',
   'structure.view': 'Voir l’année, les matières et les salles',
   'import.run': 'Importer des élèves, des professeurs et des classes',
