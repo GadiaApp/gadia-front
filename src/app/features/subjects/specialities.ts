@@ -101,8 +101,8 @@ export const SPECIALITIES: Speciality[] = [
   },
   language('anglais', 'LLCER anglais'),
   {
-    ...language('anglais, monde contemporain', 'LLCE AMC'),
-    created: 'Spécialité LLCE AMC',
+    ...language('anglais, monde contemporain', 'AMC'),
+    created: 'Spécialité AMC',
     aliases: [
       'amc',
       'llce amc',
