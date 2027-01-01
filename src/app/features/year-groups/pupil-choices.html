@@ -1,0 +1,252 @@
+<gadia-groups-frame page="voeux">
+  @if (!store.pupils().length) {
+    <ae-empty-state icon="student" heading="Aucun élève à ce niveau">
+      Choisissez un autre niveau de la rentrée.
+    </ae-empty-state>
+  } @else {
+    @if (without().length === store.pupils().length) {
+      <ae-banner tone="info" heading="Aucun vœu pour l’instant.">
+        Cochez une classe ou quelques élèves, puis donnez-leur des spécialités.
+      </ae-banner>
+    } @else if (without().length && shown() !== "without") {
+      <ae-banner
+        tone="warning"
+        [heading]="
+          without().length > 1
+            ? without().length + ' élèves n’ont rien choisi.'
+            : 'Un élève n’a rien choisi.'
+        "
+      >
+        Sans vœu, pas de groupe.
+        <button aeActions aeButton size="sm" (click)="showWithout()">
+          Voir ces élèves
+        </button>
+      </ae-banner>
+    }
+    <div class="flex flex-wrap items-start gap-6">
+      <section
+        class="flex min-w-0 flex-[999_1_min(600px,100%)] flex-col gap-3"
+        aria-label="Élèves et vœux"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <ae-search-field
+            class="w-full md:w-[240px]"
+            label="Chercher un élève"
+            [(value)]="search"
+          />
+          <select
+            #from
+            aeInput
+            class="w-full md:w-[190px]"
+            aria-label="Classe actuelle"
+            (change)="classId.set(from.value)"
+          >
+            <option value="">Toutes les classes</option>
+            @for (one of classes(); track one.id) {
+              <option [value]="one.id" [selected]="one.id === classId()">
+                {{ one.name }}
+              </option>
+            }
+          </select>
+          <ae-segmented-control
+            label="Afficher"
+            [options]="views()"
+            [(value)]="shown"
+          />
+        </div>
+        @if (combinationName()) {
+          <p class="ae-ui flex flex-wrap items-center gap-2">
+            Combinaison : <strong>{{ combinationName() }}</strong>
+            <button
+              aeButton
+              variant="quiet"
+              size="sm"
+              (click)="combination.set('')"
+            >
+              Voir tous les élèves
+            </button>
+          </p>
+        }
+        @if (isWide()) {
+          <ae-data-table
+            label="Élèves et vœux"
+            selectable
+            [columns]="columns"
+            [rows]="rows()"
+            [rowName]="listedName"
+            [(selected)]="chosenIds"
+          >
+            Aucun élève ne correspond.
+            <ng-template aeCell="name" let-pupil
+              ><strong>{{ listedName(pupil) }}</strong></ng-template
+            >
+            <ng-template aeCell="class" let-pupil>{{
+              pupil.formerClass?.name ?? "Arrive à la rentrée"
+            }}</ng-template>
+            <ng-template aeCell="choice" let-pupil>
+              @if (pupil.choice) {
+                {{ store.nameAll(pupil.choice.subjectIds) }}
+              } @else {
+                <strong class="flex items-center gap-1.5"
+                  ><ae-icon name="circle-dashed" size="sm" />Aucun vœu</strong
+                >
+              }
+            </ng-template>
+            <ng-template aeCell="edit" let-pupil>
+              <button
+                aeIconButton
+                size="sm"
+                icon="pencil-simple"
+                [label]="'Modifier les vœux de ' + listedName(pupil)"
+                (click)="edit(pupil)"
+              ></button>
+            </ng-template>
+          </ae-data-table>
+        } @else {
+          <ul aeLines aria-label="Élèves et vœux">
+            @for (pupil of rows(); track pupil.id) {
+              <li aeLine>
+                <span aeLineText>
+                  <strong>{{ listedName(pupil) }}</strong>
+                  <span class="ae-small ae-muted">{{
+                    pupil.formerClass?.name ?? "Arrive à la rentrée"
+                  }}</span>
+                  <span class="ae-ui">{{
+                    pupil.choice
+                      ? store.nameAll(pupil.choice.subjectIds)
+                      : "Aucun vœu"
+                  }}</span>
+                </span>
+              </li>
+            } @empty {
+              <li aeLine>Aucun élève ne correspond.</li>
+            }
+          </ul>
+          <p class="ae-small ae-muted">
+            Les vœux se modifient sur un écran plus large.
+          </p>
+        }
+        <p class="flex items-center gap-3">
+          <span class="ae-ui ae-muted" role="status">{{
+            counted(found().length, "élève")
+          }}</span>
+          @if (rows().length < found().length) {
+            <button
+              aeButton
+              variant="quiet"
+              size="sm"
+              (click)="isWhole.set(true)"
+            >
+              Voir les {{ found().length - rows().length }} autres élèves
+            </button>
+          }
+        </p>
+      </section>
+      <aside class="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+        @if (isWide() && chosen().length) {
+          <section class="ae-card" aria-label="Élèves cochés">
+            <div class="flex items-center justify-between gap-3">
+              <h2 class="ae-heading" role="status">
+                {{ counted(chosen().length, "élève coché", "élèves cochés") }}
+              </h2>
+              <button
+                aeButton
+                variant="quiet"
+                size="sm"
+                (click)="chosenIds.set([])"
+              >
+                Tout décocher
+              </button>
+            </div>
+            <p class="ae-ui ae-muted">{{ chosenNames() }}</p>
+            @if (change.problem(); as text) {
+              <ae-banner tone="danger">{{ text }}</ae-banner>
+            }
+            <ae-toggle-tiles
+              label="Leurs spécialités"
+              [tiles]="tiles()"
+              [most]="most()"
+              [(value)]="subjectIds"
+            />
+            @if (otherSubjects().length) {
+              <select
+                #other
+                aeInput
+                aria-label="Ajouter une autre matière"
+                (change)="addTile(other)"
+              >
+                <option value="">Une autre matière…</option>
+                @for (one of otherSubjects(); track one.id) {
+                  <option [value]="one.id">{{ one.name }}</option>
+                }
+              </select>
+            }
+            @if (replaced()) {
+              <ae-warning class="ae-ui" iconSize="sm" iconWeight="fill">{{
+                replaced() > 1
+                  ? replaced() +
+                    " élèves ont déjà des vœux. Ils seront remplacés."
+                  : "Un élève a déjà des vœux. Ils seront remplacés."
+              }}</ae-warning>
+            }
+            @if (subjectIds().length === most()) {
+              <button
+                aeButton
+                block
+                variant="primary"
+                [loading]="change.sending()"
+                (click)="save()"
+              >
+                Donner ces spécialités à
+                {{ counted(chosen().length, "élève") }}
+              </button>
+            } @else {
+              <p class="ae-ui ae-muted">
+                Choisissez {{ most() }} spécialités pour les enregistrer.
+              </p>
+            }
+          </section>
+        }
+        <section class="flex flex-col gap-3" aria-label="Les combinaisons">
+          <div>
+            <h2 class="ae-heading">Les combinaisons</h2>
+            <p class="ae-ui ae-muted">
+              Choisissez-en une pour voir ses élèves.
+            </p>
+          </div>
+          @for (part of parts(); track part.heading) {
+            <div class="flex flex-col gap-2">
+              <h3 class="ae-ui ae-strong">{{ part.heading }}</h3>
+              @if (part.hint) {
+                <ae-warning class="ae-small" iconSize="sm">{{
+                  part.hint
+                }}</ae-warning>
+              }
+              <ul aeLines [attr.aria-label]="part.heading">
+                @for (one of part.list; track one.key) {
+                  <li>
+                    <button
+                      aeLine
+                      class="w-full text-left"
+                      [attr.aria-pressed]="one.key === combination()"
+                      (click)="showCombination(one.key)"
+                    >
+                      <span aeLineText>{{ one.name }}</span>
+                      <strong class="ae-ui ae-num">{{
+                        counted(one.count, "élève")
+                      }}</strong>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          } @empty {
+            <p class="ae-ui ae-muted">
+              Elles apparaîtront avec les premiers vœux.
+            </p>
+          }
+        </section>
+      </aside>
+    </div>
+  }
+</gadia-groups-frame>

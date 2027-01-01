@@ -1,0 +1,156 @@
+<gadia-groups-frame page="reglages">
+  @if (!lines().length) {
+    <ae-empty-state
+      icon="clipboard-text"
+      heading="Aucun élève n’a encore choisi ses matières"
+    >
+      Il faut les vœux pour savoir combien de groupes ouvrir.
+      <a
+        aeActions
+        aeButton
+        variant="primary"
+        routerLink="/annee/preparer/groupes/voeux"
+        queryParamsHandling="preserve"
+        >Saisir les vœux</a
+      >
+    </ae-empty-state>
+  } @else {
+    @if (solverProblem(); as text) {
+      <ae-banner
+        tone="warning"
+        heading="Le calcul automatique n’a pas pu proposer de groupes."
+      >
+        {{ text }} Vos réglages sont gardés, et vous pouvez tout faire à la
+        main.
+      </ae-banner>
+    }
+    @if (change.problem(); as text) {
+      <ae-banner tone="danger">{{ text }}</ae-banner>
+    }
+    <ae-card heading="Nombre de blocs">
+      <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p class="ae-ui ae-muted flex-[1_1_20rem]">
+          Les groupes d’un même bloc ont cours en même temps.
+        </p>
+        <div class="flex flex-col gap-1 md:items-end">
+          <ae-segmented-control
+            label="Nombre de blocs"
+            [options]="blockOptions"
+            [value]="'' + blocks()"
+            (valueChange)="setBlocks($event)"
+          />
+          <p class="ae-small ae-muted" role="status">{{ blocksHint() }}</p>
+        </div>
+      </div>
+    </ae-card>
+    <section class="flex flex-col gap-3" aria-label="Réglages par matière">
+      <div>
+        <h2 class="ae-heading">Par spécialité</h2>
+        <p class="ae-ui ae-muted">
+          « En même temps » : combien de groupes peuvent avoir cours à la même
+          heure. C’est souvent le nombre de professeurs.
+        </p>
+      </div>
+      <div
+        class="ae-tablewrap"
+        role="region"
+        tabindex="0"
+        aria-label="Taille des groupes"
+      >
+        <table class="ae-table min-w-[760px]">
+          <thead>
+            <tr>
+              <th scope="col">Matière</th>
+              <th scope="col" class="is-num">Élèves</th>
+              @for (box of boxes; track box.key) {
+                <th scope="col">{{ box.label }}</th>
+              }
+              <th scope="col">Il faut au moins</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of lines(); track line.id) {
+              <tr>
+                <td>
+                  <span class="flex items-center gap-2.5">
+                    <ae-subject-mark [color]="store.subjectColor(line.id)" />
+                    <strong>{{ line.name }}</strong>
+                  </span>
+                </td>
+                <td class="is-num">{{ line.count }}</td>
+                @for (box of boxes; track box.key) {
+                  <td>
+                    <input
+                      #typed
+                      aeInput
+                      class="w-[68px]"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [attr.aria-label]="box.name + ', ' + line.name"
+                      [attr.aria-invalid]="!line.draft[box.key] || null"
+                      [value]="line.draft[box.key] ?? ''"
+                      (input)="write(line.id, box.key, typed)"
+                    />
+                  </td>
+                }
+                <td>
+                  @if (line.need.isProblem) {
+                    <ae-warning class="ae-ui" iconSize="sm" iconWeight="fill">{{
+                      line.need.text
+                    }}</ae-warning>
+                  } @else {
+                    {{ line.need.text }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section
+      class="ae-card flex-row flex-wrap items-center gap-x-5 gap-y-3"
+      aria-label="Faire les groupes"
+    >
+      @if (isSearching()) {
+        <div class="flex flex-[1_1_20rem] flex-col gap-2" role="status">
+          <strong>Gadia cherche la meilleure répartition</strong>
+          <span class="ae-ui ae-muted">Encore quelques secondes.</span>
+          <ae-progress label="Recherche en cours" />
+        </div>
+      } @else if (blocker(); as one) {
+        <ae-warning class="flex-[1_1_20rem]" iconWeight="fill" role="status"
+          ><span class="flex flex-col"
+            ><strong>{{ one.heading }}</strong
+            ><span class="ae-ui ae-muted">{{ one.detail }}</span></span
+          ></ae-warning
+        >
+      } @else {
+        <div class="flex flex-[1_1_20rem] flex-col">
+          <strong>Tout est réglé</strong>
+          <span class="ae-ui ae-muted">{{
+            store.electives()?.plan
+              ? "De nouveaux groupes prendront la place de ceux qui sont proposés. Rien n’est créé à cette étape."
+              : "Gadia propose, vous décidez. Rien n’est créé à cette étape."
+          }}</span>
+        </div>
+        <button
+          aeButton
+          variant="quiet"
+          [disabled]="change.sending()"
+          (click)="make('hand')"
+        >
+          Faire les groupes à la main
+        </button>
+        <button
+          aeButton
+          variant="primary"
+          [disabled]="change.sending()"
+          (click)="make('solver')"
+        >
+          Proposer des groupes
+        </button>
+      }
+    </section>
+  }
+</gadia-groups-frame>

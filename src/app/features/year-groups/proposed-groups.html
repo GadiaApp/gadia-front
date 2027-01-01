@@ -1,0 +1,318 @@
+<gadia-groups-frame page="proposes">
+  @if (created(); as text) {
+    <ae-banner tone="success" [heading]="text">
+      Les enseignements n’ont pas encore de professeur. L’année en cours n’a pas
+      changé.
+      <a
+        aeActions
+        aeButton
+        size="sm"
+        routerLink="/enseignements"
+        [queryParams]="{ annee: store.year()?.id, voir: 'sans' }"
+        >Choisir les professeurs</a
+      >
+    </ae-banner>
+  }
+  @if (!plan() && !created()) {
+    <ae-empty-state icon="users-three" heading="Aucun groupe proposé">
+      Réglez la taille des groupes, puis demandez une proposition ou faites-les
+      à la main.
+      <a
+        aeActions
+        aeButton
+        variant="primary"
+        routerLink="/annee/preparer/groupes/reglages"
+        queryParamsHandling="preserve"
+        >Régler les groupes</a
+      >
+    </ae-empty-state>
+  } @else if (plan()) {
+    @if (changes().length) {
+      <ae-banner
+        tone="warning"
+        [heading]="
+          changes().length > 1
+            ? 'À recalculer : ' + changes().length + ' vœux ont changé.'
+            : 'À recalculer : un vœu a changé.'
+        "
+      >
+        <ul>
+          @for (text of changes().slice(0, 5); track text) {
+            <li>{{ text }}</li>
+          }
+        </ul>
+        Cette proposition ne le sait pas.
+        <a
+          aeActions
+          aeButton
+          size="sm"
+          variant="primary"
+          routerLink="/annee/preparer/groupes/reglages"
+          queryParamsHandling="preserve"
+          >Recalculer</a
+        >
+      </ae-banner>
+    }
+    @if (change.problem() && openPupilId() === null) {
+      <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+    }
+    <div class="flex flex-wrap items-center gap-4">
+      <ae-counts class="min-w-0 flex-[1_1_28rem]" [counts]="counts()" />
+      <div class="flex flex-wrap gap-2">
+        <a
+          aeButton
+          variant="quiet"
+          routerLink="/annee/preparer/groupes/reglages"
+          queryParamsHandling="preserve"
+          >Changer les réglages</a
+        >
+        @if (!changes().length && counts()[0].count) {
+          <button aeButton variant="primary" (click)="openCreation()">
+            Créer les groupes
+          </button>
+        }
+      </div>
+    </div>
+    @if (!groups().length) {
+      <ae-banner tone="info" heading="Vous faites les groupes à la main.">
+        Ajoutez d’abord les groupes de chaque bloc. Les élèves qui ont une place
+        possible le diront ensuite.
+      </ae-banner>
+    } @else if (unplaced().length) {
+      <section class="flex flex-col gap-3" aria-label="Élèves sans place">
+        <h2 class="ae-heading">
+          <ae-warning iconWeight="fill"
+            >{{ counted(unplaced().length, "élève") }} sans place</ae-warning
+          >
+        </h2>
+        <ul aeLines layout="roomy" aria-label="Élèves sans place">
+          @for (one of unplaced(); track one.id) {
+            <li aeLine>
+              <span aeLineText>
+                <strong>{{ one.name }}</strong>
+                <span class="ae-ui ae-muted"
+                  >{{ one.className }}. {{ one.subjects }}</span
+                >
+              </span>
+              <span class="ae-ui flex-[1_1_16rem]">{{ one.reasonText }}</span>
+              @if (one.hasPlace) {
+                <button
+                  aeButton
+                  size="sm"
+                  [attr.aria-label]="'Voir les places de ' + one.name"
+                  (click)="showPupil(one.id)"
+                >
+                  Voir les places
+                </button>
+              } @else if (one.openingText) {
+                <button
+                  aeButton
+                  size="sm"
+                  [disabled]="change.sending()"
+                  (click)="addFor(one)"
+                >
+                  {{ one.openingText }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    } @else if (!changes().length) {
+      <p class="ae-ui flex items-center gap-2" role="status">
+        <ae-icon name="check-circle" weight="fill" class="text-success" />
+        <span
+          ><strong>Tout le monde a une place.</strong> Ouvrez un groupe pour
+          voir ses élèves ou en changer un.</span
+        >
+      </p>
+    }
+    <section
+      class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3"
+      aria-label="Groupes par bloc"
+    >
+      @for (column of columns(); track column.block) {
+        <div class="ae-card">
+          <div>
+            <h2 class="ae-heading">{{ column.heading }}</h2>
+            <p class="ae-ui ae-muted">{{ column.detail }}</p>
+          </div>
+          @if (column.groups.length) {
+            <ul aeLines [attr.aria-label]="column.heading">
+              @for (group of column.groups; track group.rank) {
+                <li>
+                  <button
+                    aeLine
+                    class="w-full text-left"
+                    [attr.aria-expanded]="
+                      group.rank === openRank() && openPupilId() === null
+                    "
+                    (click)="showGroup(group.rank)"
+                  >
+                    <ae-subject-mark [color]="group.color" />
+                    <span aeLineText>
+                      <strong>{{ group.name }}</strong>
+                      @if (group.room.isLow) {
+                        <ae-warning class="ae-small" iconSize="sm">{{
+                          group.room.text
+                        }}</ae-warning>
+                      } @else {
+                        <span class="ae-small ae-muted">{{
+                          group.room.text
+                        }}</span>
+                      }
+                    </span>
+                    <strong class="ae-ui ae-num">{{
+                      counted(group.count, "élève")
+                    }}</strong>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ae-ui ae-muted">Aucun groupe dans ce bloc.</p>
+          }
+          <select
+            #added
+            aeInput
+            [attr.aria-label]="
+              'Ajouter un groupe au bloc ' + (column.block + 1)
+            "
+            [disabled]="change.sending()"
+            (change)="addFrom(added, column.block)"
+          >
+            <option value="">Ajouter un groupe</option>
+            @for (one of offered(); track one.id) {
+              <option [value]="one.id">{{ one.name }}</option>
+            }
+          </select>
+        </div>
+      }
+    </section>
+    <ae-side-panel
+      [heading]="panel().heading"
+      [subtitle]="panel().subtitle"
+      [open]="!!openGroup() || openPupilId() !== null"
+      (openChange)="$event || closePanel()"
+    >
+      @if (openPupilId() !== null) {
+        <div class="flex flex-col gap-4">
+          <div>
+            <h3 class="ae-subheading">
+              {{ isPlaced() ? "Changer de groupe" : "Lui trouver une place" }}
+            </h3>
+            <p class="ae-ui ae-muted">Seuls les choix possibles s’affichent.</p>
+          </div>
+          @if (change.problem(); as text) {
+            <ae-banner tone="danger">{{ text }}</ae-banner>
+          }
+          @if (places() === null) {
+            <p class="ae-ui ae-muted" role="status">Recherche des places…</p>
+          } @else if (placeOptions().length) {
+            <ae-choice-list
+              cards
+              label="Choix possibles"
+              [options]="placeOptions()"
+              [(value)]="placeIndex"
+            />
+          } @else {
+            <ae-banner tone="info" heading="Aucun choix possible">
+              Aucun autre groupe n’a de place à une heure libre.
+            </ae-banner>
+          }
+          <div class="flex flex-wrap gap-2">
+            @if (placeIndex() !== null) {
+              <button
+                aeButton
+                variant="primary"
+                [loading]="change.sending()"
+                (click)="move()"
+              >
+                {{ isPlaced() ? "Changer de groupe" : "Placer" }}
+              </button>
+            }
+            @if (openGroup()) {
+              <button aeButton (click)="backToGroup()">Retour au groupe</button>
+            }
+          </div>
+        </div>
+      } @else if (openGroup(); as group) {
+        <div class="flex flex-col gap-4">
+          @if (members().length) {
+            <p class="ae-ui ae-muted">{{ memberClasses() }}</p>
+            <ul aeLines aria-label="Élèves du groupe">
+              @for (one of members(); track one.id) {
+                <li aeLine>
+                  <span aeLineText>
+                    <strong class="ae-ui">{{ one.name }}</strong>
+                    <span class="ae-small ae-muted">{{ one.className }}</span>
+                  </span>
+                  <button
+                    aeButton
+                    size="sm"
+                    variant="quiet"
+                    [attr.aria-label]="'Changer ' + one.name + ' de groupe'"
+                    (click)="showPupil(one.id)"
+                  >
+                    Changer
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="ae-ui">Aucun élève pour l’instant.</p>
+            <button
+              aeButton
+              variant="danger-quiet"
+              icon="trash"
+              class="self-start"
+              [loading]="change.sending()"
+              (click)="removeGroup(group.rank)"
+            >
+              Retirer ce groupe vide
+            </button>
+          }
+        </div>
+      }
+    </ae-side-panel>
+    <ae-modal heading="Créer les groupes ?" [(open)]="isCreating">
+      <div class="flex flex-col gap-5">
+        @if (creation.problem(); as text) {
+          <ae-banner tone="danger">{{ text }}</ae-banner>
+        }
+        <ae-effects heading="Ce qui va être créé" [effects]="effects()" />
+        @for (one of taken(); track one.rank) {
+          <div class="flex flex-col gap-2">
+            <h3 class="ae-subheading">
+              « {{ one.name }} » existe déjà et a
+              {{ counted(one.takenBy, "élève") }}
+            </h3>
+            <ae-choice-list
+              cards
+              [label]="'Que faire de ' + one.name"
+              [options]="takenOptions(one)"
+              [value]="answers()[one.rank] ?? null"
+              (valueChange)="answer(one.rank, $event)"
+            />
+          </div>
+        }
+        <ae-note class="ae-ui" icon="shield-check"
+          ><strong>L’année en cours ne change pas.</strong> Vous pourrez encore
+          tout corriger avant le {{ start() }}.</ae-note
+        >
+      </div>
+      <ng-container aeFooter>
+        <button aeButton (click)="isCreating.set(false)">Pas maintenant</button>
+        <button
+          aeButton
+          variant="primary"
+          [disabled]="lacksAnswer()"
+          [loading]="creation.sending()"
+          (click)="create()"
+        >
+          Créer les groupes
+        </button>
+      </ng-container>
+    </ae-modal>
+  }
+</gadia-groups-frame>

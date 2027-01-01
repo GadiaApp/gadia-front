@@ -449,6 +449,30 @@ export const routes: Routes = [
       (await import('@features/next-year/place-pupils')).PlacePupils,
   },
   {
+    path: 'annee/preparer/groupes/voeux',
+    title: 'Vœux',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'pupil.enrol' },
+    loadComponent: async () =>
+      (await import('@features/year-groups/pupil-choices')).PupilChoices,
+  },
+  {
+    path: 'annee/preparer/groupes/reglages',
+    title: 'Réglages des groupes',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'class.manage' },
+    loadComponent: async () =>
+      (await import('@features/year-groups/group-settings')).GroupSettings,
+  },
+  {
+    path: 'annee/preparer/groupes/proposes',
+    title: 'Groupes proposés',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'class.manage' },
+    loadComponent: async () =>
+      (await import('@features/year-groups/proposed-groups')).ProposedGroups,
+  },
+  {
     path: 'classes/importer',
     title: 'Importer',
     canActivate: [signedInGuard, abilityGuard],

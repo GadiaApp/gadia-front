@@ -18,6 +18,7 @@ const CAPABILITIES = {
     { code: "previous_changes", weight: 4 },
   ],
   protections: ["students", "teachers"],
+  preparations: ["electives"],
   limits: {
     calculationSeconds: 1800,
     repairMilliseconds: 3000,
@@ -284,6 +285,23 @@ function repair({ problem, currentTimetable, pastSlots }) {
   };
 }
 
+/** One group of each subject in the block of its rank: enough for a few pupils who chose the same. */
+function makeElectives({ blocks, subjects, choices }) {
+  const groups = subjects.map(({ id }, rank) => ({
+    subjectId: id,
+    block: rank % blocks,
+  }));
+  const shares = choices.map(({ id, size, subjectIds }) => {
+    const ranks = subjectIds.map((subjectId) =>
+      groups.findIndex((group) => group.subjectId === subjectId),
+    );
+    const used = new Set(ranks.map((rank) => groups[rank].block));
+    const isPossible = used.size === ranks.length;
+    return { choiceId: id, size, groups: isPossible ? ranks : [] };
+  });
+  return { groups, shares };
+}
+
 function answer(method, path, text) {
   if (path === "/mode") {
     mode = text;
@@ -291,6 +309,7 @@ function answer(method, path, text) {
   }
   if (path === "/v1/capabilities") return [200, CAPABILITIES];
   if (path === "/v1/checks") return [200, { explanations: [] }];
+  if (path === "/v1/electives") return [200, makeElectives(JSON.parse(text))];
   if (path === "/v1/repairs") return [200, repair(JSON.parse(text))];
   if (path === "/v1/calculations") {
     const { id, problem, previousTimetable } = JSON.parse(text);

@@ -87,6 +87,7 @@ export class YearChecklist {
     const state = this.state();
     return [
       this.describePlaces(state),
+      this.describeSpecialties(),
       this.describePupils(state),
       this.describeCourses(state),
       this.describeAccounts(state),
@@ -106,6 +107,21 @@ export class YearChecklist {
         link: '/classes',
         query: { annee: this.yearId() },
         isMain: !classes,
+      },
+    };
+  }
+
+  private describeSpecialties(): Step {
+    return {
+      icon: 'clipboard-text',
+      name: 'Groupes de spécialité',
+      state: 'Vœux des élèves, puis groupes',
+      detail: 'Gadia propose des groupes d’après les vœux, et vous décidez.',
+      action: {
+        label: 'Voir les vœux',
+        link: '/annee/preparer/groupes/voeux',
+        query: { annee: this.yearId() },
+        isMain: false,
       },
     };
   }
