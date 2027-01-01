@@ -14,6 +14,7 @@ import {
   AeActions,
   AeBanner,
   AeButton,
+  AeChecklist,
   AeChecklistItem,
   AeEmptyState,
   AeFileDrop,
@@ -57,6 +58,7 @@ interface Refusal {
     AeActions,
     AeBanner,
     AeButton,
+    AeChecklist,
     AeChecklistItem,
     AeEmptyState,
     AeFileDrop,
@@ -91,6 +93,7 @@ export class FormScans {
   protected readonly isDone = computed(
     () =>
       !this.store.isReading() &&
+      !this.store.scans().some(({ state }) => state === 'failed') &&
       this.store.scans().some(({ state }) => state === 'read'),
   );
 

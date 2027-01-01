@@ -77,7 +77,7 @@ const WAIT_MS = 700;
         <h2 id="form-return" class="ae-heading">Le retour des feuilles</h2>
         <ae-field
           label="À rendre à qui"
-          help="Par exemple : votre professeur principal."
+          help="Par exemple : au professeur principal."
         >
           <input
             #to

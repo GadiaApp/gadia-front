@@ -90,7 +90,7 @@ export const sentDraft = (draft: FormDraft) => ({
 const REVIEWS: [ReviewReason, string][] = [
   [
     'versions',
-    'Cette feuille est revenue plusieurs fois, et ce n’est pas pareil.',
+    'Il y a plusieurs réponses pour cette feuille. Choisissez la bonne.',
   ],
   ['attached', 'Gadia n’a pas pu lire les cases. Recopiez-les.'],
   ['count', 'Il n’y a pas le bon nombre de cases noircies.'],
@@ -99,7 +99,7 @@ const REVIEWS: [ReviewReason, string][] = [
 ];
 
 const SHORT_REVIEWS: Record<ReviewReason, string> = {
-  versions: 'Plusieurs versions',
+  versions: 'Plusieurs réponses',
   attached: 'Rattachée à la main',
   count: 'Pas le bon nombre de cases',
   doubt: 'Case douteuse',

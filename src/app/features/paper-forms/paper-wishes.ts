@@ -18,7 +18,7 @@ import {
   AeCard,
   AeChoiceCard,
 } from '@gadia/aether-ui';
-import { of, Subscription, switchMap } from 'rxjs';
+import { map, Observable, of, Subscription, switchMap } from 'rxjs';
 
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { injectChange } from '@shared/change';
@@ -34,6 +34,19 @@ import {
 } from './form-texts';
 
 type Kept = 'known' | 'paper';
+
+/** Equal only when the same pupils have the same wishes to compare */
+const describeNews = (form: PaperForm) => {
+  const { fresh, different } = compareChoices(form);
+  return JSON.stringify(
+    [...fresh, ...different].map(({ id, choice, sheet }) => [
+      id,
+      choice?.levelId,
+      choice?.subjectIds,
+      sheet.answerIds,
+    ]),
+  );
+};
 
 /**
  * Above the wishes of a level: asks them on paper, tells where the sheets are, then writes what they
@@ -68,7 +81,18 @@ export class PaperWishes {
         .map(({ sheet }) => sheet) ?? [],
   );
   protected readonly waitingCount = computed(
-    () => this.sheets().filter(({ state }) => state === 'review').length,
+    () =>
+      this.sheets().filter(
+        ({ state, isOwnFamily }) => state === 'review' && !isOwnFamily,
+      ).length,
+  );
+
+  /** These wait for a colleague, and hold back nobody else */
+  protected readonly familyCount = computed(
+    () =>
+      this.sheets().filter(
+        ({ state, isOwnFamily }) => state !== 'missing' && isOwnFamily,
+      ).length,
   );
   protected readonly returnedCount = computed(
     () => this.sheets().filter(({ state }) => state !== 'missing').length,
@@ -88,6 +112,10 @@ export class PaperWishes {
     () => this.different().filter(({ id }) => !this.decisions()[id]).length,
   );
 
+  protected readonly writtenCount = computed(
+    () => this.freshCount() + this.idsOf('paper').length,
+  );
+
   private reading = Subscription.EMPTY;
 
   constructor() {
@@ -102,7 +130,7 @@ export class PaperWishes {
     inject(DestroyRef).onDestroy(() => this.reading.unsubscribe());
   }
 
-  protected load() {
+  load() {
     this.reading.unsubscribe();
     this.problem.set('');
     this.decisions.set({});
@@ -111,7 +139,9 @@ export class PaperWishes {
       .call('forms.index', { params: { id: this.yearId() } })
       .pipe(
         switchMap((forms) => {
-          const last = forms.filter((form) => form.levelId === levelId).at(-1);
+          const own = forms.filter((form) => form.levelId === levelId);
+          const last =
+            own.filter(({ printedAt }) => printedAt).at(-1) ?? own.at(-1);
           if (!last) return of(null);
           return this.api.call('forms.show', { params: { id: last.id } });
         }),
@@ -136,27 +166,53 @@ export class PaperWishes {
     return (ids ?? []).map(this.subjectName()).join(', ');
   }
 
+  /**
+   * The wishes are compared once more just before: a decision about a wish that changed since then
+   * would erase another one.
+   */
   protected save() {
     const form = this.form();
     if (!form || this.leftCount()) return;
-    const idsOf = (kept: Kept) =>
-      this.different()
-        .filter(({ id }) => this.decisions()[id] === kept)
-        .map(({ id }) => id);
-    const call = this.api.call('form_scans.save', {
-      params: { id: form.id },
-      body: { replacedIds: idsOf('paper'), keptIds: idsOf('known') },
-    });
+    const params = { id: form.id };
+    const body = {
+      replacedIds: this.idsOf('paper'),
+      keptIds: this.idsOf('known'),
+    };
+    const call = this.api
+      .call('forms.show', { params })
+      .pipe(
+        switchMap((now): Observable<PaperForm | number> =>
+          describeNews(now) === describeNews(form)
+            ? this.api
+                .call('form_scans.save', { params, body })
+                .pipe(map(({ savedCount }) => savedCount))
+            : of(now),
+        ),
+      );
     this.change.send(
       call,
-      ({ savedCount }) => {
-        this.load();
-        this.saved.emit(savedCount);
+      (result) => {
+        if (typeof result === 'number') {
+          this.load();
+          this.saved.emit(result);
+          return;
+        }
+        this.decisions.set({});
+        this.form.set(result);
+        this.change.problem.set(
+          'Des vœux ont changé entre-temps. Rien n’est enregistré : vérifiez, puis recommencez.',
+        );
       },
       (failure) => {
         if (failure.code === 'E_CHOICES_DIFFER') this.load();
         return describeFormFailure(failure);
       },
     );
+  }
+
+  private idsOf(kept: Kept) {
+    return this.different()
+      .filter(({ id }) => this.decisions()[id] === kept)
+      .map(({ id }) => id);
   }
 }

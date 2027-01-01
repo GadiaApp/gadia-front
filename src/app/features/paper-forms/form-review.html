@@ -6,25 +6,34 @@
       </ae-banner>
     } @else if (isOver()) {
       <ae-empty-state
-        [icon]="left() ? 'users' : 'check-circle'"
+        [icon]="left().length || familyCount() ? 'users' : 'check-circle'"
         tone="neutral"
         [heading]="
-          left()
-            ? 'Vous avez relu tout ce que vous pouviez'
-            : 'Il n’y a plus rien à relire'
+          left().length
+            ? counted(
+                left().length,
+                'feuille reste à relire',
+                'feuilles restent à relire'
+              )
+            : 'Vous n’avez plus rien à relire'
         "
       >
-        @if (left(); as total) {
-          {{ counted(total, "feuille attend", "feuilles attendent") }} une autre
-          personne. Personne ne relit la feuille de sa propre famille.
-        } @else {
+        @if (skippedCount(); as total) {
+          Vous en avez mis {{ total }} de côté.
+        }
+        @if (familyCount(); as total) {
+          {{ counted(total, "feuille attend", "feuilles attendent") }} un
+          collègue : personne ne relit la feuille de sa propre famille.
+        } @else if (!left().length) {
           Le compte des pages est à jour.
         }
         <ng-container aeActions>
-          <a
-            aeButton
-            variant="primary"
-            [routerLink]="['/questionnaires', form.id, 'resultats']"
+          @if (left().length) {
+            <button aeButton variant="primary" (click)="resume()">
+              Continuer la relecture
+            </button>
+          }
+          <a aeButton [routerLink]="['/questionnaires', form.id, 'resultats']"
             >Voir les résultats</a
           >
           <a aeButton [routerLink]="['/questionnaires', form.id, 'pages']"
@@ -80,6 +89,19 @@
           }
           <div class="flex flex-wrap items-start gap-6">
             <div class="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
+              @if (formerIds(); as ids) {
+                <ae-card spacing="tight" heading="Déjà enregistrée" [level]="3">
+                  <p class="ae-ui">{{ nameAll(ids) }}</p>
+                  <button
+                    aeButton
+                    size="sm"
+                    class="self-start"
+                    (click)="choose(ids)"
+                  >
+                    Garder cette réponse
+                  </button>
+                </ae-card>
+              }
               @if (versions().length) {
                 <div class="grid items-start gap-4 md:grid-cols-2">
                   @for (one of versions(); track one.id; let index = $index) {
@@ -92,22 +114,24 @@
                         Page {{ one.position }} de {{ one.scanName }}
                       </p>
                       <ae-picture-region
-                        missing="L’image de cette page n’est plus gardée."
+                        [missing]="missingOf(one)"
                         [src]="'/api/form-pages/' + one.id + '/picture'"
                         [alt]="'Version ' + (index + 1) + ' : ' + describe(one)"
                         [marks]="marksOf(one)"
                       />
                       <p class="ae-ui">{{ describe(one) }}</p>
-                      <button
-                        aeButton
-                        size="sm"
-                        [attr.aria-label]="
-                          'Reprendre la version ' + (index + 1)
-                        "
-                        (click)="take(one)"
-                      >
-                        Reprendre cette version
-                      </button>
+                      @if (one.boxes) {
+                        <button
+                          aeButton
+                          size="sm"
+                          [attr.aria-label]="
+                            'Reprendre la version ' + (index + 1)
+                          "
+                          (click)="take(one)"
+                        >
+                          Reprendre cette version
+                        </button>
+                      }
                       @if (one.isLinkedByHand) {
                         <button
                           aeButton
@@ -131,7 +155,7 @@
                 @if (closeUp(); as zoom) {
                   <figure class="flex flex-col gap-1.5">
                     <ae-picture-region
-                      missing="L’image de cette page n’est plus gardée."
+                      [missing]="missingOf(shown)"
                       [src]="'/api/form-pages/' + shown.id + '/picture'"
                       [alt]="'La case ' + zoom.name + ', agrandie'"
                       [region]="zoom.area"
@@ -144,7 +168,7 @@
                 @if (signature(); as area) {
                   <figure class="flex flex-col gap-1.5">
                     <ae-picture-region
-                      missing="L’image de cette page n’est plus gardée."
+                      [missing]="missingOf(shown)"
                       alt="Le cadre de la signature, agrandi"
                       [src]="'/api/form-pages/' + shown.id + '/picture'"
                       [region]="area"
@@ -155,7 +179,7 @@
                   </figure>
                 }
                 <ae-picture-region
-                  missing="L’image de cette page n’est plus gardée."
+                  [missing]="missingOf(shown)"
                   [src]="'/api/form-pages/' + shown.id + '/picture'"
                   [alt]="
                     'Scan de la feuille de ' +
@@ -194,7 +218,8 @@
                 [doubtful]="doubtful()"
                 [columns]="1"
                 [keys]="hasKeys()"
-                [(value)]="subjectIds"
+                [value]="subjectIds()"
+                (valueChange)="tick($event)"
               />
               <p class="ae-ui" role="status">{{ summary() }}</p>
               <div class="flex flex-wrap gap-2">
@@ -234,6 +259,19 @@
           </div>
         } @else if (!change.problem()) {
           <ae-skeleton-rows [rows]="8" />
+        } @else {
+          <div class="flex flex-wrap gap-2">
+            <button aeButton (click)="skip()">Passer cette feuille</button>
+            <button
+              aeButton
+              variant="quiet"
+              icon="arrow-left"
+              [disabled]="!position()"
+              (click)="goBack()"
+            >
+              Précédente
+            </button>
+          </div>
         }
         <ae-shortcut-bar [shortcuts]="shortcuts" [(active)]="hasKeys" />
       </section>

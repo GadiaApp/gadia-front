@@ -363,6 +363,40 @@ describe('Forms on paper', () => {
     });
   });
 
+  it('chooses nothing by itself between a typed answer and the paper', async () => {
+    await open(
+      'relecture',
+      form([pupil('u1', 'Colin', { sheet: waiting('s1') })]),
+    );
+    const typed = { review: ['versions'], answerIds: ['maths', 'arts'] };
+    await app.answer('/api/form-sheets/s1', opened('s1', typed));
+    expect(app.text()).toContain('Mathématiques, Arts plastiques');
+    await press('Enter');
+    app.http.expectNone('/api/form-sheets/s1/answer');
+    await app.click('Garder cette réponse');
+    await press('Enter');
+    expect(sent('/api/form-sheets/s1/answer', 'PUT')).toEqual({
+      version: 4,
+      subjectIds: ['maths', 'arts'],
+    });
+  });
+
+  it('comes back to the sheets before the one that was asked', async () => {
+    const sheets = ['s1', 's2'].map((id) =>
+      pupil(id, id, { sheet: waiting(id) }),
+    );
+    await open('relecture', form(sheets), [], '?feuille=s2');
+    await app.answer('/api/form-sheets/s2', opened('s2'));
+    await press('n');
+    await app.answer('/api/form-sheets/s1', opened('s1'));
+    await press('n');
+    await reload(form(sheets));
+    expect(app.text()).toContain('2 feuilles restent à relire');
+    await app.click('Continuer la relecture');
+    await app.answer('/api/form-sheets/s1', opened('s1'));
+    expect(app.text()).toContain('Feuille 1 sur 2');
+  });
+
   it('opens a settled sheet to correct it, but not one of the family', async () => {
     const own = { ...SHEET, id: 's2', isOwnFamily: true, answerIds: null };
     await open(
@@ -375,7 +409,7 @@ describe('Forms on paper', () => {
       '?feuille=s2',
     );
     app.http.expectNone('/api/form-sheets/s2');
-    expect(app.text()).toContain('Il n’y a plus rien à relire');
+    expect(app.text()).toContain('Vous n’avez plus rien à relire');
   });
 
   it('types the answer of a sheet that never came back', async () => {
@@ -394,7 +428,7 @@ describe('Forms on paper', () => {
   it('counts the answers that can be read', async () => {
     await open('resultats', form([pupil('u1', 'Colin', { sheet: SHEET })]));
     expect(app.text()).toContain('1 réponse, 2 cases par élève.');
-    expect(app.text()).toContain('1 réponse n’est pas encore dans les vœux.');
+    expect(app.text()).toContain('1 réponse n’est pas dans les vœux.');
   });
 
   it('asks which wish to keep before it writes those of the paper', async () => {
@@ -420,14 +454,12 @@ describe('Forms on paper', () => {
       plan: null,
     });
     await app.answer('/api/years/next/forms', [LINE]);
-    await app.answer(
-      '/api/forms/f1',
-      form([
-        pupil('u1', 'Colin', { sheet: SHEET, choice: known }),
-        pupil('u2', 'Denis', { sheet: { ...SHEET, id: 's2' } }),
-      ]),
-    );
-    const save = app.button('Enregistrer 2 vœux') as HTMLButtonElement;
+    const found = form([
+      pupil('u1', 'Colin', { sheet: SHEET, choice: known }),
+      pupil('u2', 'Denis', { sheet: { ...SHEET, id: 's2' } }),
+    ]);
+    await app.answer('/api/forms/f1', found);
+    const save = app.button('Enregistrer 1 vœu') as HTMLButtonElement;
     expect(save.disabled).toBeTrue();
     app.element
       .querySelector<HTMLInputElement>('input[type=radio][value=paper]')!
@@ -436,6 +468,7 @@ describe('Forms on paper', () => {
     expect(save.disabled).toBeFalse();
     save.click();
     await app.settle();
+    await app.answer('/api/forms/f1', found);
     expect(sent('/api/forms/f1/choices', 'POST')).toEqual({
       replacedIds: ['u1'],
       keptIds: [],

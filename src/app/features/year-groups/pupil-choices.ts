@@ -8,6 +8,7 @@ import {
   linkedSignal,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import {
   AeActions,
@@ -91,6 +92,7 @@ export class PupilChoices {
   private readonly toaster = inject(AeToaster);
   protected readonly store = inject(GroupsStore);
   protected readonly change = injectChange();
+  private readonly paper = viewChild(PaperWishes);
   protected readonly canUsePaper = inject(Abilities).can('form.manage');
   protected readonly isWide = isWideScreen();
   protected readonly counted = counted;
@@ -319,6 +321,7 @@ export class PupilChoices {
       );
       this.chosenIds.set(left);
       this.store.reload();
+      this.paper()?.load();
     });
   }
 

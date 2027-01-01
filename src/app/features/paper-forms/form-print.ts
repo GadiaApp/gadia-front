@@ -183,7 +183,14 @@ export class FormPrint {
         this.largeIds.set([]);
         this.store.reload();
       },
-      describeFormFailure,
+      (failure) => {
+        if (failure.code === 'E_CHANGED_MEANWHILE') {
+          this.isAsking.set(false);
+          this.store.reload();
+          return 'Ce questionnaire a changé entre-temps. Vérifiez vos choix, puis recommencez.';
+        }
+        return describeFormFailure(failure);
+      },
     );
   }
 

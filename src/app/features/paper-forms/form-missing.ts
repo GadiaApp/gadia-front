@@ -144,6 +144,7 @@ const NO_CLASS = 'Sans classe';
               [pupil]="pupil"
               (done)="finish(pupil)"
               (closed)="typed.set(null)"
+              (outdated)="renew(pupil)"
             />
           }
         }
@@ -180,6 +181,15 @@ export class FormMissing {
 
   constructor() {
     effect(() => this.store.id.set(this.id()));
+  }
+
+  protected renew(pupil: ServedPupil) {
+    this.typed.set(null);
+    this.toaster.show(
+      `La feuille de ${nameOf(pupil)} a changé entre-temps. Vérifiez si elle manque encore.`,
+      { tone: 'warning' },
+    );
+    this.store.reload();
   }
 
   protected finish(pupil: ServedPupil) {

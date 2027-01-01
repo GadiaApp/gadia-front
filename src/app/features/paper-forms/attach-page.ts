@@ -23,6 +23,10 @@ import { describeFormFailure, ScannedPage } from './form-texts';
 
 const LENGTH = 8;
 
+/** These letters are never printed: somebody who types them has seen a digit */
+const asPrinted = (code: string) =>
+  code.toUpperCase().replaceAll('O', '0').replaceAll(/[IL]/g, '1');
+
 /**
  * Gives a page that could not be read to its sheet, by the number that a person reads on it. The
  * whole page is shown: it can be upside down.
@@ -64,7 +68,7 @@ const LENGTH = 8;
           La feuille sera ensuite à relire : vous recopierez ses cases.
         </p>
         <ae-picture-region
-          missing="L’image de cette page n’est plus gardée."
+          missing="L’image de cette page ne s’affiche pas."
           [src]="'/api/form-pages/' + page().id + '/picture'"
           [alt]="'La page ' + page().position + ' du scan'"
         />
@@ -101,8 +105,17 @@ export class AttachPage {
     if (this.code().length !== LENGTH) return;
     const call = this.api.call('form_scans.attach', {
       params: { id: this.page().id },
-      body: { short: this.code() },
+      body: { short: asPrinted(this.code()) },
     });
-    this.change.send(call, () => this.done.emit(), describeFormFailure);
+    this.change.send(
+      call,
+      () => this.done.emit(),
+      (failure) =>
+        describeFormFailure(
+          failure.code === 'VALIDATION_ERROR'
+            ? { ...failure, code: 'E_SHEET_NOT_FOUND' }
+            : failure,
+        ),
+    );
   }
 }

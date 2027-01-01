@@ -80,6 +80,9 @@ export class TypeAnswer {
   readonly done = output<void>();
   readonly closed = output<void>();
 
+  /** Somebody else settled this sheet: what is shown is too old to be saved */
+  readonly outdated = output<void>();
+
   protected readonly subjectIds = signal<string[]>([]);
   protected readonly who = computed(() =>
     [listedName(this.pupil()), this.pupil().class?.name]
@@ -96,6 +99,13 @@ export class TypeAnswer {
       params: { id },
       body: { version, subjectIds: this.subjectIds() },
     });
-    this.change.send(call, () => this.done.emit(), describeFormFailure);
+    this.change.send(
+      call,
+      () => this.done.emit(),
+      (failure) => {
+        if (failure.code === 'E_CHANGED_MEANWHILE') this.outdated.emit();
+        return describeFormFailure(failure);
+      },
+    );
   }
 }

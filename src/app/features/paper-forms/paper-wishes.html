@@ -72,6 +72,12 @@
             }}. Vous choisissez pour chacun.
           </li>
         }
+        @if (familyCount(); as count) {
+          <li>
+            {{ counted(count, "feuille") }} de votre famille : un collègue s’en
+            occupe.
+          </li>
+        }
         <li>Aucun vœu déjà saisi n’est effacé sans vous.</li>
       </ul>
       @for (pupil of different(); track pupil.id) {
@@ -111,11 +117,11 @@
         <button
           aeButton
           variant="primary"
-          [disabled]="leftCount() > 0"
+          [disabled]="leftCount() > 0 || !writtenCount()"
           [loading]="change.sending()"
           (click)="save()"
         >
-          Enregistrer {{ counted(total(), "vœu", "vœux") }}
+          Enregistrer {{ counted(writtenCount(), "vœu", "vœux") }}
         </button>
         <a
           aeButton
@@ -123,6 +129,11 @@
           [routerLink]="['/questionnaires', shown.id, 'resultats']"
           >Voir les réponses</a
         >
+        @if (!leftCount() && !writtenCount()) {
+          <span class="ae-ui ae-muted"
+            >Rien à enregistrer : ces vœux restent comme ils sont.</span
+          >
+        }
         @if (leftCount(); as count) {
           <span class="ae-ui ae-muted"
             >Choisissez encore pour {{ counted(count, "élève") }}.</span

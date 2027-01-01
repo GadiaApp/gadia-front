@@ -112,7 +112,7 @@ export class FormQuestions {
     return [
       `${counted(count, 'case')} par élève`,
       isSigned ? 'signature d’un responsable demandée' : 'sans signature',
-      giveBackTo && `à rendre à ${giveBackTo}`,
+      giveBackTo && `à rendre ${giveBackTo}`,
       giveBackOn && `avant le ${formatDay(giveBackOn)}`,
     ]
       .filter(Boolean)

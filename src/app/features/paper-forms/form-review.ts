@@ -125,6 +125,24 @@ export class FormReview {
   private readonly skippedIds = signal<string[]>([]);
   protected readonly hasKeys = signal(true);
 
+  /** Until the pages are read again, these still look as if they were waiting */
+  private readonly settledIds = linkedSignal<unknown, string[]>({
+    source: this.store.form,
+    computation: () => [],
+  });
+  protected readonly left = computed(() =>
+    this.store
+      .toReview()
+      .map(({ sheet }) => sheet.id)
+      .filter((id) => !this.settledIds().includes(id)),
+  );
+  protected readonly skippedCount = computed(
+    () => this.left().filter((id) => this.skippedIds().includes(id)).length,
+  );
+  protected readonly familyCount = computed(
+    () => this.store.waiting().length - this.store.toReview().length,
+  );
+
   private readonly sheetId = computed(() => this.queue()?.[this.position()]);
   protected readonly isOver = computed(() => !!this.queue() && !this.sheetId());
   protected readonly sheet = signal<OpenSheet | null>(null);
@@ -134,9 +152,13 @@ export class FormReview {
         ?.class?.name,
   );
 
-  /** What was typed before, or else what the page clearly says */
+  /**
+   * What was typed before, or else what the page clearly says. Between several answers, nothing is
+   * chosen for the person.
+   */
   protected readonly subjectIds = linkedSignal<string[]>(() => {
     const [sheet, main] = [this.sheet(), this.main()];
+    if (sheet?.review?.includes('versions')) return [];
     return sheet?.answerIds ?? (main ? namesIn(main, 'chosen') : []);
   });
   protected readonly main = computed(() => {
@@ -150,9 +172,13 @@ export class FormReview {
   });
   protected readonly versions = computed(() => {
     const sheet = this.sheet();
-    return sheet?.review?.includes('versions') && sheet.pages.length > 1
-      ? sheet.pages
-      : [];
+    return sheet?.review?.includes('versions') ? sheet.pages : [];
+  });
+
+  /** An answer that was settled before another one came on paper */
+  protected readonly formerIds = computed(() => {
+    const sheet = this.sheet();
+    return sheet?.review?.includes('versions') ? sheet.answerIds : null;
   });
 
   protected readonly answers = computed(
@@ -162,7 +188,7 @@ export class FormReview {
   );
   protected readonly doubtful = computed(() => {
     const main = this.main();
-    return main && !this.versions().length ? namesIn(main, 'doubtful') : [];
+    return main && this.versions().length < 2 ? namesIn(main, 'doubtful') : [];
   });
   protected readonly closeUp = computed(() => {
     const zone = this.zoneOf(this.doubtful().at(0));
@@ -198,12 +224,18 @@ export class FormReview {
       ? 'Accepter sans signature'
       : 'Valider et passer à la suivante';
   });
-  protected readonly left = computed(() => this.store.waiting().length);
 
   private reading = Subscription.EMPTY;
 
   constructor() {
     effect(() => this.store.id.set(this.id()));
+    effect(() => {
+      this.feuille();
+      untracked(() => {
+        this.queue.set(null);
+        if (this.store.form()) this.start();
+      });
+    });
     effect(() => {
       if (this.store.form() && !untracked(this.queue))
         untracked(() => this.start());
@@ -231,20 +263,48 @@ export class FormReview {
   }
 
   protected describe(page: SheetPage) {
-    const names = namesIn(page, 'chosen').map((name) => this.labelOf(name));
-    return names.length ? names.join(', ') : 'Aucune case lue';
+    return page.boxes
+      ? this.nameAll(namesIn(page, 'chosen'))
+      : 'Cases illisibles';
+  }
+
+  protected nameAll(ids: string[]) {
+    return ids.map((id) => this.labelOf(id)).join(', ') || 'Aucune case';
+  }
+
+  protected missingOf({ hasPicture }: SheetPage) {
+    return hasPicture
+      ? 'L’image ne s’affiche pas. Rechargez la page.'
+      : 'L’image de cette page n’est plus gardée.';
+  }
+
+  protected tick(ids: string[]) {
+    this.change.problem.set('');
+    this.subjectIds.set(ids);
   }
 
   protected take(page: SheetPage) {
-    this.subjectIds.set(namesIn(page, 'chosen'));
+    this.choose(namesIn(page, 'chosen'));
+  }
+
+  protected choose(ids: string[]) {
+    this.tick(ids);
     this.zone()?.focus();
   }
 
+  /** What is left, with what was put aside */
+  protected resume() {
+    const ids = this.left();
+    this.skippedIds.set([]);
+    this.position.set(0);
+    this.queue.set(ids);
+  }
+
   protected press(event: KeyboardEvent) {
-    if (!this.sheet()) return;
-    if (this.grid()?.press(event)) return event.preventDefault();
+    if (this.sheet() && this.grid()?.press(event))
+      return event.preventDefault();
     const key = event.key.toLowerCase();
-    if (key === 'enter') this.saveFromKey();
+    if (key === 'enter' && this.sheet()) this.saveFromKey();
     else if (key === 'backspace') this.goBack();
     else if (key === 'n') this.skip();
     else return;
@@ -262,6 +322,7 @@ export class FormReview {
       call,
       () => {
         this.skippedIds.update((ids) => ids.filter((id) => id !== sheet.id));
+        this.settledIds.update((ids) => [...ids, sheet.id]);
         this.goTo(this.position() + 1);
       },
       (failure) => {
@@ -272,7 +333,8 @@ export class FormReview {
   }
 
   protected goBack() {
-    if (this.position() > 0) this.goTo(this.position() - 1);
+    if (this.position() > 0 && !this.change.sending())
+      this.goTo(this.position() - 1);
   }
 
   protected skip() {
@@ -301,6 +363,7 @@ export class FormReview {
   }
 
   protected load() {
+    this.change.problem.set('');
     this.open(this.sheetId());
   }
 
@@ -320,11 +383,10 @@ export class FormReview {
     const isReadable = this.store
       .served()
       .some(({ sheet }) => sheet.id === asked && !sheet.isOwnFamily);
-    if (asked && isReadable && !ids.includes(asked)) this.queue.set([asked]);
-    else {
-      this.position.set(Math.max(0, ids.indexOf(asked ?? '')));
-      this.queue.set(ids);
-    }
+    this.position.set(0);
+    if (!asked || !isReadable) this.queue.set(ids);
+    else if (!ids.includes(asked)) this.queue.set([asked]);
+    else this.queue.set([asked, ...ids.filter((id) => id !== asked)]);
   }
 
   private goTo(position: number) {
@@ -341,10 +403,18 @@ export class FormReview {
     this.reading = this.api
       .call('form_scans.show', { params: { id } })
       .subscribe({
-        next: (sheet) => this.sheet.set(sheet),
+        next: (sheet) => {
+          this.sheet.set(sheet);
+          this.catchKeys();
+        },
         error: (failure: ApiFailure) =>
           this.change.problem.set(describeFormFailure(failure)),
       });
+  }
+
+  /** The keys work at once, unless the person is somewhere else on the page */
+  private catchKeys() {
+    if (document.activeElement === document.body) this.zone()?.focus();
   }
 
   private zoneOf(name: string | undefined) {
