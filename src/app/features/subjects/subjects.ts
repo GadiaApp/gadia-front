@@ -30,13 +30,14 @@ import {
   isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
-import { forkJoin, of, Subscription } from 'rxjs';
+import { forkJoin, map, of, Subscription } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYears } from '@core/school-years';
 import { Course } from '@shared/course-texts';
+import { canHaveSpecialities } from '@shared/level-grades';
 import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, plain } from '@shared/texts';
@@ -47,6 +48,7 @@ import { SavedSubject, SubjectPanel } from './subject-panel';
 
 /** What the page knows. The courses and the teachers are for those who manage classes. */
 interface Knowledge {
+  hasSpecialities: boolean;
   subjects: Subject[];
   courses: Course[];
   teachers: SubjectTeacher[];
@@ -226,6 +228,9 @@ export class Subjects {
     const year = this.year();
     const canTeach = this.canTeach();
     this.pending = forkJoin({
+      hasSpecialities: this.api
+        .call('levels.index')
+        .pipe(map((levels) => levels.some(canHaveSpecialities))),
       subjects: this.api.call('subjects.index'),
       courses:
         canTeach && year

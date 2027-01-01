@@ -4,7 +4,6 @@ import {
   describeReason,
   firstLevel,
   PupilChoice,
-  pupilsOf,
   Unplaced,
 } from './group-texts';
 
@@ -33,18 +32,6 @@ const chose = (levelId: string, ...subjectIds: string[]) => ({
 const names = (ids: string[]) => [...ids].sort().join(', ');
 
 describe('The groups of a year to come', () => {
-  it('gather the pupils of a level, wherever they come from', () => {
-    const pupils = [
-      pupil('goes up', '2de'),
-      pupil('repeats', '2de', null, '2de'),
-      pupil('stays by choice', '1re', chose('1re', 'maths')),
-      pupil('leaves', 'Tle'),
-      pupil('arrives', null, null, '1re'),
-    ];
-    const found = pupilsOf(pupils, LEVELS, '1re').map(({ id }) => id);
-    expect(found).toEqual(['goes up', 'stays by choice', 'arrives']);
-  });
-
   it('open on the level where something is chosen, or on the second one', () => {
     expect(firstLevel([], LEVELS)?.id).toBe('1re');
     const pupils = [pupil('a', '1re', chose('Tle', 'maths'))];

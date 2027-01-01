@@ -115,11 +115,12 @@ export class YearChecklist {
   private describeSpecialties(): Step {
     return {
       icon: 'clipboard-text',
-      name: 'Groupes de spécialité',
-      state: 'Vœux des élèves, puis groupes',
-      detail: 'Gadia propose des groupes d’après les vœux, et vous décidez.',
+      name: 'Options et spécialités',
+      state: 'Ce que chaque élève suivra',
+      detail:
+        'En première et en terminale, Gadia propose aussi les groupes de spécialité.',
       action: {
-        label: 'Voir les vœux',
+        label: 'Voir les vœux et les options',
         link: '/annee/preparer/groupes/voeux',
         query: { annee: this.yearId() },
         isMain: false,

@@ -441,6 +441,7 @@ describe('Forms on paper', () => {
         id: 'u1',
         firstName: 'Lou',
         lastName: 'Colin',
+        levelId: 'l1',
         formerClass: CLASS,
         nextClass: null,
         optionIds: [],

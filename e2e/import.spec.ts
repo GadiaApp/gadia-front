@@ -71,3 +71,35 @@ test('prepares an import from a file, or sends a phone to a computer', async ({
   await page.getByRole('button', { name: 'Abandonner l’import' }).click();
   await expect(page.getByText('Où trouver ces fichiers')).toBeVisible();
 });
+
+const CHOICES = `Nom;Prénom;Date de naissance;Niveau;Spécialités;Options
+Lacoste;Inès;03/01/2011;Première;Maths, SVT;Espagnol
+`;
+
+test('recognizes a file of choices', async ({ page, request }) => {
+  await page.goto('/classes/importer');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await expect(page.getByRole('heading', heading('Importer'))).toBeVisible();
+  if (page.viewportSize()!.width < 768) return;
+
+  await page.getByRole('radio', { name: 'Fichiers CSV' }).press('Space');
+  await page.getByRole('button', { name: 'Déposer les fichiers' }).click();
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'voeux.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(CHOICES),
+  });
+  await expect(page.getByText('Vœux et options, 1 ligne')).toBeVisible();
+  await page.getByRole('button', { name: 'Associer les colonnes' }).click();
+  await expect(page.getByLabel('Champ de Gadia pour Spécialités')).toHaveValue(
+    'specialities',
+  );
+  await checkScreen(page);
+  await expect(
+    page.getByRole('button', { name: 'Vérifier les données' }),
+  ).toBeEnabled();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByRole('button', { name: 'Abandonner l’import' }).click();
+  await expect(page.getByText('Où trouver ces fichiers')).toBeVisible();
+});

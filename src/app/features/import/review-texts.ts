@@ -19,6 +19,7 @@ export const SUBJECT_NAMES: Record<ItemSubject, [string, string]> = {
   teacher: ['professeur', 'professeurs'],
   group: ['classe ou groupe', 'classes et groupes'],
   membership: ['inscription à un groupe', 'inscriptions à un groupe'],
+  choice: ['vœu', 'vœux'],
   link: [
     'lien entre un responsable et un élève',
     'liens entre un responsable et un élève',
@@ -67,6 +68,8 @@ const FIELDS: Record<string, string> = {
   weeklyMinutes: 'durée par semaine',
   capacity: 'nombre de places',
   types: 'types de salle',
+  subjects: 'spécialités',
+  options: 'options',
 };
 
 /** As in the middle of a sentence */
@@ -117,7 +120,9 @@ export function describeItem({ subject, values }: Item): string[] {
       ? [`Classe : ${values.className}`]
       : []),
     ...(groups.length ? [`Groupes : ${names(groups)}`] : []),
-    ...(subjects.length ? [`Matières : ${names(subjects)}`] : []),
+    ...(subjects.length && subject !== 'choice'
+      ? [`Matières : ${names(subjects)}`]
+      : []),
     ...(teachers.length ? [`Professeurs : ${names(teachers)}`] : []),
     ...(hasOwnTeachers && !teachers.length ? ['Sans professeur'] : []),
     ...(rooms.length ? [`Salles : ${names(rooms)}`] : []),
@@ -125,7 +130,7 @@ export function describeItem({ subject, values }: Item): string[] {
       ? ['L’emploi du temps publié ne change pas.']
       : []),
     ...(subject === 'link' && values.pupil ? [`Élève : ${values.pupil}`] : []),
-    ...(subject === 'group' && values.level
+    ...((subject === 'group' || subject === 'choice') && values.level
       ? [`Niveau : ${values.level}`]
       : []),
   ];
@@ -251,6 +256,18 @@ const PROBLEMS: Record<string, [string, string]> = {
   ACCESS_UNREADABLE: [
     'Le niveau d’accès « % » est inconnu',
     'Écrivez Complet, Suivi ou Aucun.',
+  ],
+  SUBJECT_UNKNOWN: [
+    'La matière « % » n’existe pas',
+    'Corrigez son nom, ou ajoutez-la dans « Matières ».',
+  ],
+  TOO_MANY_SUBJECTS: [
+    'Cet élève a plus de six spécialités',
+    'Gardez seulement celles qu’il a choisies.',
+  ],
+  NOT_LENT: [
+    'Votre prêt de droits ne permet pas d’importer des vœux',
+    'Demandez à la direction de faire cet import.',
   ],
   SUBJECT_MISSING: ['La matière est vide ou incorrecte', FIX_FILE],
   PLACE_UNKNOWN: [

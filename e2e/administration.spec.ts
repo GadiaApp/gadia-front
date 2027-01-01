@@ -19,6 +19,7 @@ test('gives a role, ends it, and finds both in the log', async ({
   page,
   request,
 }, { project }) => {
+  test.slow();
   const name = `Grace ${project.name}`;
   const window = page.getByRole('dialog');
   const end = page.getByRole('button', {

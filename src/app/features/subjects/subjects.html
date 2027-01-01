@@ -6,9 +6,11 @@
     </div>
     @if (known()?.subjects?.length) {
       <div class="flex flex-wrap gap-2">
-        <button aeButton (click)="isChoosing.set(true)">
-          Spécialités proposées
-        </button>
+        @if (known()?.hasSpecialities) {
+          <button aeButton (click)="isChoosing.set(true)">
+            Spécialités proposées
+          </button>
+        }
         @if (isWide()) {
           <button
             aeButton
@@ -214,6 +216,7 @@
         [courses]="school.courses"
         [teachers]="school.teachers"
         [year]="year()"
+        [hasSpecialities]="school.hasSpecialities"
         (opened)="editing.set({ subject: $event })"
         (saved)="finish($event)"
         (closed)="editing.set(null)"

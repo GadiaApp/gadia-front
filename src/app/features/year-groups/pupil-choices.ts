@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import {
   AeActions,
   AeBanner,
@@ -82,6 +83,7 @@ const MOST_AT_ONCE = 200;
     AeToggleTiles,
     AeWarning,
     GroupsFrame,
+    RouterLink,
     PaperWishes,
     SpecialityDrawer,
   ],
@@ -105,12 +107,17 @@ export class PupilChoices {
     { value: 'options' as const, label: 'Options et langues' },
   ];
   protected readonly part = signal<Part | null>('subjects');
-  protected readonly columns: TableColumn[] = [
+  protected readonly columns = computed<TableColumn[]>(() => [
     { key: 'name', label: 'Élève', width: '34%' },
     { key: 'class', label: 'Classe actuelle', width: '18%' },
-    { key: 'choice', label: 'Spécialités et options' },
+    {
+      key: 'choice',
+      label: this.store.hasSpecialities()
+        ? 'Spécialités et options'
+        : 'Options et langues',
+    },
     { key: 'edit', label: '', width: '52px' },
-  ];
+  ]);
 
   readonly annee = input<string>();
   readonly niveau = input<string>();
@@ -217,6 +224,9 @@ export class PupilChoices {
     this.store.subjects().filter((one) => one.isElective && one.isActive),
   );
   protected readonly isChoosing = signal(false);
+  protected readonly canImport = computed(() =>
+    this.abilities.can('import.run'),
+  );
   protected readonly canOffer = computed(() =>
     this.abilities.can('structure.manage'),
   );

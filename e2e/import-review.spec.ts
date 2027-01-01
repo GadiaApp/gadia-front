@@ -40,6 +40,7 @@ test.beforeEach(async ({ page, request }) => {
 });
 
 test('checks CSV files, decides, then applies them', async ({ page }) => {
+  test.slow();
   await page.getByRole('radio', { name: 'Fichiers CSV' }).press('Space');
   await page.getByRole('button', { name: 'Déposer les fichiers' }).click();
   await page

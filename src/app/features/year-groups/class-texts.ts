@@ -29,7 +29,7 @@ export const PRIORITY_TEXTS: Record<Priority, { label: string; hint: string }> =
   {
     options: {
       label: 'Options',
-      hint: 'Options, langues, et peu de spécialités par classe.',
+      hint: 'Chaque option dans les classes que vous avez choisies.',
     },
     apart: {
       label: 'Élèves à séparer',

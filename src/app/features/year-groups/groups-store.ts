@@ -14,6 +14,7 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYears } from '@core/school-years';
 import { findNext } from '@features/next-year/years';
+import { canHaveSpecialities } from '@shared/level-grades';
 
 import {
   byText,
@@ -61,11 +62,14 @@ export class GroupsStore {
       null
     );
   });
+  /** In a collège and for the Seconde, only the options and the languages are asked */
+  readonly hasSpecialities = computed(() => {
+    const level = this.level();
+    return !!level && canHaveSpecialities(level);
+  });
   readonly pupils = computed(() => {
     const [loaded, level] = [this.loaded(), this.level()];
-    return loaded && level
-      ? pupilsOf(loaded.pupils, loaded.levels, level.id)
-      : [];
+    return loaded && level ? pupilsOf(loaded.pupils, level.id) : [];
   });
 
   /** Null until the answer comes, and for somebody who only writes the choices */

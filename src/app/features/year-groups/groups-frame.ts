@@ -34,6 +34,9 @@ const PAGES = [
   { id: 'classes', label: 'Classes', action: 'class.manage' },
 ] as const;
 
+/** Pages with nothing to say about a level without specialities */
+const OF_SPECIALITIES: string[] = ['reglages', 'proposes'];
+
 /**
  * What the pages about the groups of a year share: the year, the level, and how to go from one to
  * another.
@@ -136,9 +139,16 @@ export class GroupsFrame {
       annee: this.store.year()?.id,
       niveau: this.store.level()?.id,
     };
-    const opened = PAGES.filter(({ action }) => this.abilities.can(action));
+    const hasSpecialities = this.store.hasSpecialities();
+    const opened = PAGES.filter(
+      ({ id, action }) =>
+        this.abilities.can(action) &&
+        (hasSpecialities ||
+          !OF_SPECIALITIES.includes(id) ||
+          id === this.page()),
+    );
     return opened.map(({ id, label }) => ({
-      label,
+      label: id === 'voeux' && !hasSpecialities ? 'Options et langues' : label,
       query,
       current: id === this.page(),
       link: `/annee/preparer/groupes/${id}`,
