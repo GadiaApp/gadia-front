@@ -98,6 +98,22 @@
               </option>
             }
           </select>
+          @if (hasTrainings()) {
+            <select
+              #training
+              aeInput
+              class="w-full md:w-[190px]"
+              aria-label="Formation"
+              (change)="trainingId.set(training.value)"
+            >
+              <option value="">Toutes les formations</option>
+              @for (one of store.trainings(); track one.id) {
+                <option [value]="one.id" [selected]="one.id === trainingId()">
+                  {{ one.name }}
+                </option>
+              }
+            </select>
+          }
           @if (store.hasSpecialities()) {
             <ae-segmented-control
               label="Afficher"
@@ -136,9 +152,15 @@
               pupil.formerClass?.name ?? "Arrive à la rentrée"
             }}</ng-template>
             <ng-template aeCell="choice" let-pupil>
-              @if (pupil.choice) {
+              @if (hasTrainings() && pupil.training; as training) {
+                <span class="ae-small ae-muted block"
+                  >{{ store.trainingName(training.id)
+                  }}{{ training.isGuessed ? ", par défaut" : "" }}</span
+                >
+              }
+              @if (pupil.choice && canChoose(pupil)) {
                 {{ store.nameAll(pupil.choice.subjectIds) }}
-              } @else if (store.hasSpecialities()) {
+              } @else if (store.hasSpecialities() && canChoose(pupil)) {
                 <strong class="flex items-center gap-1.5"
                   ><ae-icon name="circle-dashed" size="sm" />Aucun vœu</strong
                 >
@@ -172,7 +194,16 @@
                   <span class="ae-small ae-muted">{{
                     pupil.formerClass?.name ?? "Arrive à la rentrée"
                   }}</span>
-                  @if (pupil.choice || store.hasSpecialities()) {
+                  @if (hasTrainings() && pupil.training; as training) {
+                    <span class="ae-small ae-muted"
+                      >{{ store.trainingName(training.id)
+                      }}{{ training.isGuessed ? ", par défaut" : "" }}</span
+                    >
+                  }
+                  @if (
+                    canChoose(pupil) &&
+                    (pupil.choice || store.hasSpecialities())
+                  ) {
                     <span class="ae-ui">{{
                       pupil.choice
                         ? store.nameAll(pupil.choice.subjectIds)
@@ -230,14 +261,28 @@
             @if (change.problem(); as text) {
               <ae-banner tone="danger">{{ text }}</ae-banner>
             }
-            @if (store.hasSpecialities()) {
+            @if (partOptions().length > 1) {
               <ae-segmented-control
                 label="Ce que vous changez"
-                [options]="partOptions"
-                [(value)]="part"
+                [options]="partOptions()"
+                [value]="part()"
+                (valueChange)="showPart($event)"
               />
             }
-            @if (part() === "options" || !store.hasSpecialities()) {
+            @if (part() === "training") {
+              <p class="ae-ui ae-muted">
+                La formation de la rentrée. Le choix s’enregistre tout de suite.
+                Dans une série technologique, les spécialités déjà choisies sont
+                effacées.
+              </p>
+              <ae-radio-group
+                label="Leur formation"
+                [options]="trainingOptions()"
+                [value]="sharedTraining()"
+                [disabled]="change.sending()"
+                (valueChange)="setTraining($event)"
+              />
+            } @else if (part() === "options") {
               <p class="ae-ui ae-muted">
                 Un appui l’ajoute à tous. Un second l’enlève. Sans changement,
                 ce sont celles de cette année.
@@ -261,6 +306,15 @@
                   <option [value]="one.id">{{ one.name }}</option>
                 }
               </select>
+            } @else if (withoutElectives().length) {
+              <p class="ae-ui">
+                {{
+                  withoutElectives().length > 1
+                    ? withoutElectives().length +
+                      " élèves cochés sont dans une formation qui ne choisit pas de spécialités."
+                    : "Un élève coché est dans une formation qui ne choisit pas de spécialités."
+                }}
+              </p>
             } @else {
               <ae-toggle-tiles
                 label="Leurs spécialités"

@@ -14,6 +14,7 @@ import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { SchoolYears } from '@core/school-years';
 import { findNext } from '@features/next-year/years';
+import { Training, trainingsOf } from '@features/trainings/training-texts';
 import { canHaveSpecialities } from '@shared/level-grades';
 
 import {
@@ -48,6 +49,7 @@ export class GroupsStore {
   private readonly loaded = signal<{
     levels: Level[];
     subjects: Subject[];
+    trainings: Training[];
     pupils: PupilChoice[];
   } | null>(null);
   readonly levels = computed(() => this.loaded()?.levels ?? []);
@@ -62,9 +64,21 @@ export class GroupsStore {
       null
     );
   });
-  /** In a collège and for the Seconde, only the options and the languages are asked */
-  readonly hasSpecialities = computed(() => {
+  readonly trainings = computed(() => {
     const level = this.level();
+    return level ? trainingsOf(this.loaded()?.trainings ?? [], level.id) : [];
+  });
+  readonly trainingName = (id: string | undefined) =>
+    this.trainings().find((one) => one.id === id)?.name ?? '';
+
+  /**
+   * The trainings of the level say it, or else its name: in a collège and for the Seconde, only
+   * the options and the languages are asked.
+   */
+  readonly hasSpecialities = computed(() => {
+    const [level, trainings] = [this.level(), this.trainings()];
+    if (trainings.length)
+      return trainings.some(({ hasElectives }) => hasElectives);
     return !!level && canHaveSpecialities(level);
   });
   readonly pupils = computed(() => {
@@ -133,6 +147,7 @@ export class GroupsStore {
     this.reading = forkJoin({
       levels: this.api.call('levels.index'),
       subjects: this.api.call('subjects.index'),
+      trainings: this.api.call('trainings.index'),
       pupils: this.abilities.can('pupil.enrol')
         ? this.api.call('choices.index', { params: { id: year.id } })
         : of([]),
