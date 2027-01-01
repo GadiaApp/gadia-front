@@ -199,3 +199,28 @@ test('shares out the pupils between the classes', async ({ page, request }) => {
   await checkScreen(page);
   await dialog.getByRole('button', { name: 'Pas maintenant' }).click();
 });
+
+test('empties the next year, then copies the classes again', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/annee/preparer');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await openNextYear(page);
+  await page.getByRole('button', { name: 'Repartir de zéro' }).click();
+  const dialog = page.getByRole('dialog', { name: /^Repartir de zéro pour/ });
+  await expect(
+    dialog.getByRole('checkbox', { name: /^Garder les vœux/ }),
+  ).toBeChecked();
+  await checkScreen(page);
+  await dialog.getByRole('button', { name: 'Repartir de zéro' }).click();
+  await expect(
+    page.getByText(/effacés\. Vous repartez de zéro\./),
+  ).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: /^Recopier ce qui manque/ }).click();
+  await expect(
+    page.getByText(/classes et groupes et \d+ enseignements recopiés/),
+  ).toBeVisible();
+});

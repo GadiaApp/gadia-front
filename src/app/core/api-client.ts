@@ -167,6 +167,7 @@ const ROUTES = {
   'school_years.create': ['POST', '/api/years'],
   'school_years.update': ['PATCH', '/api/years/:id'],
   'next_year.copy': ['POST', '/api/years/:id/copy'],
+  'next_year.reset': ['POST', '/api/years/:id/reset'],
   'next_year.preparation': ['GET', '/api/years/:id/preparation'],
   'rooms.index': ['GET', '/api/rooms'],
   'rooms.create': ['POST', '/api/rooms'],
