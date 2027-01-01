@@ -158,7 +158,7 @@ const BOTH: Place[] = ['study', 'library'];
               icon="calendar-blank"
               heading="Aucune heure de cours"
             >
-              Le lycée n’a pas d’horaires pour ce jour.
+              L’établissement n’a pas d’horaires pour ce jour.
             </ae-empty-state>
           </div>
         }

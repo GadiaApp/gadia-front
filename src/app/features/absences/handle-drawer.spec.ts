@@ -85,7 +85,7 @@ describe('The end of an absence in the drawer', () => {
   it('sends the hour when the pupil arrived on a past day', () => {
     open([absence('one', { date: '2026-01-05', startMinute: 480 })]);
     expect(labelled('label', 'Arrivera plus tard')).toBeUndefined();
-    choose('Déjà arrivé au lycée');
+    choose('Déjà arrivé dans l’établissement');
     type('08:12');
     save();
     const { body } = http.expectOne('/api/absences/decisions').request;
@@ -94,7 +94,7 @@ describe('The end of an absence in the drawer', () => {
 
   it('sends nothing while the hour does not fit', () => {
     open([absence('one', { date: '2026-01-05', startMinute: 480 })]);
-    choose('Déjà arrivé au lycée');
+    choose('Déjà arrivé dans l’établissement');
     save();
     expect(document.body.textContent).toContain('Indiquez l’heure.');
     type('07:30');

@@ -48,7 +48,7 @@ test('notes a late arrival that a family told by telephone', async ({
   await expect(page).toHaveURL(/\/absences\/eleves\//);
   await expect(drawer).toBeHidden();
   await expect(page.getByText('Rendez-vous médical.')).toBeVisible();
-  await expect(page.getByText('Noté par le lycée')).toBeVisible();
+  await expect(page.getByText('Noté par l’établissement')).toBeVisible();
   await checkScreen(page);
   await page.screenshot({
     path: `.e2e/announce-pupil-${project.name}.png`,

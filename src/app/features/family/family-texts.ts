@@ -128,11 +128,11 @@ export function detailOf(
 ) {
   if (state === 'accepted') return reason ? `Motif : ${reason}` : '';
   if (state === 'justified')
-    return isOwn ? 'Le lycée va répondre.' : 'Le lycée l’étudie.';
+    return isOwn ? 'L’établissement va répondre.' : 'L’établissement l’étudie.';
   if (state === 'asked')
-    return canJustify ? '' : 'Le lycée attend une précision.';
+    return canJustify ? '' : 'L’établissement attend une précision.';
   if (state === 'refused') return '';
-  return canJustify ? '' : 'Un responsable doit répondre au lycée.';
+  return canJustify ? '' : 'Un responsable doit répondre à l’établissement.';
 }
 
 export const lateText = (minutes: number) =>

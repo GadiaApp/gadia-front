@@ -119,7 +119,7 @@ describe('Texts for the families', () => {
   it('never tells one parent that the other one has written', () => {
     const child = { canJustify: true } as Child;
     const absence = absenceOf({ state: 'justified' });
-    expect(detailOf(child, absence, true)).toBe('Le lycée va répondre.');
-    expect(detailOf(child, absence, false)).toBe('Le lycée l’étudie.');
+    expect(detailOf(child, absence, true)).toBe('L’établissement va répondre.');
+    expect(detailOf(child, absence, false)).toBe('L’établissement l’étudie.');
   });
 });

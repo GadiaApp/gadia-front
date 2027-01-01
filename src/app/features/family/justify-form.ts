@@ -75,7 +75,7 @@ const LAST_STEP = 3;
         <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
       }
       @if (absence().message; as asked) {
-        <ae-banner tone="info" heading="Le lycée demande une précision">
+        <ae-banner tone="info" heading="L’établissement demande une précision">
           {{ asked }}
         </ae-banner>
       }
@@ -146,7 +146,8 @@ const LAST_STEP = 3;
               </div>
             }
             <p class="ae-small ae-muted">
-              N’envoyez pas de certificat médical, sauf si le lycée le demande.
+              N’envoyez pas de certificat médical, sauf si l’établissement le
+              demande.
             </p>
             @if (recap(); as said) {
               <p class="ae-ui whitespace-pre-line break-words">{{ said }}</p>
@@ -210,7 +211,7 @@ export class JustifyForm implements OnInit {
   });
   protected readonly action = computed(() => {
     if (this.step() === LAST_STEP)
-      return this.isNetworkLost() ? 'Réessayer' : 'Envoyer au lycée';
+      return this.isNetworkLost() ? 'Réessayer' : 'Envoyer à l’établissement';
     return this.step() === 1 && !this.chosen()
       ? 'Choisissez un motif'
       : 'Continuer';

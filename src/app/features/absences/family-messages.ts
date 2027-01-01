@@ -30,7 +30,7 @@ export type FamilyMessage =
         <li class="ae-card flex flex-col gap-1 p-3">
           <p class="ae-ui">
             <strong>{{
-              one.isFromSchool ? 'Noté par le lycée' : nameOf(one.author)
+              one.isFromSchool ? 'Noté par l’établissement' : nameOf(one.author)
             }}</strong>&ngsp;<span class="ae-small ae-muted"
               >{{ one.isFromSchool ? nameOf(one.author) + ', ' : ''
               }}{{ formatMoment(one.sentAt) }}</span

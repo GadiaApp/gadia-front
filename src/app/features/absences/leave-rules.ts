@@ -73,8 +73,8 @@ const COLUMNS: TableColumn[] = [
         <ae-breadcrumbs [items]="path" />
         <h1 class="ae-pagehead__title">Régimes et sorties</h1>
         <p class="ae-ui ae-muted">
-          Un élève sans autorisation notée reste au lycée jusqu’à son dernier
-          cours.
+          Un élève sans autorisation notée reste dans l’établissement jusqu’à
+          son dernier cours.
         </p>
       </div>
       <ae-field class="max-w-xs" label="Classe">

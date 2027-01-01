@@ -79,7 +79,7 @@ const HALVES: ChoiceOption<Announced['half']>[] = [
       width="480px"
       placement="side"
       heading="Annoncer une absence ou un retard"
-      description="Pour une famille qui a prévenu le lycée."
+      description="Pour une famille qui a prévenu l’établissement."
       [open]="true"
       (openChange)="$event || closed.emit()"
     >
