@@ -41,6 +41,7 @@ import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { counted, plain } from '@shared/texts';
 
+import { SpecialityDrawer } from './speciality-drawer';
 import { colourName, shorten, Subject, SubjectTeacher } from './subject-list';
 import { SavedSubject, SubjectPanel } from './subject-panel';
 
@@ -85,6 +86,7 @@ interface Row {
     AeWarning,
     PageLayout,
     RouterLink,
+    SpecialityDrawer,
     SubjectPanel,
   ],
   templateUrl: './subjects.html',
@@ -136,6 +138,11 @@ export class Subjects {
       courses: [],
       teachers: [],
     };
+    const split = new Set(
+      subjects
+        .filter(({ id, wholeId }) => wholeId !== id)
+        .map(({ wholeId }) => wholeId),
+    );
     return subjects.map((subject): Row => {
       const names = teachers
         .filter(({ subjectIds }) => subjectIds.includes(subject.id))
@@ -151,6 +158,7 @@ export class Subjects {
           this.canTeach() &&
           subject.isActive &&
           !subject.isGeneric &&
+          (!split.has(subject.id) || subject.wholeId === subject.id) &&
           !names.length,
       };
     });
@@ -183,6 +191,8 @@ export class Subjects {
     const closed = subjects.length - active;
     return `${counted(active, 'matière utilisée', 'matières utilisées')}${closed ? `, ${closed} hors service` : ''}`;
   });
+
+  protected readonly isChoosing = signal(false);
 
   /** What the drawer is open for: null inside is a new subject */
   protected readonly editing = signal<{ subject: Subject | null } | null>(null);

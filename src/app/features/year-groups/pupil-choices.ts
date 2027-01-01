@@ -31,7 +31,9 @@ import {
   TableColumn,
 } from '@gadia/aether-ui';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient } from '@core/api-client';
+import { SpecialityDrawer } from '@features/subjects/speciality-drawer';
 import { injectChange } from '@shared/change';
 import { listedName } from '@shared/person-name';
 import { counted, plain } from '@shared/texts';
@@ -78,6 +80,7 @@ const MOST_AT_ONCE = 200;
     AeToggleTiles,
     AeWarning,
     GroupsFrame,
+    SpecialityDrawer,
   ],
   providers: [GroupsStore],
   templateUrl: './pupil-choices.html',
@@ -86,6 +89,7 @@ const MOST_AT_ONCE = 200;
 export class PupilChoices {
   private readonly api = inject(ApiClient);
   private readonly toaster = inject(AeToaster);
+  private readonly abilities = inject(Abilities);
   protected readonly store = inject(GroupsStore);
   protected readonly change = injectChange();
   protected readonly isWide = isWideScreen();
@@ -203,11 +207,21 @@ export class PupilChoices {
     return only && !others.length ? (only.choice?.subjectIds ?? []) : [];
   });
 
-  /** A school has many subjects: those of this level come as tiles, the others from a list */
+  /** What the school says that its pupils can choose */
+  protected readonly offered = computed(() =>
+    this.store.subjects().filter((one) => one.isElective && one.isActive),
+  );
+  protected readonly isChoosing = signal(false);
+  protected readonly canOffer = computed(() =>
+    this.abilities.can('structure.manage'),
+  );
+
+  /** Those of the school and of this level come as tiles, the others from a list */
   private readonly added = signal<string[]>([]);
   private readonly usual = computed(
     () =>
       new Set([
+        ...this.offered().map(({ id }) => id),
         ...(this.store.electives()?.offers.map(({ subjectId }) => subjectId) ??
           []),
         ...this.store
@@ -226,7 +240,10 @@ export class PupilChoices {
   protected readonly otherSubjects = computed(() =>
     this.store
       .subjects()
-      .filter(({ id, isActive }) => isActive && !this.usual().has(id))
+      .filter(
+        ({ id, isActive, wholeId }) =>
+          isActive && !this.usual().has(id) && (!wholeId || wholeId === id),
+      )
       .sort((a, b) => byText(a.name, b.name)),
   );
 
@@ -253,7 +270,13 @@ export class PupilChoices {
   protected readonly newOptions = computed(() =>
     this.store
       .subjects()
-      .filter(({ id, isActive }) => isActive && !this.followed().has(id))
+      .filter(
+        ({ id, isActive, isElective, wholeId }) =>
+          isActive &&
+          !isElective &&
+          !this.followed().has(id) &&
+          (!wholeId || wholeId === id),
+      )
       .sort((a, b) => byText(a.name, b.name)),
   );
 
