@@ -124,7 +124,7 @@ test('makes the groups of what the pupils chose', async ({ page, request }) => {
   ).toBeVisible();
 });
 
-test('shares out the pupils between the classes', async ({ page, request }) => {
+test('says which pupils to keep apart', async ({ page, request }) => {
   await page.goto('/annee/preparer');
   await signIn(page, await activeLogin(request, 'jade.brun'));
   await setUpSecondStep(page);
@@ -133,10 +133,6 @@ test('shares out the pupils between the classes', async ({ page, request }) => {
   const pages = page.getByRole('navigation', {
     name: 'Préparer les groupes et les classes',
   });
-  const propose = page.getByRole('button', { name: 'Proposer des classes' });
-  await expect(propose).toBeVisible();
-  await checkScreen(page);
-
   await pages.getByRole('link', { name: 'Séparer et réunir' }).click();
   const form = page.getByRole('region', { name: 'Ajouter une demande' });
   await expect(form).toBeVisible();
@@ -159,8 +155,17 @@ test('shares out the pupils between the classes', async ({ page, request }) => {
     .click();
   await page.getByRole('button', { name: 'Supprimer', exact: true }).click();
   await expect(page.getByText('Demande supprimée.')).toBeVisible();
+});
 
-  await pages.getByRole('link', { name: 'Classes', exact: true }).click();
+test('shares out the pupils between the classes', async ({ page, request }) => {
+  await page.goto('/annee/preparer');
+  await signIn(page, await activeLogin(request, 'jade.brun'));
+  await setUpSecondStep(page);
+  await openNextYear(page);
+  await page.getByRole('link', { name: 'Préparer les classes' }).click();
+  const propose = page.getByRole('button', { name: 'Proposer des classes' });
+  await expect(propose).toBeVisible();
+  await checkScreen(page);
   await propose.click();
   const classes = page.getByRole('region', { name: 'Classes', exact: true });
   await expect(classes.getByRole('article').first()).toBeVisible();
