@@ -31,7 +31,9 @@ import {
   TableColumn,
 } from '@gadia/aether-ui';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient } from '@core/api-client';
+import { PaperWishes } from '@features/paper-forms/paper-wishes';
 import { injectChange } from '@shared/change';
 import { listedName } from '@shared/person-name';
 import { counted, plain } from '@shared/texts';
@@ -78,6 +80,7 @@ const MOST_AT_ONCE = 200;
     AeToggleTiles,
     AeWarning,
     GroupsFrame,
+    PaperWishes,
   ],
   providers: [GroupsStore],
   templateUrl: './pupil-choices.html',
@@ -88,6 +91,7 @@ export class PupilChoices {
   private readonly toaster = inject(AeToaster);
   protected readonly store = inject(GroupsStore);
   protected readonly change = injectChange();
+  protected readonly canUsePaper = inject(Abilities).can('form.manage');
   protected readonly isWide = isWideScreen();
   protected readonly counted = counted;
   protected readonly listedName = listedName;
@@ -284,6 +288,14 @@ export class PupilChoices {
     if (this.subjectIds().length < this.most())
       this.subjectIds.update((ids) => [...ids, id]);
     select.value = '';
+  }
+
+  protected finishPaper(count: number) {
+    this.toaster.show(
+      `${counted(count, 'vœu enregistré', 'vœux enregistrés')}.`,
+      { tone: 'success' },
+    );
+    this.store.reload();
   }
 
   protected edit(pupil: PupilChoice) {

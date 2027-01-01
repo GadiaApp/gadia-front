@@ -4,6 +4,16 @@
       Choisissez un autre niveau de la rentrée.
     </ae-empty-state>
   } @else {
+    @if (canUsePaper && store.year(); as year) {
+      @if (store.level(); as level) {
+        <gadia-paper-wishes
+          [yearId]="year.id"
+          [levelId]="level.id"
+          [subjectName]="store.subjectName"
+          (saved)="finishPaper($event)"
+        />
+      }
+    }
     @if (without().length === store.pupils().length) {
       <ae-banner tone="info" heading="Aucun vœu pour l’instant.">
         Cochez une classe ou quelques élèves, puis donnez-leur des spécialités.

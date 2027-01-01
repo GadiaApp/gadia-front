@@ -1,0 +1,163 @@
+<gadia-form-frame page="scans">
+  @if (store.form(); as form) {
+    @if (problem() || change.problem(); as text) {
+      <ae-banner tone="danger">{{ text }}</ae-banner>
+    }
+    @if (isDone()) {
+      <ae-banner
+        [tone]="store.toReview().length ? 'info' : 'success'"
+        heading="La lecture est terminée."
+      >
+        {{ counted(store.answered().length, "réponse lue", "réponses lues") }}.
+        @if (store.toReview().length; as total) {
+          {{ counted(total, "feuille attend", "feuilles attendent") }} votre
+          avis.
+        }
+        <ng-container aeActions>
+          @if (store.toReview().length; as total) {
+            <a
+              aeButton
+              size="sm"
+              variant="primary"
+              [routerLink]="['/questionnaires', form.id, 'relecture']"
+              >Relire {{ counted(total, "feuille") }}</a
+            >
+          }
+          <a
+            aeButton
+            size="sm"
+            [routerLink]="['/questionnaires', form.id, 'pages']"
+            >Voir le compte des pages</a
+          >
+        </ng-container>
+      </ae-banner>
+    }
+    @if (form.closedAt) {
+      <ae-banner tone="info" heading="Ce questionnaire est clos.">
+        Il ne reçoit plus de feuilles.
+      </ae-banner>
+    } @else if (!form.printedAt) {
+      <ae-banner tone="info" heading="Rien n’est encore imprimé.">
+        Préparez d’abord les feuilles.
+        <a
+          aeActions
+          aeButton
+          size="sm"
+          [routerLink]="['/questionnaires', form.id, 'impression']"
+          >Aller à l’impression</a
+        >
+      </ae-banner>
+    } @else {
+      <ae-file-drop
+        multiple
+        label="Déposez vos scans ici, ou choisissez-les"
+        hint="Un ou plusieurs PDF de 100 Mo au plus, dans n’importe quel ordre. Les pages peuvent être à l’envers."
+        accept=".pdf"
+        [disabled]="sending() !== null"
+        (picked)="send($event)"
+        (refused)="refuse($event)"
+      />
+    }
+    <p role="status" class="ae-ui ae-muted" [class.ae-sr]="!sending()">
+      @if (sending(); as name) {
+        Envoi de {{ name }}… Gardez cette page ouverte jusqu’à la fin de
+        l’envoi.
+      }
+    </p>
+    @if (refusals().length; as total) {
+      <section class="flex flex-col gap-2">
+        <h2 class="ae-heading">
+          {{ counted(total, "fichier refusé", "fichiers refusés") }}
+        </h2>
+        <ul aeLines layout="roomy" tone="danger">
+          @for (one of refusals(); track one.file) {
+            <li aeLine>
+              <ae-icon
+                name="x-circle"
+                weight="fill"
+                size="lg"
+                class="text-danger"
+              />
+              <div aeLineText>
+                <span class="ae-ui ae-strong">{{ one.heading }}</span>
+                <span class="ae-ui ae-muted">{{ one.advice }}</span>
+                <span class="ae-small ae-muted">{{ one.file }}</span>
+              </div>
+              <button
+                aeButton
+                size="sm"
+                [attr.aria-label]="'Ignorer ' + one.file"
+                (click)="ignore(one.file)"
+              >
+                Ignorer
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (scans().length) {
+      <section class="flex flex-col gap-3">
+        <h2 class="ae-heading">Scans reçus</h2>
+        @for (scan of scans(); track scan.id) {
+          @switch (scan.state) {
+            @case ("reading") {
+              <ae-checklist-item
+                icon="hourglass-medium"
+                detail="Vous pouvez quitter cette page et revenir. La lecture continue."
+                [heading]="scan.name"
+                [state]="progressOf(scan)"
+                [progress]="percentOf(scan)"
+              />
+            }
+            @case ("read") {
+              <ae-checklist-item
+                icon="check-circle"
+                [heading]="scan.name"
+                [state]="counted(scan.pages.length, 'page lue', 'pages lues')"
+                [detail]="'Reçu le ' + formatMoment(scan.createdAt)"
+              />
+            }
+            @case ("failed") {
+              <ae-checklist-item
+                icon="warning-circle"
+                state="Lecture arrêtée"
+                detail="Les pages déjà lues sont gardées. Rien n’est à refaire."
+                [heading]="scan.name"
+              >
+                @if (!form.closedAt) {
+                  <button
+                    aeActions
+                    aeButton
+                    size="sm"
+                    [loading]="change.sending()"
+                    [attr.aria-label]="'Reprendre la lecture de ' + scan.name"
+                    (click)="retry(scan)"
+                  >
+                    Reprendre
+                  </button>
+                }
+              </ae-checklist-item>
+            }
+            @case ("refused") {
+              <ae-checklist-item
+                icon="x-circle"
+                [heading]="scan.name"
+                [state]="problems[scan.problem ?? 'broken'].heading"
+                [detail]="problems[scan.problem ?? 'broken'].advice"
+              />
+            }
+          }
+        }
+      </section>
+    } @else if (form.printedAt && !form.closedAt && sending() === null) {
+      <ae-empty-state
+        icon="upload-simple"
+        tone="neutral"
+        heading="Aucun scan pour l’instant"
+      >
+        Posez tout le paquet dans le copieur. Il donne un seul fichier.
+      </ae-empty-state>
+    }
+  }
+</gadia-form-frame>

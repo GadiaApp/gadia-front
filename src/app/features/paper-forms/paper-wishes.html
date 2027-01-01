@@ -1,0 +1,173 @@
+@if (problem() || change.problem(); as text) {
+  <ae-banner tone="danger">
+    {{ text }}
+    @if (problem()) {
+      <button aeActions aeButton size="sm" (click)="load()">Réessayer</button>
+    }
+  </ae-banner>
+}
+@if (form(); as shown) {
+  @if (!shown.printedAt) {
+    <ae-banner tone="info" heading="Un questionnaire papier est commencé.">
+      Il n’est pas encore imprimé.
+      <a
+        aeActions
+        aeButton
+        size="sm"
+        [routerLink]="['/questionnaires', shown.id, 'questionnaire']"
+        >Continuer</a
+      >
+    </ae-banner>
+  } @else if (waitingCount()) {
+    <ae-banner
+      tone="info"
+      [heading]="
+        counted(returnedCount(), 'feuille revenue', 'feuilles revenues') +
+        ' sur ' +
+        shown.sheetCount +
+        ', dont ' +
+        waitingCount() +
+        ' à relire.'
+      "
+    >
+      Relisez-les, puis vous pourrez enregistrer tous les vœux d’un coup.
+      <ng-container aeActions>
+        <a
+          aeButton
+          size="sm"
+          variant="primary"
+          [routerLink]="['/questionnaires', shown.id, 'relecture']"
+          >Relire les feuilles</a
+        >
+        <a
+          aeButton
+          size="sm"
+          [routerLink]="['/questionnaires', shown.id, 'pages']"
+          >Voir le questionnaire</a
+        >
+      </ng-container>
+    </ae-banner>
+  } @else if (total()) {
+    <ae-card heading="Enregistrer les vœux lus sur papier">
+      <ul class="ae-ui flex list-disc flex-col gap-1 pl-5">
+        @if (freshCount(); as count) {
+          <li>
+            {{
+              counted(
+                count,
+                "élève reçoit son vœu",
+                "élèves reçoivent leur vœu"
+              )
+            }}.
+          </li>
+        }
+        @if (different().length; as count) {
+          <li>
+            {{
+              counted(
+                count,
+                "élève a déjà un autre vœu",
+                "élèves ont déjà un autre vœu"
+              )
+            }}. Vous choisissez pour chacun.
+          </li>
+        }
+        <li>Aucun vœu déjà saisi n’est effacé sans vous.</li>
+      </ul>
+      @for (pupil of different(); track pupil.id) {
+        <div
+          role="radiogroup"
+          class="flex flex-col gap-2 border-t border-border pt-3"
+          [attr.aria-label]="'Vœu à garder pour ' + listedName(pupil)"
+        >
+          <p class="ae-ui">
+            <strong>{{ listedName(pupil) }}</strong>
+            <span class="ae-muted"> {{ pupil.class?.name }}</span>
+          </p>
+          <div class="grid gap-2 md:grid-cols-2">
+            <ae-choice-card
+              value="known"
+              heading="Déjà saisi"
+              [name]="'wish-' + pupil.id"
+              [chosen]="keptOf(pupil)"
+              (chosenChange)="decide(pupil, $event)"
+              >{{ name(pupil.choice?.subjectIds) }}
+              @if (pupil.choice && pupil.choice.levelId !== shown.levelId) {
+                (pour un autre niveau)
+              }
+            </ae-choice-card>
+            <ae-choice-card
+              value="paper"
+              heading="Lu sur la feuille"
+              [name]="'wish-' + pupil.id"
+              [chosen]="keptOf(pupil)"
+              (chosenChange)="decide(pupil, $event)"
+              >{{ name(pupil.sheet.answerIds) }}</ae-choice-card
+            >
+          </div>
+        </div>
+      }
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          aeButton
+          variant="primary"
+          [disabled]="leftCount() > 0"
+          [loading]="change.sending()"
+          (click)="save()"
+        >
+          Enregistrer {{ counted(total(), "vœu", "vœux") }}
+        </button>
+        <a
+          aeButton
+          variant="quiet"
+          [routerLink]="['/questionnaires', shown.id, 'resultats']"
+          >Voir les réponses</a
+        >
+        @if (leftCount(); as count) {
+          <span class="ae-ui ae-muted"
+            >Choisissez encore pour {{ counted(count, "élève") }}.</span
+          >
+        }
+      </div>
+    </ae-card>
+  } @else if (!shown.closedAt && returnedCount() < shown.sheetCount) {
+    <ae-banner
+      tone="info"
+      [heading]="
+        counted(
+          shown.sheetCount - returnedCount(),
+          'feuille n’est pas revenue.',
+          'feuilles ne sont pas revenues.'
+        )
+      "
+    >
+      Les vœux déjà lus sont enregistrés ici.
+      <ng-container aeActions>
+        <a
+          aeButton
+          size="sm"
+          [routerLink]="['/questionnaires', shown.id, 'scans']"
+          >Déposer des scans</a
+        >
+        <a
+          aeButton
+          size="sm"
+          [routerLink]="['/questionnaires', shown.id, 'manquantes']"
+          >Voir les feuilles manquantes</a
+        >
+      </ng-container>
+    </ae-banner>
+  }
+} @else if (form() === null) {
+  <ae-banner tone="info" heading="Demander les vœux sur papier">
+    Une feuille par élève. Gadia lit ensuite les cases.
+    <a
+      aeActions
+      aeButton
+      size="sm"
+      routerLink="/questionnaires/nouveau"
+      [queryParams]="{ annee: yearId(), niveau: levelId() }"
+      >Préparer les feuilles</a
+    >
+  </ae-banner>
+}

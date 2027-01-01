@@ -1,0 +1,242 @@
+<gadia-form-frame page="relecture">
+  @if (store.form(); as form) {
+    @if (form.closedAt) {
+      <ae-banner tone="info" heading="Ce questionnaire est clos.">
+        Ses réponses ne changent plus.
+      </ae-banner>
+    } @else if (isOver()) {
+      <ae-empty-state
+        [icon]="left() ? 'users' : 'check-circle'"
+        tone="neutral"
+        [heading]="
+          left()
+            ? 'Vous avez relu tout ce que vous pouviez'
+            : 'Il n’y a plus rien à relire'
+        "
+      >
+        @if (left(); as total) {
+          {{ counted(total, "feuille attend", "feuilles attendent") }} une autre
+          personne. Personne ne relit la feuille de sa propre famille.
+        } @else {
+          Le compte des pages est à jour.
+        }
+        <ng-container aeActions>
+          <a
+            aeButton
+            variant="primary"
+            [routerLink]="['/questionnaires', form.id, 'resultats']"
+            >Voir les résultats</a
+          >
+          <a aeButton [routerLink]="['/questionnaires', form.id, 'pages']"
+            >Voir le compte des pages</a
+          >
+        </ng-container>
+      </ae-empty-state>
+    } @else {
+      <section
+        class="flex flex-col gap-5"
+        aria-label="Relecture"
+        [aeShortcutZone]="hasKeys()"
+        (shortcut)="press($event)"
+      >
+        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div class="flex flex-col gap-1">
+            @if (sheet(); as opened) {
+              <h2 class="ae-heading">{{ nameOf(opened.pupil) }}</h2>
+              <p class="ae-ui ae-muted">
+                {{ className() ?? "Sans classe" }}, feuille {{ opened.short }}
+              </p>
+            }
+          </div>
+          <div class="flex w-full flex-col gap-1.5 md:w-[220px]">
+            <strong class="ae-ui" role="status"
+              >Feuille {{ position() + 1 }} sur {{ queue()?.length }}</strong
+            >
+            <ae-progress
+              label="Feuilles relues"
+              [value]="(position() / (queue()?.length || 1)) * 100"
+            />
+          </div>
+        </div>
+        @if (change.problem(); as text) {
+          <ae-banner tone="danger">
+            {{ text }}
+            @if (!sheet()) {
+              <button aeActions aeButton size="sm" (click)="load()">
+                Réessayer
+              </button>
+            }
+          </ae-banner>
+        }
+        @if (sheet(); as opened) {
+          @if (explainReview(opened.review ?? []); as reasons) {
+            @if (reasons.length) {
+              <ae-banner tone="warning" [heading]="reasons[0]">
+                @for (reason of reasons.slice(1); track reason) {
+                  {{ reason }}
+                }
+              </ae-banner>
+            }
+          }
+          <div class="flex flex-wrap items-start gap-6">
+            <div class="flex min-w-0 flex-[1_1_440px] flex-col gap-4">
+              @if (versions().length) {
+                <div class="grid items-start gap-4 md:grid-cols-2">
+                  @for (one of versions(); track one.id; let index = $index) {
+                    <ae-card
+                      spacing="tight"
+                      [heading]="'Version ' + (index + 1)"
+                      [level]="3"
+                    >
+                      <p class="ae-small ae-muted">
+                        Page {{ one.position }} de {{ one.scanName }}
+                      </p>
+                      <ae-picture-region
+                        missing="L’image de cette page n’est plus gardée."
+                        [src]="'/api/form-pages/' + one.id + '/picture'"
+                        [alt]="'Version ' + (index + 1) + ' : ' + describe(one)"
+                        [marks]="marksOf(one)"
+                      />
+                      <p class="ae-ui">{{ describe(one) }}</p>
+                      <button
+                        aeButton
+                        size="sm"
+                        [attr.aria-label]="
+                          'Reprendre la version ' + (index + 1)
+                        "
+                        (click)="take(one)"
+                      >
+                        Reprendre cette version
+                      </button>
+                      @if (one.isLinkedByHand) {
+                        <button
+                          aeButton
+                          size="sm"
+                          variant="quiet"
+                          (click)="detach(one)"
+                        >
+                          Ce n’est pas sa feuille
+                        </button>
+                      }
+                    </ae-card>
+                  }
+                </div>
+              } @else if (main(); as shown) {
+                <div class="flex items-baseline justify-between gap-3">
+                  <h3 class="ae-heading">Le scan</h3>
+                  <span class="ae-small ae-muted"
+                    >Page {{ shown.position }} de {{ shown.scanName }}</span
+                  >
+                </div>
+                @if (closeUp(); as zoom) {
+                  <figure class="flex flex-col gap-1.5">
+                    <ae-picture-region
+                      missing="L’image de cette page n’est plus gardée."
+                      [src]="'/api/form-pages/' + shown.id + '/picture'"
+                      [alt]="'La case ' + zoom.name + ', agrandie'"
+                      [region]="zoom.area"
+                    />
+                    <figcaption class="ae-small ae-muted">
+                      La case « {{ zoom.name }} », agrandie
+                    </figcaption>
+                  </figure>
+                }
+                @if (signature(); as area) {
+                  <figure class="flex flex-col gap-1.5">
+                    <ae-picture-region
+                      missing="L’image de cette page n’est plus gardée."
+                      alt="Le cadre de la signature, agrandi"
+                      [src]="'/api/form-pages/' + shown.id + '/picture'"
+                      [region]="area"
+                    />
+                    <figcaption class="ae-small ae-muted">
+                      Le cadre de la signature
+                    </figcaption>
+                  </figure>
+                }
+                <ae-picture-region
+                  missing="L’image de cette page n’est plus gardée."
+                  [src]="'/api/form-pages/' + shown.id + '/picture'"
+                  [alt]="
+                    'Scan de la feuille de ' +
+                    nameOf(opened.pupil) +
+                    '. ' +
+                    describe(shown)
+                  "
+                  [marks]="marksOf(shown)"
+                />
+                @if (shown.isLinkedByHand) {
+                  <button
+                    aeButton
+                    size="sm"
+                    variant="quiet"
+                    class="self-start"
+                    (click)="detach(shown)"
+                  >
+                    Ce n’est pas sa feuille
+                  </button>
+                }
+              } @else {
+                <ae-empty-state
+                  icon="file"
+                  tone="neutral"
+                  heading="Aucune page scannée"
+                >
+                  Cette réponse a été saisie à l’écran.
+                </ae-empty-state>
+              }
+            </div>
+            <div class="flex min-w-0 flex-[1_1_380px] flex-col gap-4">
+              <h3 class="ae-heading">La réponse à enregistrer</h3>
+              <ae-answer-grid
+                label="Cases de la feuille"
+                [answers]="answers()"
+                [doubtful]="doubtful()"
+                [columns]="1"
+                [keys]="hasKeys()"
+                [(value)]="subjectIds"
+              />
+              <p class="ae-ui" role="status">{{ summary() }}</p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  aeButton
+                  variant="primary"
+                  [disabled]="!isWhole()"
+                  [loading]="change.sending()"
+                  (click)="save()"
+                >
+                  {{ saving() }}
+                </button>
+                @if (lacksSignature()) {
+                  <a
+                    aeButton
+                    icon="printer"
+                    download
+                    [href]="'/api/form-sheets/' + opened.id + '/file'"
+                    (click)="skip()"
+                    >Redemander une feuille signée</a
+                  >
+                }
+                <button aeButton [disabled]="change.sending()" (click)="skip()">
+                  Je ne peux pas décider
+                </button>
+                <button
+                  aeButton
+                  variant="quiet"
+                  icon="arrow-left"
+                  [disabled]="!position() || change.sending()"
+                  (click)="goBack()"
+                >
+                  Précédente
+                </button>
+              </div>
+            </div>
+          </div>
+        } @else if (!change.problem()) {
+          <ae-skeleton-rows [rows]="8" />
+        }
+        <ae-shortcut-bar [shortcuts]="shortcuts" [(active)]="hasKeys" />
+      </section>
+    }
+  }
+</gadia-form-frame>

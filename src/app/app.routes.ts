@@ -513,6 +513,80 @@ export const routes: Routes = [
       (await import('@features/class-sheet/class-sheet')).ClassSheet,
   },
   {
+    path: 'questionnaires',
+    title: 'Questionnaires papier',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/forms-list')).FormsList,
+  },
+  {
+    path: 'questionnaires/nouveau',
+    title: 'Nouveau questionnaire',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/new-form')).NewForm,
+  },
+  {
+    path: 'questionnaires/:id/questionnaire',
+    title: 'Questionnaire',
+    canActivate: [signedInGuard, abilityGuard],
+    canDeactivate: [unsavedGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/form-questions')).FormQuestions,
+  },
+  {
+    path: 'questionnaires/:id/impression',
+    title: 'Impression',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/form-print')).FormPrint,
+  },
+  {
+    path: 'questionnaires/:id/scans',
+    title: 'Scans',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/form-scans')).FormScans,
+  },
+  {
+    path: 'questionnaires/:id/pages',
+    title: 'Compte des pages',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/form-pages')).FormPages,
+  },
+  {
+    path: 'questionnaires/:id/relecture',
+    title: 'À relire',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/form-review')).FormReview,
+  },
+  {
+    path: 'questionnaires/:id/manquantes',
+    title: 'Feuilles manquantes',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/form-missing')).FormMissing,
+  },
+  {
+    path: 'questionnaires/:id/resultats',
+    title: 'Résultats',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'form.manage' },
+    loadComponent: async () =>
+      (await import('@features/paper-forms/form-results')).FormResults,
+  },
+  {
     path: 'personnes',
     title: 'Personnes',
     canActivate: [signedInGuard, abilityGuard],
