@@ -18,6 +18,7 @@ import {
   AeSkeletonRows,
 } from '@gadia/aether-ui';
 
+import { Abilities } from '@core/abilities';
 import { yearName } from '@core/school-years';
 import { PageLayout } from '@shared/page-layout';
 import { counted } from '@shared/texts';
@@ -26,9 +27,11 @@ import { YearStrip } from '@shared/year-strip';
 import { GroupsStore } from './groups-store';
 
 const PAGES = [
-  { id: 'voeux', label: 'Vœux' },
-  { id: 'reglages', label: 'Réglages des groupes' },
-  { id: 'proposes', label: 'Groupes proposés' },
+  { id: 'voeux', label: 'Vœux', action: 'pupil.enrol' },
+  { id: 'reglages', label: 'Réglages des groupes', action: 'class.manage' },
+  { id: 'proposes', label: 'Groupes proposés', action: 'class.manage' },
+  { id: 'separer', label: 'Séparer et réunir', action: 'placement.prepare' },
+  { id: 'classes', label: 'Classes', action: 'class.manage' },
 ] as const;
 
 /**
@@ -74,7 +77,7 @@ const PAGES = [
           </ae-field>
         }
       </div>
-      @if (store.canMakeGroups()) {
+      @if (links().length > 1) {
         <ae-page-links
           label="Préparer les groupes et les classes"
           [links]="links()"
@@ -107,6 +110,7 @@ const PAGES = [
 export class GroupsFrame {
   protected readonly store = inject(GroupsStore);
   private readonly router = inject(Router);
+  private readonly abilities = inject(Abilities);
 
   readonly page = input.required<(typeof PAGES)[number]['id']>();
 
@@ -132,7 +136,8 @@ export class GroupsFrame {
       annee: this.store.year()?.id,
       niveau: this.store.level()?.id,
     };
-    return PAGES.map(({ id, label }) => ({
+    const opened = PAGES.filter(({ action }) => this.abilities.can(action));
+    return opened.map(({ id, label }) => ({
       label,
       query,
       current: id === this.page(),

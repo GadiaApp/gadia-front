@@ -1,0 +1,403 @@
+<gadia-groups-frame page="classes">
+  @if (problem(); as text) {
+    <ae-banner tone="danger">{{ text }}</ae-banner>
+  }
+  @if (data(); as classes) {
+    @if (!classes.classes.length) {
+      <ae-empty-state icon="users-three" heading="Aucune classe à ce niveau">
+        Créez d’abord les classes de la rentrée.
+        <a
+          aeActions
+          aeButton
+          variant="primary"
+          routerLink="/classes"
+          [queryParams]="{ annee: store.year()?.id }"
+          >Voir les classes</a
+        >
+      </ae-empty-state>
+    } @else {
+      <ae-segmented-control
+        class="self-start"
+        label="Partie"
+        [options]="views"
+        [(value)]="view"
+      />
+      @if (applied(); as text) {
+        <ae-banner
+          tone="success"
+          heading="Les classes de la rentrée sont faites."
+        >
+          {{ text }} L’année en cours n’a pas changé. Vous pouvez encore
+          corriger avant le {{ start() }}.
+          <a
+            aeActions
+            aeButton
+            size="sm"
+            routerLink="/annee/preparer"
+            [queryParams]="{ annee: store.year()?.id }"
+            >Voir la préparation</a
+          >
+        </ae-banner>
+      }
+      @if (solverProblem(); as text) {
+        <ae-banner
+          tone="warning"
+          heading="Le calcul automatique n’a pas pu proposer de classes."
+        >
+          {{ text }} Vos réglages sont gardés, et vous pouvez tout faire à la
+          main.
+        </ae-banner>
+      }
+      @if (change.problem() && openPupilId() === null) {
+        <ae-banner tone="danger">{{ change.problem() }}</ae-banner>
+      }
+      @if (isSearching()) {
+        <section class="ae-card" role="status">
+          <strong>Gadia cherche la meilleure répartition</strong>
+          <span class="ae-ui ae-muted"
+            >Encore quelques secondes. Les élèves gardés ne bougent pas.</span
+          >
+          <ae-progress label="Recherche en cours" />
+        </section>
+      }
+      @if (view() === "settings") {
+        <gadia-class-settings
+          [classes]="classes"
+          [sending]="change.sending()"
+          (asked)="propose($event)"
+        />
+      } @else if (!plan()) {
+        @if (!applied()) {
+          <ae-empty-state icon="users-three" heading="Aucune classe proposée">
+            Dites ce qui compte pour vous, puis demandez une proposition.
+            <button
+              aeActions
+              aeButton
+              variant="primary"
+              (click)="view.set('settings')"
+            >
+              Régler les classes
+            </button>
+          </ae-empty-state>
+        }
+      } @else {
+        @if (plan()?.isStale) {
+          <ae-banner tone="warning" heading="À recalculer.">
+            Un élève, une option ou une classe a changé depuis cette
+            proposition.
+            <button
+              aeActions
+              aeButton
+              size="sm"
+              variant="primary"
+              [disabled]="change.sending()"
+              (click)="proposeAgain()"
+            >
+              Recalculer
+            </button>
+          </ae-banner>
+        }
+        <div class="flex flex-wrap items-center gap-4">
+          <ae-counts class="min-w-0 flex-[1_1_28rem]" [counts]="counts()" />
+          <div class="flex flex-wrap gap-2">
+            @if (!plan()?.isStale) {
+              <button
+                aeButton
+                [disabled]="change.sending()"
+                (click)="proposeAgain()"
+              >
+                Calculer à nouveau
+              </button>
+              @if (placedCount()) {
+                <button
+                  aeButton
+                  variant="primary"
+                  [disabled]="change.sending()"
+                  (click)="openApplication()"
+                >
+                  Appliquer
+                </button>
+              }
+            }
+          </div>
+        </div>
+        @if (unplaced().length) {
+          <section class="flex flex-col gap-3" aria-label="Élèves sans classe">
+            <h2 class="ae-heading">
+              <ae-warning iconWeight="fill"
+                >{{ counted(unplaced().length, "élève") }} sans
+                classe</ae-warning
+              >
+            </h2>
+            <ul aeLines layout="roomy" aria-label="Élèves sans classe">
+              @for (one of unplaced(); track one.id) {
+                <li aeLine>
+                  <span aeLineText>
+                    <strong>{{ one.name }}</strong>
+                    <span class="ae-ui ae-muted">{{ one.detail }}</span>
+                  </span>
+                  <button
+                    aeButton
+                    size="sm"
+                    [attr.aria-label]="'Choisir une classe pour ' + one.name"
+                    (click)="showPupil(one.id)"
+                  >
+                    Choisir une classe
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        } @else if (!problems().length) {
+          <p class="ae-ui flex items-center gap-2" role="status">
+            <ae-icon name="check-circle" weight="fill" class="text-success" />
+            <span
+              ><strong>Tout est respecté.</strong> Ouvrez une classe pour voir
+              ses élèves ou en déplacer un.</span
+            >
+          </p>
+        }
+        <section
+          class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3"
+          aria-label="Classes"
+        >
+          @for (card of cards(); track card.id) {
+            <article class="ae-card" [attr.aria-label]="card.name">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <h3 class="ae-heading">{{ card.name }}</h3>
+                  <p class="ae-ui">
+                    <strong>{{ counted(card.size, "élève") }}</strong
+                    ><span class="ae-muted">, {{ card.maxSize }} au plus</span>
+                  </p>
+                </div>
+                <button
+                  aeButton
+                  size="sm"
+                  [attr.aria-label]="'Ouvrir ' + card.name"
+                  [attr.aria-expanded]="
+                    card.id === openClassId() && openPupilId() === null
+                  "
+                  (click)="showClass(card.id)"
+                >
+                  Ouvrir
+                </button>
+              </div>
+              <p class="ae-small ae-muted flex flex-col">
+                <span>{{ card.options }}</span>
+                <span>{{ card.electives }}</span>
+              </p>
+              @if (card.marked) {
+                <p class="ae-small">{{ card.marked }}</p>
+              }
+              @if (card.problems.length) {
+                <ul class="flex flex-col gap-1">
+                  @for (one of card.problems; track one.key) {
+                    <li>
+                      <ae-warning class="ae-ui" iconSize="sm">{{
+                        one.text
+                      }}</ae-warning>
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="ae-ui flex items-center gap-1.5">
+                  <ae-icon
+                    name="check-circle"
+                    size="sm"
+                    class="text-success"
+                  />Tout est respecté
+                </p>
+              }
+              @if (card.kept) {
+                <p class="ae-small flex items-center gap-1.5">
+                  <ae-icon name="lock-simple" size="sm" />{{ card.kept }}
+                </p>
+              }
+            </article>
+          }
+        </section>
+        <div class="grid items-start gap-4 md:grid-cols-2">
+          <section class="ae-card" aria-label="Groupes d’options et de langues">
+            <div>
+              <h2 class="ae-heading">Groupes d’options et de langues</h2>
+              <p class="ae-ui ae-muted">
+                Une classe mélange souvent des élèves avec et sans option. Ces
+                groupes sont créés avec les classes.
+              </p>
+            </div>
+            <ul aeLines aria-label="Groupes d’options et de langues">
+              @for (one of optionGroups(); track one.rank) {
+                <li aeLine>
+                  <span aeLineText>
+                    <strong class="ae-ui">{{ one.name }}</strong>
+                    <span class="ae-small ae-muted">{{
+                      one.isWholeClass
+                        ? "Toute la classe en " +
+                          one.classes +
+                          ". Pas besoin de groupe."
+                        : one.classes
+                    }}</span>
+                  </span>
+                  <strong class="ae-ui ae-num">{{
+                    counted(one.count, "élève")
+                  }}</strong>
+                </li>
+              } @empty {
+                <li aeLine>Aucune option à ce niveau.</li>
+              }
+            </ul>
+          </section>
+          <section class="ae-card" aria-label="Ce qui compte, dans l’ordre">
+            <h2 class="ae-heading">Ce qui compte, dans l’ordre</h2>
+            <ol aeLines>
+              @for (one of criteria(); track one.id; let rank = $index) {
+                <li aeLine>
+                  <span aeLineText>
+                    <strong class="ae-ui"
+                      >{{ rank + 1 }}. {{ one.label }}</strong
+                    >
+                    @if (one.id === "behaviour") {
+                      <span class="ae-small ae-muted"
+                        >{{ one.hint }} Le nombre par classe se met à jour au
+                        prochain calcul.</span
+                      >
+                    }
+                  </span>
+                  @if (one.isBroken) {
+                    <ae-warning class="ae-ui" iconSize="sm">{{
+                      one.result
+                    }}</ae-warning>
+                  } @else {
+                    <span class="ae-ui flex items-center gap-1.5">
+                      @if (one.isRespected) {
+                        <ae-icon
+                          name="check-circle"
+                          size="sm"
+                          class="text-success"
+                        />
+                      }
+                      {{ one.result }}</span
+                    >
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        </div>
+      }
+    }
+    <ae-side-panel
+      [heading]="panel().heading"
+      [subtitle]="panel().subtitle"
+      [open]="!!openCard() || openPupilId() !== null"
+      (openChange)="$event || closePanel()"
+    >
+      @if (openPupilId() !== null) {
+        <div class="flex flex-col gap-4">
+          <p class="ae-ui ae-muted">Voici ce que chaque classe change.</p>
+          @if (change.problem(); as text) {
+            <ae-banner tone="danger">{{ text }}</ae-banner>
+          }
+          <ae-choice-list
+            cards
+            label="Classes possibles"
+            [options]="targets()"
+            [(value)]="targetId"
+          />
+          <ae-checkbox
+            label="Garder ici"
+            hint="Le prochain calcul n’y touchera pas."
+            [(value)]="isKeptThere"
+          />
+          <div class="flex flex-wrap gap-2">
+            @if (targetId() !== null) {
+              <button
+                aeButton
+                variant="primary"
+                [loading]="change.sending()"
+                (click)="move()"
+              >
+                Mettre dans cette classe
+              </button>
+            }
+            @if (openCard()) {
+              <button aeButton (click)="backToClass()">
+                Retour à la classe
+              </button>
+            }
+          </div>
+        </div>
+      } @else if (openCard(); as card) {
+        <div class="flex flex-col gap-4">
+          @for (one of card.problems; track one.key) {
+            <ae-warning class="ae-ui" iconSize="sm">{{ one.text }}</ae-warning>
+          }
+          <p class="ae-ui ae-muted">
+            « Garder ici » : le prochain calcul ne déplacera pas l’élève.
+          </p>
+          <ul aeLines aria-label="Élèves de la classe">
+            @for (one of members(); track one.id) {
+              <li aeLine>
+                <span aeLineText>
+                  <strong class="ae-ui">{{ one.name }}</strong>
+                  <span class="ae-small ae-muted">{{ one.detail }}</span>
+                </span>
+                <button
+                  aeButton
+                  size="sm"
+                  variant="quiet"
+                  [attr.aria-label]="'Garder ici : ' + one.name"
+                  [attr.aria-pressed]="one.isKept"
+                  [disabled]="change.sending()"
+                  (click)="keep(one.id, !one.isKept)"
+                >
+                  @if (one.isKept) {
+                    <ae-icon name="check" size="sm" />
+                  }
+                  Garder ici
+                </button>
+                <button
+                  aeButton
+                  size="sm"
+                  variant="quiet"
+                  [attr.aria-label]="'Déplacer ' + one.name"
+                  (click)="showPupil(one.id)"
+                >
+                  Déplacer
+                </button>
+              </li>
+            } @empty {
+              <li aeLine>Aucun élève pour l’instant.</li>
+            }
+          </ul>
+        </div>
+      }
+    </ae-side-panel>
+    <ae-modal heading="Appliquer cette proposition ?" [(open)]="isApplying">
+      <div class="flex flex-col gap-5">
+        @if (application.problem(); as text) {
+          <ae-banner tone="danger">{{ text }}</ae-banner>
+        }
+        <ae-effects heading="Ce qui va changer" [effects]="effects()" />
+        <ae-note class="ae-ui" icon="shield-check"
+          ><strong>L’année en cours ne change pas.</strong> Vous pourrez encore
+          tout corriger avant le {{ start() }}.</ae-note
+        >
+      </div>
+      <ng-container aeFooter>
+        <button aeButton (click)="isApplying.set(false)">Pas maintenant</button>
+        <button
+          aeButton
+          variant="primary"
+          [loading]="application.sending()"
+          (click)="apply()"
+        >
+          Appliquer
+        </button>
+      </ng-container>
+    </ae-modal>
+  } @else if (!problem()) {
+    <ae-skeleton-rows [rows]="6" />
+  }
+</gadia-groups-frame>

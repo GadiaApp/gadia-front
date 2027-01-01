@@ -473,6 +473,22 @@ export const routes: Routes = [
       (await import('@features/year-groups/proposed-groups')).ProposedGroups,
   },
   {
+    path: 'annee/preparer/groupes/separer',
+    title: 'Séparer et réunir',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'placement.prepare' },
+    loadComponent: async () =>
+      (await import('@features/year-groups/separate-pupils')).SeparatePupils,
+  },
+  {
+    path: 'annee/preparer/groupes/classes',
+    title: 'Classes de la rentrée',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'class.manage' },
+    loadComponent: async () =>
+      (await import('@features/year-groups/year-classes')).YearClasses,
+  },
+  {
     path: 'classes/importer',
     title: 'Importer',
     canActivate: [signedInGuard, abilityGuard],

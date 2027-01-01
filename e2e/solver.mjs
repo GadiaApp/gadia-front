@@ -18,7 +18,7 @@ const CAPABILITIES = {
     { code: "previous_changes", weight: 4 },
   ],
   protections: ["students", "teachers"],
-  preparations: ["electives"],
+  preparations: ["electives", "classes"],
   limits: {
     calculationSeconds: 1800,
     repairMilliseconds: 3000,
@@ -302,6 +302,15 @@ function makeElectives({ blocks, subjects, choices }) {
   return { groups, shares };
 }
 
+/** Each pupil who can move goes in the next class. */
+function makeClasses({ classes, students }) {
+  const placements = students.map(({ id, lockedClassId }, rank) => ({
+    studentId: id,
+    classId: lockedClassId ?? classes[rank % classes.length].id,
+  }));
+  return { placements };
+}
+
 function answer(method, path, text) {
   if (path === "/mode") {
     mode = text;
@@ -310,6 +319,7 @@ function answer(method, path, text) {
   if (path === "/v1/capabilities") return [200, CAPABILITIES];
   if (path === "/v1/checks") return [200, { explanations: [] }];
   if (path === "/v1/electives") return [200, makeElectives(JSON.parse(text))];
+  if (path === "/v1/classes") return [200, makeClasses(JSON.parse(text))];
   if (path === "/v1/repairs") return [200, repair(JSON.parse(text))];
   if (path === "/v1/calculations") {
     const { id, problem, previousTimetable } = JSON.parse(text);

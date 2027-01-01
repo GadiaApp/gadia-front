@@ -30,6 +30,7 @@ import {
   AeToaster,
   AeWarning,
   IconName,
+  injectFocus,
 } from '@gadia/aether-ui';
 import { Observable } from 'rxjs';
 
@@ -90,6 +91,7 @@ const NO_LONGER = 'E_CHANGED_MEANWHILE';
 export class ProposedGroups {
   private readonly api = inject(ApiClient);
   private readonly toaster = inject(AeToaster);
+  private readonly focus = injectFocus();
   protected readonly store = inject(GroupsStore);
   protected readonly change = injectChange();
   protected readonly creation = injectChange();
@@ -340,7 +342,7 @@ export class ProposedGroups {
     const plan = this.plan();
     if (!plan) return;
     this.change.problem.set('');
-    this.openPupilId.set(id);
+    this.openStep(id);
     this.places.set(null);
     this.placeIndex.set(null);
     this.api
@@ -358,7 +360,7 @@ export class ProposedGroups {
   }
 
   protected backToGroup() {
-    this.openPupilId.set(null);
+    this.openStep(null);
     this.change.problem.set('');
   }
 
@@ -381,7 +383,7 @@ export class ProposedGroups {
         body: { version: plan.version, pupilId: id, groups },
       }),
       text,
-      () => this.openPupilId.set(null),
+      () => this.openStep(null),
     );
   }
 
@@ -439,6 +441,15 @@ export class ProposedGroups {
         return describeFailure(failure);
       },
     );
+  }
+
+  /**
+   * The button that changes the content of the panel goes away with it. The title stays until the
+   * panel closes: the browser can then give the focus back.
+   */
+  private openStep(pupilId: string | null) {
+    this.openPupilId.set(pupilId);
+    if (this.openRank() !== null) this.focus('ae-side-panel h2');
   }
 
   private add(subjectId: string, block: number) {

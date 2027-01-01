@@ -88,6 +88,7 @@ export class YearChecklist {
     return [
       this.describePlaces(state),
       this.describeSpecialties(),
+      this.describeClasses(),
       this.describePupils(state),
       this.describeCourses(state),
       this.describeAccounts(state),
@@ -120,6 +121,22 @@ export class YearChecklist {
       action: {
         label: 'Voir les vœux',
         link: '/annee/preparer/groupes/voeux',
+        query: { annee: this.yearId() },
+        isMain: false,
+      },
+    };
+  }
+
+  private describeClasses(): Step {
+    return {
+      icon: 'users-three',
+      name: 'Classes',
+      state: 'Qui va dans quelle classe',
+      detail:
+        'Gadia propose des classes d’après les options et vos souhaits, et vous décidez.',
+      action: {
+        label: 'Préparer les classes',
+        link: '/annee/preparer/groupes/classes',
         query: { annee: this.yearId() },
         isMain: false,
       },

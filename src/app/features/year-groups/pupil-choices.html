@@ -91,6 +91,11 @@
                   ><ae-icon name="circle-dashed" size="sm" />Aucun vœu</strong
                 >
               }
+              @if (pupil.optionIds.length) {
+                <span class="ae-small ae-muted block">{{
+                  store.nameAll(pupil.optionIds)
+                }}</span>
+              }
             </ng-template>
             <ng-template aeCell="edit" let-pupil>
               <button
@@ -116,6 +121,11 @@
                       ? store.nameAll(pupil.choice.subjectIds)
                       : "Aucun vœu"
                   }}</span>
+                  @if (pupil.optionIds.length) {
+                    <span class="ae-small ae-muted">{{
+                      store.nameAll(pupil.optionIds)
+                    }}</span>
+                  }
                 </span>
               </li>
             } @empty {
@@ -162,48 +172,79 @@
             @if (change.problem(); as text) {
               <ae-banner tone="danger">{{ text }}</ae-banner>
             }
-            <ae-toggle-tiles
-              label="Leurs spécialités"
-              [tiles]="tiles()"
-              [most]="most()"
-              [(value)]="subjectIds"
+            <ae-segmented-control
+              label="Ce que vous changez"
+              [options]="partOptions"
+              [(value)]="part"
             />
-            @if (otherSubjects().length) {
+            @if (part() === "options") {
+              <p class="ae-ui ae-muted">
+                Un appui l’ajoute à tous. Un second l’enlève. Sans changement,
+                ce sont celles de cette année.
+              </p>
+              <ae-toggle-tiles
+                label="Leurs options et langues"
+                [tiles]="optionTiles()"
+                [value]="optionIds()"
+                [mixed]="mixedIds()"
+                (valueChange)="setOptions($event)"
+              />
               <select
-                #other
+                #option
                 aeInput
-                aria-label="Ajouter une autre matière"
-                (change)="addTile(other)"
+                aria-label="Ajouter une autre option"
+                [disabled]="change.sending()"
+                (change)="addOption(option)"
               >
-                <option value="">Une autre matière…</option>
-                @for (one of otherSubjects(); track one.id) {
+                <option value="">Une autre option…</option>
+                @for (one of newOptions(); track one.id) {
                   <option [value]="one.id">{{ one.name }}</option>
                 }
               </select>
-            }
-            @if (replaced()) {
-              <ae-warning class="ae-ui" iconSize="sm" iconWeight="fill">{{
-                replaced() > 1
-                  ? replaced() +
-                    " élèves ont déjà des vœux. Ils seront remplacés."
-                  : "Un élève a déjà des vœux. Ils seront remplacés."
-              }}</ae-warning>
-            }
-            @if (subjectIds().length === most()) {
-              <button
-                aeButton
-                block
-                variant="primary"
-                [loading]="change.sending()"
-                (click)="save()"
-              >
-                Donner ces spécialités à
-                {{ counted(chosen().length, "élève") }}
-              </button>
             } @else {
-              <p class="ae-ui ae-muted">
-                Choisissez {{ most() }} spécialités pour les enregistrer.
-              </p>
+              <ae-toggle-tiles
+                label="Leurs spécialités"
+                [tiles]="tiles()"
+                [most]="most()"
+                [(value)]="subjectIds"
+              />
+              @if (otherSubjects().length) {
+                <select
+                  #other
+                  aeInput
+                  aria-label="Ajouter une autre matière"
+                  (change)="addTile(other)"
+                >
+                  <option value="">Une autre matière…</option>
+                  @for (one of otherSubjects(); track one.id) {
+                    <option [value]="one.id">{{ one.name }}</option>
+                  }
+                </select>
+              }
+              @if (replaced()) {
+                <ae-warning class="ae-ui" iconSize="sm" iconWeight="fill">{{
+                  replaced() > 1
+                    ? replaced() +
+                      " élèves ont déjà des vœux. Ils seront remplacés."
+                    : "Un élève a déjà des vœux. Ils seront remplacés."
+                }}</ae-warning>
+              }
+              @if (subjectIds().length === most()) {
+                <button
+                  aeButton
+                  block
+                  variant="primary"
+                  [loading]="change.sending()"
+                  (click)="save()"
+                >
+                  Donner ces spécialités à
+                  {{ counted(chosen().length, "élève") }}
+                </button>
+              } @else {
+                <p class="ae-ui ae-muted">
+                  Choisissez {{ most() }} spécialités pour les enregistrer.
+                </p>
+              }
             }
           </section>
         }

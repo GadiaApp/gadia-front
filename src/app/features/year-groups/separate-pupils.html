@@ -1,0 +1,160 @@
+<gadia-groups-frame page="separer">
+  @if (problem() || removal.problem(); as text) {
+    <ae-banner tone="danger">{{ text }}</ae-banner>
+  }
+  <div class="flex flex-wrap items-start gap-6">
+    <div class="flex min-w-0 flex-[999_1_min(520px,100%)] flex-col gap-4">
+      @for (group of groups(); track group.kind) {
+        <section class="flex flex-col gap-2" [attr.aria-label]="group.label">
+          <h2 class="ae-heading">
+            {{ group.label }}
+            <span class="ae-ui ae-muted ae-num">{{ group.list.length }}</span>
+          </h2>
+          <ul aeLines layout="roomy" [attr.aria-label]="group.label">
+            @for (wish of group.list; track wish.id) {
+              @if (deletingId() === wish.id) {
+                <li>
+                  <ae-inline-question
+                    question="Supprimer cette demande ?"
+                    detail="Le motif est effacé avec elle."
+                    action="Supprimer"
+                    [sending]="removal.sending()"
+                    (kept)="deletingId.set(null)"
+                    (confirmed)="remove(wish.id)"
+                  />
+                </li>
+              } @else {
+                <li aeLine>
+                  <span aeLineText>
+                    <span
+                      ><strong>{{ listedName(wish.pupils[0]) }}</strong>
+                      <span class="ae-ui ae-muted">
+                        {{ wish.pupils[0].className }}
+                      </span>
+                      et
+                      <strong>{{ listedName(wish.pupils[1]) }}</strong>
+                      <span class="ae-ui ae-muted">
+                        {{ wish.pupils[1].className }}
+                      </span></span
+                    >
+                    @if (wish.reason) {
+                      <span class="ae-ui ae-muted">{{ wish.reason }}</span>
+                    }
+                  </span>
+                  <button
+                    aeIconButton
+                    icon="pencil-simple"
+                    [label]="
+                      'Modifier la demande pour ' +
+                      listedName(wish.pupils[0]) +
+                      ' et ' +
+                      listedName(wish.pupils[1])
+                    "
+                    (click)="edit(wish)"
+                  ></button>
+                  <button
+                    aeIconButton
+                    icon="trash"
+                    [label]="
+                      'Supprimer la demande pour ' +
+                      listedName(wish.pupils[0]) +
+                      ' et ' +
+                      listedName(wish.pupils[1])
+                    "
+                    (click)="deletingId.set(wish.id)"
+                  ></button>
+                </li>
+              }
+            }
+          </ul>
+        </section>
+      } @empty {
+        @if (isRead()) {
+          <ae-empty-state icon="users" heading="Aucune demande">
+            La plupart des rentrées en ont quelques-unes. Vous pouvez aussi vous
+            en passer.
+          </ae-empty-state>
+        }
+      }
+    </div>
+    <section
+      class="ae-card min-w-0 flex-[1_1_360px]"
+      [attr.aria-label]="
+        editingId() ? 'Modifier la demande' : 'Ajouter une demande'
+      "
+    >
+      <h2 class="ae-heading">
+        {{ editingId() ? "Modifier la demande" : "Ajouter une demande" }}
+      </h2>
+      @if (change.problem(); as text) {
+        <ae-banner tone="danger">{{ text }}</ae-banner>
+      }
+      @for (slot of slots(); track slot.rank) {
+        @if (slot.person; as person) {
+          <div class="flex items-center justify-between gap-3">
+            <span class="flex min-w-0 flex-col">
+              <span class="ae-small ae-muted">{{ slot.label }}</span>
+              <strong>{{ listedName(person) }}</strong>
+            </span>
+            <button
+              aeButton
+              size="sm"
+              variant="quiet"
+              [attr.aria-label]="'Changer ' + listedName(person)"
+              (click)="pick(slot.rank, null)"
+            >
+              Changer
+            </button>
+          </div>
+        } @else {
+          <gadia-name-search
+            [label]="slot.label"
+            [ask]="find"
+            [describe]="classOf"
+            (picked)="pick(slot.rank, $event)"
+          />
+        }
+      }
+      <p class="ae-label" aria-hidden="true">Que souhaitez-vous ?</p>
+      <ae-choice-list
+        cards
+        label="Que souhaitez-vous ?"
+        [options]="kinds"
+        [(value)]="kind"
+      />
+      <ae-field
+        label="Motif, facultatif"
+        [help]="
+          'Lu par la vie scolaire et la direction. Effacé après le ' +
+          erasedOn() +
+          '.'
+        "
+      >
+        <textarea
+          #why
+          aeInput
+          rows="2"
+          maxlength="500"
+          [value]="reason()"
+          (input)="reason.set(why.value)"
+        ></textarea>
+      </ae-field>
+      @if (isTried() && lack()) {
+        <ae-banner tone="danger">{{ lack() }}</ae-banner>
+      }
+      <div class="flex flex-wrap gap-2">
+        <button
+          aeButton
+          variant="primary"
+          [loading]="change.sending()"
+          (click)="save()"
+        >
+          {{ editingId() ? "Enregistrer" : "Ajouter" }}
+        </button>
+        @if (editingId()) {
+          <button aeButton variant="quiet" (click)="clear()">Annuler</button>
+        }
+      </div>
+    </section>
+  </div>
+</gadia-groups-frame>
