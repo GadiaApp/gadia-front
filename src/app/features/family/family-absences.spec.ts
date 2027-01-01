@@ -126,7 +126,7 @@ describe('Absences for the families', () => {
     picker.files = files.files;
     picker.dispatchEvent(new Event('change'));
     await settle();
-    await press('Envoyer au lycée');
+    await press('Envoyer à l’établissement');
     const sent = http.expectOne('/api/family/pupils/emile/statements');
     expect(sent.request.body).toEqual({
       startsOn: '2027-03-04',
@@ -159,7 +159,7 @@ describe('Absences for the families', () => {
     await open(
       boardOf(childOf({ absences: [absenceOf('one', 'asked', { message })] })),
     );
-    expect(text()).toContain('Le lycée demande une précision');
+    expect(text()).toContain('L’établissement demande une précision');
     expect(text()).toContain(message);
     expect(button('Répondre')).toBeDefined();
   });
@@ -176,7 +176,7 @@ describe('Absences for the families', () => {
     TestBed.resetTestingModule();
     await open(boardOf(child), '/mes-absences', false);
     expect(text()).toContain('Mes absences');
-    expect(text()).toContain('Vos responsables répondent au lycée.');
+    expect(text()).toContain('Vos responsables répondent à l’établissement.');
     expect(text()).not.toContain('Vous suivez, sans pouvoir répondre');
   });
 
@@ -187,7 +187,7 @@ describe('Absences for the families', () => {
       data: { reasons: [{ id: 'ill', name: 'Maladie' }] },
     });
     await settle();
-    expect(button('Prévenir le lycée')!.disabled).toBeTrue();
+    expect(button('Prévenir l’établissement')!.disabled).toBeTrue();
     const day = page.querySelector<HTMLInputElement>('input[type=date]')!;
     day.value = '2027-05-03';
     day.dispatchEvent(new Event('input'));
@@ -195,7 +195,7 @@ describe('Absences for the families', () => {
     why.value = 'ill';
     why.dispatchEvent(new Event('change'));
     await settle();
-    await press('Prévenir le lycée');
+    await press('Prévenir l’établissement');
     const sent = http.expectOne('/api/family/pupils/emile/statements');
     expect(sent.request.body).toEqual({
       startsOn: '2027-05-03',

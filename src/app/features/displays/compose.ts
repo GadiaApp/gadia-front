@@ -90,10 +90,10 @@ const PREVIEW_WAIT = 400;
 const KIND_GROUPS: { label: string; kinds: ChosenKind[] }[] = [
   { label: 'Élèves', kinds: ['room_lessons', 'day_changes', 'free_rooms'] },
   {
-    label: 'Vie du lycée',
+    label: 'Vie de l’établissement',
     kinds: ['messages', 'next_dates', 'image', 'absent_teachers'],
   },
-  { label: 'Autour du lycée', kinds: ['departures', 'weather'] },
+  { label: 'Autour de l’établissement', kinds: ['departures', 'weather'] },
   { label: 'Salle des professeurs', kinds: ['open_substitutions'] },
 ];
 

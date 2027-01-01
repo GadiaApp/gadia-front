@@ -140,8 +140,8 @@ const readEntry = (one: FamilyEntry): Read => ({
         <p class="ae-ui ae-muted">
           {{
             isPupil()
-              ? 'Ce que le lycée vous écrit, à vous et à vos responsables.'
-              : 'Ce que le lycée vous écrit au sujet de vos enfants.'
+              ? 'Ce que l’établissement vous écrit, à vous et à vos responsables.'
+              : 'Ce que l’établissement vous écrit au sujet de vos enfants.'
           }}
         </p>
       </div>
@@ -244,7 +244,7 @@ const readEntry = (one: FamilyEntry): Read => ({
             ) {
               <div class="ae-card">
                 <ae-empty-state icon="check-circle" heading="Rien à lire">
-                  Les mots du lycée arrivent ici.
+                  Les mots de l’établissement arrivent ici.
                 </ae-empty-state>
               </div>
             }

@@ -87,7 +87,8 @@ const HEADINGS = {
             </button>
           }
           <p class="ae-muted">
-            Au lycée, à la médiathèque ou chez quelqu’un d’autre, répondez non.
+            Dans l’établissement, à la médiathèque ou chez quelqu’un d’autre,
+            répondez non.
           </p>
           <p class="text-center">
             <button aeLink class="py-2" (click)="answer(false)">

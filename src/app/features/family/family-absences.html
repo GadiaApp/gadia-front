@@ -20,7 +20,7 @@
       </h1>
       @if (isPupil()) {
         <p class="ae-ui ae-muted">
-          Vos responsables répondent au lycée. Vous voyez où ça en est.
+          Vos responsables répondent à l’établissement. Vous voyez où ça en est.
         </p>
       }
     </div>
@@ -33,7 +33,7 @@
     @if (board(); as known) {
       @if (isOnlyFollowing()) {
         <ae-banner tone="info" heading="Vous suivez, sans pouvoir répondre">
-          Votre accès est « Suivi ». Pour le changer, écrivez au lycée.
+          Votre accès est « Suivi ». Pour le changer, écrivez à l’établissement.
         </ae-banner>
       }
       @for (one of families(); track one.child.pupil.id) {
@@ -60,7 +60,7 @@
             <ae-request-card
               [notice]="
                 absence.state === 'asked'
-                  ? 'Le lycée demande une précision'
+                  ? 'L’établissement demande une précision'
                   : 'Une réponse est attendue'
               "
               [heading]="hoursOf(absence)"
@@ -128,7 +128,7 @@
                         {{
                           row.absence.state === "refused"
                             ? "Raison"
-                            : "Le lycée demande"
+                            : "L’établissement demande"
                         }}
                         : « {{ message }} »
                       </p>
@@ -234,8 +234,8 @@
           <ae-banner tone="danger">{{ text }}</ae-banner>
         }
         <p class="ae-ui">
-          Le lycée ne l’attendra plus absent. Votre message et son document sont
-          effacés.
+          L’établissement ne l’attendra plus absent. Votre message et son
+          document sont effacés.
         </p>
         <div aeFooter class="flex flex-wrap justify-end gap-2">
           <button aeButton (click)="withdrawn.set(null)">Garder</button>

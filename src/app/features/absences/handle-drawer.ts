@@ -81,7 +81,7 @@ const SCHOOL: ChoiceOption<Choice['schoolState']>[] = [
 
 const ENDS: ChoiceOption<End>[] = [
   { value: 'unchanged', label: 'Comme dans les appels' },
-  { value: 'arrived', label: 'Déjà arrivé au lycée' },
+  { value: 'arrived', label: 'Déjà arrivé dans l’établissement' },
   { value: 'expected', label: 'Arrivera plus tard' },
   { value: 'whole', label: 'Absent toute la journée' },
 ];
