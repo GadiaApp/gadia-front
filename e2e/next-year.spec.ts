@@ -64,9 +64,7 @@ test('makes the groups of what the pupils chose', async ({ page, request }) => {
     name: 'Préparer les groupes et les classes',
   });
   await expect(pages).toBeVisible();
-  await expect(
-    page.getByRole('button', { name: /^Tous, [1-9]/ }),
-  ).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Tous, [1-9]/ })).toBeChecked();
   await checkScreen(page);
   if (page.viewportSize()!.width < 768) {
     await expect(
