@@ -1,10 +1,21 @@
-import { Classes, comparePlaces, findProblems, Places } from './class-texts';
+import {
+  Classes,
+  comparePlaces,
+  findHomeless,
+  findProblems,
+  Places,
+} from './class-texts';
 
 const names = { pupil: (id: string) => id, subject: (id: string) => id };
 
 const school = (values: Partial<Classes> = {}): Classes => ({
   version: 1,
-  classes: ['A', 'B'].map((id) => ({ id, name: `1re ${id}`, maxSize: 2 })),
+  classes: ['A', 'B'].map((id) => ({
+    id,
+    name: `1re ${id}`,
+    maxSize: 2,
+    trainingIds: [],
+  })),
   rules: [],
   maxElectives: null,
   priorities: ['options', 'apart', 'together', 'behaviour', 'sizes'],
@@ -13,6 +24,7 @@ const school = (values: Partial<Classes> = {}): Classes => ({
     firstName: id,
     lastName: id,
     className: null,
+    trainingId: null,
     subjectIds: [`spé ${id}`],
     optionIds: id === 'Paul' ? [] : ['Latin'],
   })),
@@ -90,5 +102,19 @@ describe('The classes of a year to come', () => {
       0,
       1,
     ]);
+  });
+});
+
+describe('Trainings that no class takes', () => {
+  const pupils = ['g', 's', 's', null].map((trainingId) => ({ trainingId }));
+
+  it('counts their pupils', () => {
+    expect(findHomeless(pupils, [['g']])).toEqual([
+      { trainingId: 's', count: 2 },
+    ]);
+  });
+
+  it('finds none once a class takes everybody', () => {
+    expect(findHomeless(pupils, [['g'], []])).toEqual([]);
   });
 });

@@ -109,6 +109,7 @@ const ROUTES = {
   'trainings.create': ['POST', '/api/levels/:id/trainings'],
   'trainings.update': ['PATCH', '/api/trainings/:id'],
   'trainings.remove': ['DELETE', '/api/trainings/:id'],
+  'trainings.set_class': ['PUT', '/api/groups/:id/trainings'],
   'staff.index': ['GET', '/api/staff'],
   'staff.give': ['POST', '/api/staff'],
   'staff.end': ['POST', '/api/staff/:id/end'],

@@ -71,8 +71,8 @@ describe('School calendar', () => {
       terms: [],
     });
     const levels = [
-      { id: 'l1', name: 'Seconde' },
-      { id: 'l2', name: 'Terminale' },
+      { id: 'l1', name: 'Seconde', shortName: null },
+      { id: 'l2', name: 'Terminale', shortName: null },
     ];
     const plans = [plan('none', []), plan('two', ['l2']), plan('one', ['l1'])];
     expect(sortPlans(plans, levels).map(({ id }) => id)).toEqual([
@@ -84,8 +84,8 @@ describe('School calendar', () => {
 
   it('draws the plans, the levels without any, and the closures', () => {
     const levels = [
-      { id: 'l1', name: 'Seconde' },
-      { id: 'l2', name: 'Terminale' },
+      { id: 'l1', name: 'Seconde', shortName: null },
+      { id: 'l2', name: 'Terminale', shortName: null },
     ];
     const plan = {
       id: 'p1',

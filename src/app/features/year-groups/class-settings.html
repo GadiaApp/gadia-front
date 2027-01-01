@@ -35,6 +35,9 @@
         </ae-field>
       }
     </ae-card>
+    @if (store.trainings().length > 1) {
+      <gadia-class-trainings [classes]="classes()" />
+    }
     <section class="flex flex-col gap-3" aria-label="Options et langues">
       <div>
         <h2 class="ae-heading">Options et langues</h2>
