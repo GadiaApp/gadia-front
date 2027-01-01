@@ -83,6 +83,35 @@
         [value]="isGeneric()"
         (valueChange)="isGeneric.set($event)"
       />
+      <ae-checkbox
+        label="Les élèves peuvent la choisir comme spécialité"
+        hint="Elle sera proposée dans les vœux de la rentrée."
+        [value]="isElective()"
+        [disabled]="!!wholeId()"
+        (valueChange)="isElective.set($event)"
+      />
+      @if (wholes().length) {
+        <ae-field
+          label="Fait partie de"
+          help="Pour ce que les élèves choisissent en une fois et qui a plusieurs enseignements, comme une section européenne."
+        >
+          <select
+            #wholeField
+            aeInput
+            [disabled]="isElective()"
+            (change)="wholeId.set(wholeField.value || null)"
+          >
+            <option value="" [selected]="!wholeId()">
+              Aucune autre matière
+            </option>
+            @for (one of wholes(); track one.id) {
+              <option [value]="one.id" [selected]="one.id === wholeId()">
+                {{ one.name }}
+              </option>
+            }
+          </select>
+        </ae-field>
+      }
       <ae-subject-preview
         [color]="colour()"
         [heading]="name().trim() || 'Nouvelle matière'"

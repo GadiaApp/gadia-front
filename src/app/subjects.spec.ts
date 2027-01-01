@@ -34,7 +34,9 @@ const subject = (
   code: null,
   colour,
   isActive: true,
+  isElective: false,
   isGeneric: false,
+  wholeId: null,
   ...more,
 });
 const SUBJECTS = [

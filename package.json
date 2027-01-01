@@ -2,7 +2,7 @@
   "name": "@gadia/gadia",
   "version": "0.0.1",
   "license": "AGPL-3.0-only",
-  "apiRevision": "899e541e3d1c43a95fb2861ef0612096116a93a9",
+  "apiRevision": "34646172dc0814ce6863dd37e6b39fac353e6612",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -25,7 +25,7 @@
     "@angular/platform-browser": "^22.3.4",
     "@angular/router": "^22.3.4",
     "@angular/service-worker": "^22.3.4",
-    "@gadia/aether-ui": "https://github.com/GadiaApp/aether-ui/releases/download/v0.15.0/gadia-aether-ui-0.15.0.tgz",
+    "@gadia/aether-ui": "https://github.com/GadiaApp/aether-ui/releases/download/v0.15.1/gadia-aether-ui-0.15.1.tgz",
     "@tailwindcss/postcss": "^4.1.11",
     "postcss": "^8.5.6",
     "rxjs": "~7.8.0",

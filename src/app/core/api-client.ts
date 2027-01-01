@@ -61,6 +61,7 @@ const ROUTES = {
   'subjects.index': ['GET', '/api/subjects'],
   'subjects.create': ['POST', '/api/subjects'],
   'subjects.update': ['PATCH', '/api/subjects/:id'],
+  'subjects.set_parts': ['PUT', '/api/subjects/:id/parts'],
   'subjects.remove': ['DELETE', '/api/subjects/:id'],
   'choices.index': ['GET', '/api/years/:id/choices'],
   'choices.update': ['PUT', '/api/years/:id/choices'],

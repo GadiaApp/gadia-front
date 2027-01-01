@@ -79,6 +79,8 @@ const TEXTS: Record<string, string> = {
   E_SITE_REQUIRED:
     'Votre établissement a plusieurs sites : choisissez celui de la salle.',
   E_NAME_TAKEN: 'Ce nom est déjà pris.',
+  E_PART_REFUSED:
+    'Cette matière ne peut pas faire partie de l’autre : elle est déjà choisie seule, ou liée ailleurs.',
   E_CODE_TAKEN: 'Une autre matière a déjà ce code national.',
   E_PERSON_HAS_MEASURE:
     'Un élève puni ou sanctionné pour cet incident doit y rester.',

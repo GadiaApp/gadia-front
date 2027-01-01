@@ -1,4 +1,18 @@
 <gadia-groups-frame page="voeux">
+  @if (canOffer() && !offered().length) {
+    <ae-banner
+      tone="info"
+      heading="Dites quelles spécialités votre lycée propose."
+    >
+      Gadia ne proposera que celles-là dans les vœux.
+      <button aeActions aeButton size="sm" (click)="isChoosing.set(true)">
+        Choisir les spécialités
+      </button>
+    </ae-banner>
+  }
+  @if (isChoosing()) {
+    <gadia-speciality-drawer [(open)]="isChoosing" (changed)="store.reload()" />
+  }
   @if (!store.pupils().length) {
     <ae-empty-state icon="student" heading="Aucun élève à ce niveau">
       Choisissez un autre niveau de la rentrée.
@@ -230,6 +244,17 @@
                     <option [value]="one.id">{{ one.name }}</option>
                   }
                 </select>
+              }
+              @if (canOffer() && offered().length) {
+                <button
+                  aeButton
+                  size="sm"
+                  variant="quiet"
+                  class="self-start"
+                  (click)="isChoosing.set(true)"
+                >
+                  Changer les spécialités proposées
+                </button>
               }
               @if (replaced()) {
                 <ae-warning class="ae-ui" iconSize="sm" iconWeight="fill">{{

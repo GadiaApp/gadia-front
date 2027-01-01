@@ -129,6 +129,25 @@ export class SubjectPanel {
   protected readonly isGeneric = linkedSignal(
     () => this.subject()?.isGeneric ?? false,
   );
+  protected readonly isElective = linkedSignal(
+    () => this.subject()?.isElective ?? false,
+  );
+
+  /** What it is a part of. A subject can be a part of itself, next to others: that is not shown */
+  private readonly knownWholeId = computed(() => {
+    const subject = this.subject();
+    return subject && subject.wholeId !== subject.id ? subject.wholeId : null;
+  });
+  protected readonly wholeId = linkedSignal(() => this.knownWholeId());
+  protected readonly wholes = computed(() => {
+    const own = this.subject()?.id;
+    const hasParts = this.others().some(({ wholeId }) => wholeId === own);
+    if (own && hasParts) return [];
+    return this.others().filter(
+      ({ id, isActive, isGeneric, wholeId }) =>
+        isActive && !isGeneric && (!wholeId || wholeId === id),
+    );
+  });
   protected readonly colour = linkedSignal(
     () => this.subject()?.colour ?? freeColour(this.subjects()),
   );
@@ -265,6 +284,7 @@ export class SubjectPanel {
       ...(shortName && { shortName }),
       ...(code && { code }),
       ...(this.isGeneric() && { isGeneric: true }),
+      ...(this.isElective() && { isElective: true }),
     };
     const createdId = this.createdId;
     if (createdId)
@@ -293,6 +313,9 @@ export class SubjectPanel {
       ...(this.isGeneric() !== subject.isGeneric && {
         isGeneric: this.isGeneric(),
       }),
+      ...(this.isElective() !== subject.isElective && {
+        isElective: this.isElective(),
+      }),
     };
     if (!this.canDescribe() || !Object.keys(body).length) return of(null);
     return this.api.call('subjects.update', {
@@ -301,9 +324,41 @@ export class SubjectPanel {
     });
   }
 
-  /** The teachers, then the hours */
-  private complete(id: string) {
+  /**
+   * Leaves a subject for another one. The first part of a subject that is taught under its own
+   * name joins it: the groups need a course for both.
+   */
+  private moveInto(id: string): Observable<unknown>[] {
+    const [former, next] = [this.knownWholeId(), this.wholeId()];
+    if (former === next || !this.canDescribe()) return [];
+    const partsOf = (whole: string) =>
+      this.subjects()
+        .filter((one) => one.wholeId === whole && one.id !== id)
+        .map((one) => one.id);
+    const write = (whole: string, partIds: string[]) =>
+      this.api.call('subjects.set_parts', {
+        params: { id: whole },
+        body: { partIds },
+      });
     const calls: Observable<unknown>[] = [];
+    if (former) {
+      const left = partsOf(former);
+      calls.push(write(former, left.join() === former ? [] : left));
+    }
+    if (next) {
+      const known = partsOf(next);
+      const isTaught = this.courses().some(
+        ({ subject }) => subject.id === next,
+      );
+      const first = !known.length && isTaught ? [next] : known;
+      calls.push(write(next, [...first, id]));
+    }
+    return calls;
+  }
+
+  /** What it is a part of, the teachers, then the hours */
+  private complete(id: string) {
+    const calls = this.moveInto(id);
     const teachers = this.chosenTeachers();
     if (idsOf(teachers) !== idsOf(this.knownTeachers()))
       calls.push(
