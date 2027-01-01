@@ -116,9 +116,24 @@
       <ae-radio-group
         label="Ce que le calcul garde"
         [options]="keepsOptions()"
-        [value]="keeps()"
-        (valueChange)="keeps.set($event ?? 'locked')"
+        [value]="plan()"
+        (valueChange)="plan.set($event ?? 'locked')"
       />
+      @if (plan() === "improved") {
+        <fieldset class="flex flex-col gap-3">
+          <legend class="ae-sr">Qui ne doit pas y perdre</legend>
+          @for (one of sides; track one.id) {
+            <div class="flex flex-col">
+              <ae-checkbox
+                [label]="one.label"
+                [value]="chosenSides().includes(one.id)"
+                (valueChange)="protect(one.id, $event)"
+              />
+              <span class="ae-small ae-muted pl-7">{{ one.hint }}</span>
+            </div>
+          }
+        </fieldset>
+      }
       <ae-field
         label="Durée maximale"
         help="Le calcul peut finir plus tôt."
@@ -244,7 +259,7 @@
       <button
         aeButton
         variant="primary"
-        [disabled]="!store.check() || isBlocked()"
+        [disabled]="!store.check() || isBlocked() || lacksSide()"
         [loading]="store.sending()"
         aria-describedby="start-help"
         (click)="start()"
@@ -252,8 +267,7 @@
         Lancer le calcul
       </button>
       <p id="start-help" class="ae-small ae-muted">
-        {{ isBlocked() ? "Corrigez d’abord les points du contrôle." : "Vous
-      pourrez fermer la page et revenir." }}
+        {{ startHelp() }}
       </p>
     }
   </aside>

@@ -51,9 +51,13 @@ describe('The calculation of a draft', () => {
 
   it('checks the draft with the rules that are set aside', () => {
     open(null, null);
-    store.verify('placed', ['lunch']);
+    store.verify('placed', ['lunch'], ['pupils']);
     const { request } = http.expectOne('/api/timetables/d/solver-check');
-    expect(request.body).toEqual({ keeps: 'placed', relaxed: ['lunch'] });
+    expect(request.body).toEqual({
+      keeps: 'placed',
+      relaxed: ['lunch'],
+      protects: ['pupils'],
+    });
   });
 
   it('knows that the solver is free once the calculation ends', () => {

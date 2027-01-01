@@ -244,6 +244,11 @@ export function describeCause(finding: Finding, names: Names): Obstacle {
         text: `Un enseignement a trop de séances pour le nombre de jours possibles${which}.`,
         link: 'constraints',
       };
+    case 'unusable_timetable':
+      return {
+        text: `Pour améliorer la grille, chaque séance doit avoir une place et respecter les règles${which}.`,
+        link: 'board',
+      };
     case 'not_found_in_time':
       return {
         text: `Le calcul n’a pas trouvé de place à temps${which}.`,
@@ -258,6 +263,27 @@ export function describeCause(finding: Finding, names: Names): Obstacle {
     }
   }
 }
+
+/** People whose week must not get worse while the timetable is improved */
+export type Protected = Calculation['protects'][number];
+
+export const PROTECTED: { id: Protected; label: string; hint: string }[] = [
+  {
+    id: 'pupils',
+    label: 'Aucun élève n’y perd',
+    hint: 'Ni plus d’heures vides, ni plus d’heures dans des journées déjà chargées',
+  },
+  {
+    id: 'teachers',
+    label: 'Aucun professeur n’y perd',
+    hint: 'Ni plus d’heures vides, ni plus de jours de présence, ni plus de cours aux heures qu’il préfère libres',
+  },
+];
+
+export const describeProtected = (protects: Protected[]) =>
+  PROTECTED.filter(({ id }) => protects.includes(id))
+    .map(({ label, hint }) => `${label} : ${hint.toLowerCase()}.`)
+    .join(' ');
 
 export type RuleFamily = Finding['families'][number];
 

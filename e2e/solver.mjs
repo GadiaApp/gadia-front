@@ -17,6 +17,7 @@ const CAPABILITIES = {
     { code: "teacher_days", weight: 4 },
     { code: "previous_changes", weight: 4 },
   ],
+  protections: ["students", "teachers"],
   limits: {
     calculationSeconds: 1800,
     repairMilliseconds: 3000,

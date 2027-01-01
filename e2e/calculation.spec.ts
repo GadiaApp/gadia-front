@@ -48,6 +48,9 @@ test('calculates a draft, compares, and makes another draft of it', async ({
 
   await page.getByRole('link', { name: 'Compléter automatiquement' }).click();
   await expect(page.getByText('Rien n’empêche de chercher')).toBeVisible();
+  await page.getByText('Améliorer cette grille, sans perdant').click();
+  await expect(page.getByLabel('Aucun élève n’y perd')).toBeChecked();
+  await checkScreen(page);
   await page.getByText('Garder les séances verrouillées').click();
   await page.getByRole('button', { name: 'Régler en détail' }).click();
   await checkScreen(page);

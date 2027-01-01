@@ -15,6 +15,7 @@ import {
   Calculation,
   Levels,
   Names,
+  Protected,
   RuleFamily,
   Solver,
   SolverCheck,
@@ -31,6 +32,9 @@ export interface Request {
 
   /** Families of rules that this calculation can break */
   relaxed: RuleFamily[];
+
+  /** With somebody in it, the draft is improved instead of being calculated again */
+  protects: Protected[];
 }
 
 const POLL_MS = 3000;
@@ -137,15 +141,15 @@ export class CalculationStore {
     });
   }
 
-  /** Asks the solver whether the draft contradicts itself */
-  verify(keeps: Keeps, relaxed: RuleFamily[] = []) {
+  /** Asks the solver whether the draft contradicts itself, or cannot be improved */
+  verify(keeps: Keeps, relaxed: RuleFamily[] = [], protects: Protected[] = []) {
     this.checking.unsubscribe();
     this.check.set(null);
     this.checkFailure.set(null);
     this.checking = this.api
       .call('solver.check', {
         params: { id: this.draftId },
-        body: { keeps, relaxed },
+        body: { keeps, relaxed, protects },
       })
       .subscribe({
         next: (check) => this.check.set(check),
