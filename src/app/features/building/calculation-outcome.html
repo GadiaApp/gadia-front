@@ -2,8 +2,8 @@
   @case ("complete") {
     <ae-outcome
       outcome="complete"
-      heading="Une grille complète est trouvée"
-      text="Toutes les séances envoyées ont une place. C’est une proposition : votre brouillon n’a pas changé."
+      [heading]="complete().heading"
+      [text]="complete().text"
     >
       @if (last().leftOut.length) {
         <p class="ae-ui">

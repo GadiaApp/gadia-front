@@ -42,6 +42,8 @@ import {
   PREFERENCES,
   PresetId,
   PRESETS,
+  Protected,
+  PROTECTED,
   RuleFamily,
   sortFamilies,
 } from './calculation-texts';
@@ -50,6 +52,9 @@ import {
   USUAL_SECONDS,
   writeDuration,
 } from './calculation-view';
+
+/** What a calculation does with the lessons that have a place */
+type Plan = 'locked' | 'placed' | 'improved';
 
 const IMPORTANCES: Importance[] = [
   'none',
@@ -105,7 +110,15 @@ export class CalculationSetup {
     () => this.placed().filter(({ isLocked }) => isLocked).length,
   );
 
-  protected readonly keeps = signal<Keeps>('locked');
+  protected readonly plan = signal<Plan>('locked');
+  private readonly keeps = computed<Keeps>(() =>
+    this.plan() === 'placed' ? 'placed' : 'locked',
+  );
+  protected readonly sides = PROTECTED;
+  protected readonly chosenSides = signal(PROTECTED.map(({ id }) => id));
+  protected readonly protects = computed(() =>
+    this.plan() === 'improved' ? this.chosenSides() : [],
+  );
   protected readonly keepsOptions = computed(() => [
     {
       value: 'locked' as const,
@@ -117,6 +130,15 @@ export class CalculationSetup {
       label: 'Garder toutes les séances déjà placées',
       hint: `${this.staying(this.placed().length)} Le calcul place seulement celles qui restent.`,
     },
+    ...(this.store.solver()?.canProtect
+      ? [
+          {
+            value: 'improved' as const,
+            label: 'Améliorer cette grille, sans perdant',
+            hint: `Le calcul part de la grille actuelle. ${this.waitingCount() ? 'Il faut d’abord donner une place à toutes les séances.' : 'Les séances verrouillées ne bougent pas.'}`,
+          },
+        ]
+      : []),
   ]);
 
   /** Nothing is set aside before the person says so */
@@ -139,11 +161,13 @@ export class CalculationSetup {
   });
   protected readonly keptText = computed(() => {
     const count =
-      this.keeps() === 'locked' ? this.lockedCount() : this.placed().length;
+      this.plan() !== 'placed' ? this.lockedCount() : this.placed().length;
     return `${counted(count, 'séance gardée', 'séances gardées')} à ${count > 1 ? 'leur' : 'sa'} place`;
   });
-  protected readonly waitingText = computed(
-    () => `${counted(this.waitingCount(), 'séance')} à placer`,
+  protected readonly waitingText = computed(() =>
+    this.plan() === 'improved'
+      ? 'Grille actuelle à améliorer'
+      : `${counted(this.waitingCount(), 'séance')} à placer`,
   );
 
   protected readonly durations = computed(() =>
@@ -183,9 +207,19 @@ export class CalculationSetup {
   protected readonly isBlocked = computed(
     () => this.obstacles().length + this.tooMany().length > 0,
   );
+  protected readonly lacksSide = computed(
+    () => this.plan() === 'improved' && !this.chosenSides().length,
+  );
   protected readonly leftOut = computed(
     () => this.store.check()?.leftOut ?? [],
   );
+
+  protected readonly startHelp = computed(() => {
+    if (this.isBlocked()) return 'Corrigez d’abord les points du contrôle.';
+    if (this.lacksSide())
+      return 'Dites qui ne doit pas y perdre : les élèves, les professeurs ou les deux.';
+    return 'Vous pourrez fermer la page et revenir.';
+  });
 
   /** Why the solver cannot be used now, or nothing */
   protected readonly breakdown = computed(() => {
@@ -207,7 +241,9 @@ export class CalculationSetup {
     const canAsk = computed(() => this.store.solver()?.problem === null);
     effect(() => {
       const [keeps, relaxed] = [this.keeps(), this.relaxed()];
-      if (canAsk()) untracked(() => this.store.verify(keeps, relaxed));
+      const protects = this.protects();
+      if (canAsk())
+        untracked(() => this.store.verify(keeps, relaxed, protects));
     });
   }
 
@@ -231,9 +267,16 @@ export class CalculationSetup {
     ]);
   }
 
+  protected protect(id: Protected, isOn: boolean) {
+    this.chosenSides.update((known) => [
+      ...known.filter((one) => one !== id),
+      ...(isOn ? [id] : []),
+    ]);
+  }
+
   protected retry() {
     this.store.load();
-    this.store.verify(this.keeps(), this.relaxed());
+    this.store.verify(this.keeps(), this.relaxed(), this.protects());
   }
 
   protected start() {
@@ -242,6 +285,7 @@ export class CalculationSetup {
       maxSeconds: this.maxSeconds(),
       levels: this.levels(),
       relaxed: this.relaxed(),
+      protects: this.protects(),
     });
   }
 

@@ -17,6 +17,7 @@ import { CalculationStore } from './calculation-store';
 import {
   describeCause,
   describeFailedCalculation,
+  describeProtected,
   FIX_LINKS,
 } from './calculation-texts';
 import { outcomeOf } from './calculation-view';
@@ -48,6 +49,18 @@ export class CalculationOutcome {
 
   protected readonly last = computed(() => this.store.last()!);
   protected readonly kind = computed(() => outcomeOf(this.last()));
+  protected readonly complete = computed(() => {
+    const { protects } = this.last();
+    return protects.length
+      ? {
+          heading: 'Une grille sans perdant est proposée',
+          text: `${describeProtected(protects)} S’il n’y a rien à gagner, elle est identique à la vôtre. Votre brouillon n’a pas changé.`,
+        }
+      : {
+          heading: 'Une grille complète est trouvée',
+          text: 'Toutes les séances envoyées ont une place. C’est une proposition : votre brouillon n’a pas changé.',
+        };
+  });
   protected readonly unplacedText = computed(() => {
     const count = this.last().unplacedCount;
     return count
