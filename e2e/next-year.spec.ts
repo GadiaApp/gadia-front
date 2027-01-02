@@ -224,6 +224,12 @@ test('empties the next year, then copies the classes again', async ({
   ).toBeVisible();
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: /^Recopier ce qui manque/ }).click();
+  const copy = page.getByRole('dialog', { name: /^Recopier depuis/ });
+  await copy
+    .getByRole('checkbox', { name: /^Aussi les groupes/ })
+    .press('Space');
+  await checkScreen(page);
+  await copy.getByRole('button', { name: 'Recopier' }).click();
   await expect(
     page.getByText(/classes et groupes et \d+ enseignements recopiés/),
   ).toBeVisible();

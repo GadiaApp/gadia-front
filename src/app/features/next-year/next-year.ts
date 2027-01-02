@@ -31,6 +31,7 @@ import { PageLayout } from '@shared/page-layout';
 import { counted, listed } from '@shared/texts';
 import { YearStrip } from '@shared/year-strip';
 
+import { CopiedContent, CopyYear } from './copy-year';
 import { NewYear, NewYearForm } from './new-year-form';
 import { isReady, Preparation, YearChecklist } from './year-checklist';
 import { ResetYear } from './reset-year';
@@ -49,6 +50,7 @@ import { findFormer, findNext } from './years';
     AeEmptyState,
     AeSkeletonRows,
     NewYearForm,
+    CopyYear,
     PageLayout,
     ResetYear,
     RouterLink,
@@ -90,6 +92,7 @@ export class NextYear {
   protected readonly state = signal<Preparation | null>(null);
   protected readonly copied = signal('');
   protected readonly isResetting = signal(false);
+  protected readonly isCopying = signal(false);
   protected readonly canReset = computed(
     () =>
       this.year()?.state === 'upcoming' &&
@@ -157,7 +160,7 @@ export class NextYear {
     const former = this.former();
     this.copied.set('');
     this.router.navigate([], { queryParams: { annee: id } });
-    if (copy && former) return this.copy(id, copy.withCourses, former.id);
+    if (copy && former) return this.copy(id, copy, former.id);
     this.copied.set('L’année est créée, sans rien recopier.');
     this.years.load();
   }
@@ -168,19 +171,27 @@ export class NextYear {
     this.load(id);
   }
 
-  protected copy(id: string, withCourses: boolean, fromId = this.former()?.id) {
+  protected copy(
+    id: string,
+    content: CopiedContent,
+    fromId = this.former()?.id,
+  ) {
     if (!fromId) return;
     const isNew = this.year()?.id !== id;
     const call = this.api.call('next_year.copy', {
       params: { id },
-      body: { fromId, withCourses },
+      body: { fromId, ...content },
     });
     this.change.send(
       call,
       ({ groups, courses }) => {
         const parts = [
           ...(groups
-            ? [counted(groups, 'classe ou groupe', 'classes et groupes')]
+            ? [
+                content.withGroups
+                  ? counted(groups, 'classe ou groupe', 'classes et groupes')
+                  : counted(groups, 'classe'),
+              ]
             : []),
           ...(courses ? [counted(courses, 'enseignement')] : []),
         ];

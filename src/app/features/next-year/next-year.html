@@ -46,10 +46,16 @@
           icon="copy"
           class="self-start"
           [loading]="change.sending()"
-          (click)="copy(shown.id, true)"
+          (click)="isCopying.set(true)"
         >
           Recopier ce qui manque depuis {{ yearName(one) }}
         </button>
+        <gadia-copy-year
+          [former]="one"
+          [hasGroups]="counts.groups > 0"
+          [(open)]="isCopying"
+          (asked)="copy(shown.id, $event)"
+        />
       }
       @if (canReset()) {
         <button

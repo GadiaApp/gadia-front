@@ -122,7 +122,8 @@ describe('Next year', () => {
     await answerCounts('now');
     expect(app.field('Nom').value).toBe('2027–2028');
     expect(app.field('Premier jour').value).toBe('2027-09-01');
-    expect(app.text()).toContain('20 classes et 12 groupes, vides');
+    expect(app.text()).toContain('20 classes, vides');
+    expect(app.text()).toContain('12 groupes.');
     await app.click('Créer l’année 2027–2028');
     const create = app.http.expectOne(
       ({ url, method }) => url === '/api/years' && method === 'POST',
@@ -135,7 +136,11 @@ describe('Next year', () => {
     create.flush({ success: true, data: { id: 'next' } });
     await app.settle();
     const copy = app.http.expectOne('/api/years/next/copy');
-    expect(copy.request.body).toEqual({ fromId: 'now', withCourses: true });
+    expect(copy.request.body).toEqual({
+      fromId: 'now',
+      withGroups: true,
+      withCourses: true,
+    });
     copy.flush({ success: true, data: { groups: 32, courses: 164 } });
     await app.settle();
     await app.answer('/api/years', [NEXT, NOW]);
@@ -165,8 +170,26 @@ describe('Next year', () => {
     await answerCounts('next', READY);
     expect(app.text()).toContain('Tout est prêt pour la rentrée.');
     await app.click('Recopier ce qui manque depuis 2026–2027');
+    await app.click('Recopier');
     await app.answer('/api/years/next/copy', { groups: 0, courses: 0 });
     expect(app.text()).toContain('Rien à ajouter : tout est déjà recopié.');
+  });
+
+  it('takes the classes alone when the year to come has no group', async () => {
+    await open('/annee/preparer', [NEXT, NOW]);
+    await answerCounts('next', { ...READY, groups: 0 });
+    await app.click('Recopier ce qui manque depuis 2026–2027');
+    await app.click('Recopier');
+    const copy = app.http.expectOne('/api/years/next/copy');
+    expect(copy.request.body).toEqual({
+      fromId: 'now',
+      withGroups: false,
+      withCourses: true,
+    });
+    copy.flush({ success: true, data: { groups: 20, courses: 90 } });
+    await app.settle();
+    await answerCounts('next', READY);
+    expect(app.text()).toContain('20 classes et 90 enseignements recopiés.');
   });
 
   it('places the pupils of a class, and moves those who had one', async () => {
