@@ -26,6 +26,7 @@ import { listedName } from '@shared/person-name';
 import { counted } from '@shared/texts';
 
 import {
+  answerOfChoice,
   compareChoices,
   describeFormFailure,
   isServed,
@@ -42,7 +43,7 @@ const describeNews = (form: PaperForm) => {
     [...fresh, ...different].map(({ id, choice, sheet }) => [
       id,
       choice?.levelId,
-      choice?.subjectIds,
+      choice && answerOfChoice(choice),
       sheet.answerIds,
     ]),
   );
@@ -162,8 +163,15 @@ export class PaperWishes {
       this.decisions.update((decisions) => ({ ...decisions, [id]: kept }));
   }
 
+  protected readonly answerOfChoice = answerOfChoice;
+
   protected name(ids: string[] | null | undefined) {
-    return (ids ?? []).map(this.subjectName()).join(', ');
+    const labels = new Map(
+      this.form()?.options.map(({ id, label }) => [id, label]),
+    );
+    return (ids ?? [])
+      .map((id) => labels.get(id) ?? this.subjectName()(id))
+      .join(', ');
   }
 
   /**

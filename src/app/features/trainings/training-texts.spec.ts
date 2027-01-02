@@ -20,6 +20,8 @@ const training = (id: string, levelId: string, name: string): Training => ({
   hasElectives: false,
   isDefault: false,
   nextId: null,
+  electiveIds: [],
+  optionIds: [],
 });
 
 describe('Trainings of a level', () => {

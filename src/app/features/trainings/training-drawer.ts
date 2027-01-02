@@ -28,7 +28,9 @@ import { Observable, of, switchMap } from 'rxjs';
 import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { injectChange } from '@shared/change';
+import { counted } from '@shared/texts';
 
+import { TrainingOffers } from './training-offers';
 import {
   describeNew,
   findBelow,
@@ -67,6 +69,7 @@ interface Draft {
     AeLineText,
     AeModal,
     AeSkeletonRows,
+    TrainingOffers,
   ],
   template: `
     <ae-modal
@@ -101,6 +104,12 @@ interface Draft {
                     </span>
                     <button
                       aeIconButton
+                      icon="books"
+                      [label]="'Matières proposées, ' + one.name"
+                      (click)="showOffers(one.id)"
+                    ></button>
+                    <button
+                      aeIconButton
                       icon="pencil-simple"
                       [label]="'Modifier ' + one.name"
                       (click)="edit(one)"
@@ -116,7 +125,13 @@ interface Draft {
               }
             </ul>
           }
-          @if (draft(); as form) {
+          @if (offering(); as training) {
+            <gadia-training-offers
+              [training]="training"
+              (saved)="read()"
+              (closed)="offeringId.set(null)"
+            />
+          } @else if (draft(); as form) {
             <form
               class="ae-card flex flex-col gap-3"
               novalidate
@@ -237,6 +252,10 @@ export class TrainingDrawer {
   protected readonly problem = signal('');
   protected readonly draft = signal<Draft | null>(null);
   protected readonly deletingId = signal<string | null>(null);
+  protected readonly offeringId = signal<string | null>(null);
+  protected readonly offering = computed(() =>
+    this.own().find(({ id }) => id === this.offeringId()),
+  );
 
   protected readonly own = computed(() =>
     trainingsOf(this.trainings() ?? [], this.level().id),
@@ -258,19 +277,37 @@ export class TrainingDrawer {
     this.read();
   }
 
-  protected describe({ hasElectives, isDefault, nextId, shortName }: Training) {
+  protected describe({
+    hasElectives,
+    isDefault,
+    nextId,
+    shortName,
+    electiveIds,
+    optionIds,
+  }: Training) {
+    const offered = electiveIds.length + optionIds.length;
     const next = this.following().find(({ id }) => id === nextId);
     return [
       shortName ?? '',
       isDefault ? 'Par défaut' : '',
       hasElectives ? 'Spécialités au choix' : 'Sans choix de spécialités',
+      offered ? counted(offered, 'matière proposée', 'matières proposées') : '',
       next ? `Ensuite : ${next.label}` : '',
     ]
       .filter(Boolean)
       .join(' · ');
   }
 
+  protected showOffers(id: string) {
+    this.change.problem.set('');
+    this.draft.set(null);
+    this.deletingId.set(null);
+    this.offeringId.set(id);
+    this.focus('gadia-training-offers button');
+  }
+
   protected edit(training: Training | null) {
+    this.offeringId.set(null);
     this.change.problem.set('');
     this.deletingId.set(null);
     this.draft.set({
@@ -285,6 +322,7 @@ export class TrainingDrawer {
 
   protected ask(id: string) {
     this.draft.set(null);
+    this.offeringId.set(null);
     this.deletingId.set(id);
     this.focus('ae-inline-question');
   }
@@ -344,12 +382,13 @@ export class TrainingDrawer {
     );
   }
 
-  private read() {
+  protected read() {
     this.api.call('trainings.index').subscribe({
       next: (trainings) => {
         this.problem.set('');
         this.draft.set(null);
         this.deletingId.set(null);
+        this.offeringId.set(null);
         this.trainings.set(trainings);
       },
       error: (failure: ApiFailure) =>

@@ -39,8 +39,10 @@ import { counted } from '@shared/texts';
 import { FormFrame } from './form-frame';
 import { FormStore } from './form-store';
 import {
+  describeCount,
   describeFormFailure,
   explainReview,
+  isWholeAnswer,
   OpenSheet,
   SheetPage,
 } from './form-texts';
@@ -206,17 +208,15 @@ export class FormReview {
   });
 
   protected readonly isWhole = computed(() => {
-    const count = this.subjectIds().length;
-    return count === 0 || count === this.sheet()?.count;
+    const [sheet, ids] = [this.sheet(), this.subjectIds()];
+    return !ids.length || (!!sheet && isWholeAnswer(ids, sheet));
   });
   protected readonly summary = computed(() => {
     const [sheet, count] = [this.sheet(), this.subjectIds().length];
     if (!sheet) return '';
     if (!count) return `Aucune case. ${nameOf(sheet.pupil)} restera sans vœu.`;
     const ticked = counted(count, 'case cochée', 'cases cochées');
-    return count === sheet.count
-      ? `${ticked}.`
-      : `${ticked}. Il en faut ${sheet.count}.`;
+    return this.isWhole() ? `${ticked}.` : `${ticked}. ${describeCount(sheet)}`;
   });
   protected readonly saving = computed(() => {
     if (!this.subjectIds().length) return 'Laisser sans vœu';

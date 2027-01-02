@@ -81,6 +81,8 @@ const TEXTS: Record<string, string> = {
   E_NAME_TAKEN: 'Ce nom est déjà pris.',
   E_PART_REFUSED:
     'Cette matière ne peut pas faire partie de l’autre : elle est déjà choisie seule, ou liée ailleurs.',
+  E_ORIENTATION_DECIDED:
+    'Le conseil a déjà décidé pour un de ces élèves. Changez d’abord la décision.',
   E_TRAINING_WITHOUT_ELECTIVES:
     'Un de ces élèves est dans une formation sans choix de spécialités. Changez d’abord sa formation.',
   E_CODE_TAKEN: 'Une autre matière a déjà ce code national.',

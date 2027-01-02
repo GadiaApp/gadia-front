@@ -97,7 +97,7 @@
               [name]="'wish-' + pupil.id"
               [chosen]="keptOf(pupil)"
               (chosenChange)="decide(pupil, $event)"
-              >{{ name(pupil.choice?.subjectIds) }}
+              >{{ name(pupil.choice && answerOfChoice(pupil.choice)) }}
               @if (pupil.choice && pupil.choice.levelId !== shown.levelId) {
                 (pour un autre niveau)
               }

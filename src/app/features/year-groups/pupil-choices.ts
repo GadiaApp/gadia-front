@@ -24,13 +24,11 @@ import {
   AeLine,
   AeLines,
   AeLineText,
-  AeRadioGroup,
   AeSearchField,
   AeSegmentedControl,
   AeToaster,
   AeToggleTiles,
   AeWarning,
-  ChoiceOption,
   isWideScreen,
   TableColumn,
 } from '@gadia/aether-ui';
@@ -55,9 +53,10 @@ import {
 } from './group-texts';
 import { GroupsFrame } from './groups-frame';
 import { GroupsStore } from './groups-store';
+import { OrientationPanel } from './orientation-panel';
 
 type Shown = 'all' | 'without';
-type Part = 'training' | 'subjects' | 'options';
+type Part = 'requests' | 'subjects' | 'options';
 
 const FIRST_ROWS = 40;
 const MOST_NAMED = 3;
@@ -83,7 +82,6 @@ const MOST_AT_ONCE = 200;
     AeLine,
     AeLines,
     AeLineText,
-    AeRadioGroup,
     AeSearchField,
     AeSegmentedControl,
     AeToggleTiles,
@@ -93,6 +91,7 @@ const MOST_AT_ONCE = 200;
     PaperWishes,
     SpecialityDrawer,
     LeaveSchool,
+    OrientationPanel,
   ],
   providers: [GroupsStore],
   templateUrl: './pupil-choices.html',
@@ -115,40 +114,26 @@ export class PupilChoices {
     () => this.store.trainings().length > 1,
   );
   protected readonly partOptions = computed<{ value: Part; label: string }[]>(
-    () => [
-      ...(this.hasTrainings()
-        ? [{ value: 'training' as const, label: 'Formation' }]
-        : []),
-      ...(this.store.hasSpecialities()
-        ? [{ value: 'subjects' as const, label: 'Spécialités' }]
-        : []),
-      { value: 'options' as const, label: 'Options et langues' },
-    ],
+    () => {
+      const wishes = this.hasTrainings()
+        ? [{ value: 'requests' as const, label: 'Vœux et décision' }]
+        : [{ value: 'subjects' as const, label: 'Spécialités' }];
+      const hasWishes = this.hasTrainings() || this.store.hasSpecialities();
+      return [
+        ...(hasWishes ? wishes : []),
+        { value: 'options' as const, label: 'Options et langues' },
+      ];
+    },
   );
-  private readonly wantedPart = signal<Part | null>('subjects');
+  private readonly wantedPart = signal<Part | null>(null);
   protected readonly part = computed(() => {
     const parts = this.partOptions().map(({ value }) => value);
     return parts.find((one) => one === this.wantedPart()) ?? parts[0];
   });
   protected readonly showPart = (part: Part | null) =>
     this.wantedPart.set(part);
-  protected readonly trainingOptions = computed<ChoiceOption[]>(() =>
-    this.store.trainings().map(({ id, name, hasElectives }) => ({
-      value: id,
-      label: name,
-      hint: hasElectives ? 'Avec des spécialités au choix' : undefined,
-    })),
-  );
   protected readonly trainingId = signal('');
 
-  /** The training of the ticked pupils, when they all have the same */
-  protected readonly sharedTraining = computed(() => {
-    const ids = new Set(this.chosen().map(({ training }) => training?.id));
-    return ids.size === 1 ? ([...ids][0] ?? null) : null;
-  });
-  protected readonly withoutElectives = computed(() =>
-    this.chosen().filter((pupil) => !canChoose(pupil)),
-  );
   protected readonly canChoose = canChoose;
   protected readonly former = this.store.former;
   protected readonly isLeaving = signal(false);
@@ -324,8 +309,17 @@ export class PupilChoices {
   private readonly followed = computed(
     () => new Set(this.store.pupils().flatMap(({ optionIds }) => optionIds)),
   );
+
+  /** What the trainings of the ticked pupils offer, even if nobody has it yet */
+  private readonly offeredOptions = computed(() => {
+    const ids = new Set(this.chosen().map(({ training }) => training?.id));
+    return this.store
+      .trainings()
+      .filter(({ id }) => ids.has(id))
+      .flatMap(({ optionIds }) => optionIds);
+  });
   protected readonly optionTiles = computed(() =>
-    [...this.followed()]
+    [...new Set([...this.followed(), ...this.offeredOptions()])]
       .map((id) => ({ value: id, label: this.store.subjectName(id) }))
       .sort((a, b) => byText(a.label, b.label)),
   );
@@ -337,6 +331,7 @@ export class PupilChoices {
           isActive &&
           !isElective &&
           !this.followed().has(id) &&
+          !this.offeredOptions().includes(id) &&
           (!wholeId || wholeId === id),
       )
       .sort((a, b) => byText(a.name, b.name)),
@@ -415,24 +410,6 @@ export class PupilChoices {
     });
     this.store.reload();
   };
-
-  /** Applies at once. What they had chosen goes away in a training without specialities */
-  protected setTraining(trainingId: string | null) {
-    const year = this.store.year();
-    const pupilIds = this.chosenIds().slice(0, MOST_AT_ONCE);
-    if (!year || !trainingId || !pupilIds.length) return;
-    const call = this.api.call('choices.update_trainings', {
-      params: { id: year.id },
-      body: { pupilIds, trainingId },
-    });
-    this.change.send(call, () => {
-      this.toaster.show(
-        `${this.store.trainingName(trainingId)} pour ${counted(pupilIds.length, 'élève')}.`,
-        { tone: 'success' },
-      );
-      this.store.reload();
-    });
-  }
 
   protected addOption(select: HTMLSelectElement) {
     const id = select.value;
