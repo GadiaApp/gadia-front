@@ -25,6 +25,14 @@
   }
   @if (file(); as shown) {
     @if (shown.pupil; as pupil) {
+      @if (abilities.can("photo.view")) {
+        <ae-page-section
+          heading="Photo"
+          detail="Vue par les professeurs et le personnel, jamais par les familles."
+        >
+          <gadia-pupil-photo [pupilId]="pupil.id" />
+        </ae-page-section>
+      }
       @if (canEnrol()) {
         <gadia-schooling-panel [pupil]="pupil" (changed)="load()" />
       }

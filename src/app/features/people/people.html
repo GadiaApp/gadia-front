@@ -19,6 +19,9 @@
           [read]="export"
         />
       }
+      @if (canImportPhotos) {
+        <a aeButton routerLink="/personnes/photos">Importer les photos</a>
+      }
       @if (canAdd) {
         <button
           aeButton

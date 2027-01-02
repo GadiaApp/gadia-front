@@ -58,6 +58,7 @@ import { GroupForm } from '../class-forms/group-form';
 import { JoinGroup } from '../class-forms/join-group';
 import { LeaveGroup } from '../class-forms/leave-group';
 import { LeaveSchool } from '../class-forms/leave-school';
+import { ClassPhotos } from '../photos/class-photos';
 import { CoursePanel } from '../course-panel/course-panel';
 import { PupilContacts } from './pupil-contacts';
 
@@ -65,6 +66,8 @@ type Sheet = Response<'groups.show'>;
 type Pupil = Sheet['pupils'][number];
 
 const COURSES_TAB = 'enseignements';
+const PHOTOS_TAB = 'trombinoscope';
+const OTHER_TABS: (string | undefined)[] = [COURSES_TAB, PHOTOS_TAB];
 
 interface ClassChange {
   fromId: string;
@@ -108,6 +111,7 @@ type Task =
     AeTabPanel,
     AeTabs,
     ChangeClass,
+    ClassPhotos,
     CourseAction,
     CoursePanel,
     CourseTeachers,
@@ -168,6 +172,9 @@ export class ClassSheet {
   protected readonly canEnrol = computed(
     () => !!this.openYear() && this.abilities.can('pupil.enrol'),
   );
+  protected readonly canSeePhotos = computed(() =>
+    this.abilities.can('photo.view'),
+  );
   protected readonly canManage = computed(
     () => !!this.openYear() && this.abilities.can('class.manage'),
   );
@@ -217,7 +224,11 @@ export class ClassSheet {
     { label: this.sheet()?.name ?? 'Fiche' },
   ]);
   protected readonly shownTab = computed(() =>
-    this.tab() === COURSES_TAB ? COURSES_TAB : 'eleves',
+    this.tab() === PHOTOS_TAB && !this.canSeePhotos()
+      ? 'eleves'
+      : OTHER_TABS.includes(this.tab())
+        ? this.tab()!
+        : 'eleves',
   );
   protected readonly tabs = computed(() => [
     { value: 'eleves', label: 'Élèves', count: this.sheet()?.pupils.length },
@@ -226,6 +237,9 @@ export class ClassSheet {
       label: 'Enseignements',
       count: this.sheet()?.courses.length,
     },
+    ...(this.canSeePhotos()
+      ? [{ value: PHOTOS_TAB, label: 'Trombinoscope' }]
+      : []),
   ]);
   protected readonly pupilColumns = computed<TableColumn[]>(() => [
     { key: 'name', label: 'Élève', width: '45%' },
@@ -369,7 +383,7 @@ export class ClassSheet {
 
   protected open(tab: string | undefined) {
     this.router.navigate([], {
-      queryParams: { onglet: tab === COURSES_TAB ? tab : null },
+      queryParams: { onglet: OTHER_TABS.includes(tab) ? tab : null },
       queryParamsHandling: 'merge',
     });
   }

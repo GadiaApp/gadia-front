@@ -20,7 +20,11 @@
         }
         @if (sheet()?.pupils?.length) {
           <button aeButton icon="printer" (click)="page.print()">
-            Imprimer la liste
+            {{
+              shownTab() === "trombinoscope"
+                ? "Imprimer le trombinoscope"
+                : "Imprimer la liste"
+            }}
           </button>
           <gadia-list-export
             [columns]="['contacts', 'guardians', 'nationalNumber']"
@@ -146,6 +150,13 @@
           </ul>
         }
       </div>
+    } @else if (shownTab() === "trombinoscope") {
+      <div [aeTabPanel]="parts" value="trombinoscope">
+        <gadia-class-photos
+          [groupId]="id()"
+          [heading]="shown.name + ', ' + yearName(shown.year)"
+        />
+      </div>
     } @else {
       <div [aeTabPanel]="parts" value="enseignements">
         @if (!shown.courses.length) {
@@ -248,15 +259,17 @@
         </button>
       }
     </ae-bulk-action-bar>
-    <section class="hidden print:block" data-print>
-      <h2 class="ae-heading">{{ shown.name }}, {{ yearName(shown.year) }}</h2>
-      <p>{{ summary() }}</p>
-      <ol class="mt-4 list-decimal pl-8">
-        @for (pupil of shown.pupils; track pupil.id) {
-          <li>{{ listedName(pupil) }}</li>
-        }
-      </ol>
-    </section>
+    @if (shownTab() !== "trombinoscope") {
+      <section class="hidden print:block" data-print>
+        <h2 class="ae-heading">{{ shown.name }}, {{ yearName(shown.year) }}</h2>
+        <p>{{ summary() }}</p>
+        <ol class="mt-4 list-decimal pl-8">
+          @for (pupil of shown.pupils; track pupil.id) {
+            <li>{{ listedName(pupil) }}</li>
+          }
+        </ol>
+      </section>
+    }
   } @else if (!problem()) {
     <ae-skeleton-rows [rows]="8" />
   }

@@ -73,6 +73,10 @@ const TEXTS: Record<string, string> = {
   E_LOAN_EXISTS:
     'Vous prêtez déjà un de ces droits à cette personne pendant ces dates.',
   E_DELEGATION_NOT_FOUND: 'Ce prêt est déjà terminé.',
+  E_PHOTO_KIND:
+    'Cette photo n’a pas pu être préparée. Essayez un autre fichier.',
+  E_PHOTO_SIZE: 'Cette photo est trop lourde.',
+  E_PHOTO_NOT_ALLOWED: 'La famille refuse la photo de cet élève.',
   E_IMAGE_KIND: 'Ce fichier n’est pas une image PNG, JPEG ou WebP.',
   E_IMAGE_SIZE: 'Cette image est trop lourde : 1 Mo au plus.',
   E_SETTING_NOT_FOUND: 'Ce réglage n’existe plus. Rechargez la page.',

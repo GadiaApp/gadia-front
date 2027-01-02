@@ -13,10 +13,12 @@ import {
   Theme,
 } from '@gadia/aether-ui';
 
+import { Abilities } from '@core/abilities';
 import { ApiClient } from '@core/api-client';
 import { PageLayout } from '@shared/page-layout';
 
 import { Activity } from './activity';
+import { ChildPhotos } from './child-photos';
 import { ChangePassword } from './change-password';
 import { Devices } from './devices';
 import { RecoveryEmailCard } from './recovery-email';
@@ -38,6 +40,7 @@ const USUAL: Ways = {
     AePageSection,
     AeSegmentedControl,
     ChangePassword,
+    ChildPhotos,
     Devices,
     PageLayout,
     RecoveryEmailCard,
@@ -58,6 +61,9 @@ const USUAL: Ways = {
         <gadia-recovery-email [version]="version()" (changed)="refresh()" />
       }
       <gadia-devices [version]="version()" (closed)="refresh()" />
+      @if (hasChildren) {
+        <gadia-child-photos />
+      }
       <ae-page-section heading="Apparence" detail="Sur cet appareil seulement.">
         <div>
           <ae-segmented-control
@@ -79,6 +85,8 @@ export class AccountPage {
     { value: 'light', label: 'Clair' },
     { value: 'dark', label: 'Sombre' },
   ];
+
+  protected readonly hasChildren = inject(Abilities).can('photo.allow');
 
   /** Goes up after each action, to read the lists again */
   protected readonly version = signal(0);

@@ -26,6 +26,8 @@ const GUARDIAN_ACCESS: Record<string, string> = {
 const SETTINGS: Record<string, string> = {
   'teacher.pupil.guardians':
     'Accès des enseignants aux responsables de leurs élèves',
+  'head_teacher.photo.change':
+    'Modification des photos par les professeurs principaux',
   'substitution.offers': 'Remplacements proposés aux professeurs',
   'transit.network': 'Réseaux de transport des écrans',
   'transit.stations': 'Arrêts des écrans',
@@ -274,6 +276,10 @@ const PARTS: Record<Action, string> = {
   'detention.watch': 'les retenues',
   'support.manage': 'les aménagements',
   'support.apply': 'les aménagements',
+  'photo.view': 'la photo',
+  'photo.change': 'la photo',
+  'photo.import': 'la photo',
+  'photo.allow': 'l’autorisation de la photo',
   'display.manage': 'les écrans d’information',
   'display.write': 'les messages des écrans',
   'alert.start': 'le déclenchement d’une alerte',
@@ -296,6 +302,8 @@ const LISTS: Partial<Record<Action, string>> = {
   'detention.watch': 'la liste des retenues',
   'support.manage': 'la liste des aménagements',
   'support.apply': 'les aménagements de ses élèves',
+  'photo.change': 'l’autorisation de photos d’élèves',
+  'photo.import': 'la liste des personnes pour leurs photos',
 };
 
 function describeTarget(access: Access) {

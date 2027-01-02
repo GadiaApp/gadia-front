@@ -26,6 +26,7 @@ import { PageLayout } from '@shared/page-layout';
 import { nameOf } from '@shared/person-name';
 import { ROLE_NAMES } from '@shared/roles';
 
+import { PupilPhoto } from '../photos/pupil-photo';
 import { AccountPanel } from './account-panel';
 import { ACCESS_NAMES } from './guardian-access';
 import { GuardiansPanel } from './guardians-panel';
@@ -51,6 +52,7 @@ interface File {
     AeSkeletonRows,
     GuardiansPanel,
     PageLayout,
+    PupilPhoto,
     RecordForm,
     RouterLink,
     SchoolingPanel,
