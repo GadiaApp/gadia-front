@@ -123,6 +123,7 @@ export class People {
     return year ? yearName(year) : '';
   });
 
+  protected readonly canImportPhotos = inject(Abilities).can('photo.import');
   protected readonly canAdd = kindsToAdd(inject(Abilities)).length > 0;
   protected readonly adding = signal(false);
   protected readonly isWide = isWideScreen();

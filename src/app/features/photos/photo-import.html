@@ -1,0 +1,179 @@
+<gadia-page-layout>
+  <div class="flex flex-col gap-3">
+    <a aeLink routerLink="/personnes">Toutes les personnes</a>
+    <h1 class="ae-pagehead__title">Importer les photos</h1>
+  </div>
+  @if (saved() !== null) {
+    <ae-banner
+      [tone]="failures().length ? 'warning' : 'success'"
+      [heading]="
+        counted(saved()!, 'photo enregistrée', 'photos enregistrées') + '.'
+      "
+    >
+      Les trombinoscopes sont dans la fiche de chaque classe.
+    </ae-banner>
+  }
+  @if (failures().length) {
+    <ae-page-section heading="Photos non enregistrées">
+      <ul aeLines aria-label="Photos non enregistrées">
+        @for (one of failures(); track $index) {
+          <li aeLine>
+            <span aeLineText>
+              <strong class="ae-ui">{{ one.name }}</strong>
+              <span class="ae-small ae-muted">{{ one.text }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+    </ae-page-section>
+  }
+  <ae-page-section
+    heading="Les fichiers"
+    detail="JPEG, PNG, BMP ou GIF. Gadia les recadre et les réduit sur votre ordinateur."
+  >
+    <ae-note class="ae-ui" icon="shield-check"
+      ><strong>L’accord des familles est demandé pour un trombinoscope.</strong>
+      Recueillez-le avant l’import. Un parent peut ensuite refuser depuis son
+      compte.</ae-note
+    >
+    <div>
+      <ae-segmented-control
+        label="Photos de"
+        [options]="kinds"
+        [value]="kind()"
+        (valueChange)="chooseKind($event)"
+      />
+    </div>
+    @if (kind() === "pupils") {
+      <div>
+        <ae-segmented-control
+          label="Nom des fichiers"
+          [options]="rules"
+          [value]="rule()"
+          (valueChange)="chooseRule($event)"
+        />
+      </div>
+    }
+    <p class="ae-ui ae-muted">
+      {{
+        rule() === "name"
+          ? "Par exemple MARTIN_Léa.jpg : le nom, un séparateur, puis le prénom."
+          : "Par exemple 1234567890A.jpg : le numéro national de l’élève."
+      }}
+    </p>
+    <ae-file-drop
+      label="Déposer les photos ici"
+      multiple
+      [accept]="accepted"
+      [disabled]="sent() !== null"
+      (picked)="choose($event)"
+    />
+    <div class="flex flex-wrap items-center gap-3">
+      <button
+        aeButton
+        type="button"
+        [disabled]="sent() !== null"
+        (click)="folder.click()"
+      >
+        Choisir un dossier
+      </button>
+      <input
+        #folder
+        hidden
+        type="file"
+        webkitdirectory
+        multiple
+        (change)="chooseFolder(folder)"
+      />
+      @if (files().length) {
+        <span class="ae-ui" role="status">{{
+          counted(files().length, "photo choisie", "photos choisies")
+        }}</span>
+      }
+    </div>
+    @if (change.problem(); as text) {
+      <ae-banner tone="danger">{{ text }}</ae-banner>
+    }
+    @if (files().length && !answer()) {
+      <div>
+        <button
+          aeButton
+          variant="primary"
+          type="button"
+          [loading]="change.sending()"
+          (click)="match()"
+        >
+          Lancer l’attribution
+        </button>
+      </div>
+    }
+  </ae-page-section>
+  @if (sorted(); as found) {
+    <ae-page-section
+      [heading]="
+        counted(found.ready.length, 'photo attribuée', 'photos attribuées')
+      "
+      detail="Rien n’est encore enregistré. Une photo déjà présente sera remplacée."
+    >
+      <ul aeLines aria-label="Photos attribuées">
+        @for (one of found.ready; track one.person.id) {
+          <li aeLine>
+            <span aeLineText>
+              <strong class="ae-ui">{{ listedName(one.person) }}</strong>
+              <span class="ae-small ae-muted"
+                >{{ one.person.className ? one.person.className + ", " : ""
+                }}{{ one.file.name }}</span
+              >
+            </span>
+          </li>
+        } @empty {
+          <li aeLine>Aucun fichier n’a trouvé son propriétaire.</li>
+        }
+      </ul>
+      @if (sent() !== null) {
+        <p class="ae-ui" role="status">
+          {{ sent() }} sur {{ found.ready.length }}
+        </p>
+        <ae-progress label="Enregistrement des photos" />
+      } @else if (found.ready.length) {
+        <div>
+          <button aeButton variant="primary" type="button" (click)="save()">
+            Enregistrer
+            {{ counted(found.ready.length, "photo") }}
+          </button>
+        </div>
+      }
+    </ae-page-section>
+    @if (found.left.length) {
+      <ae-page-section
+        heading="Fichiers non attribués"
+        detail="Renommez-les, ou ajoutez la photo depuis la fiche de la personne."
+      >
+        <ul aeLines aria-label="Fichiers non attribués">
+          @for (one of found.left; track $index) {
+            <li aeLine>
+              <span aeLineText>
+                <strong class="ae-ui">{{ one.file.name }}</strong>
+                <span class="ae-small ae-muted">{{ one.text }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </ae-page-section>
+    }
+    @if (answer()?.withoutPhoto?.length) {
+      <ae-page-section heading="Toujours sans photo">
+        <ul aeLines aria-label="Toujours sans photo">
+          @for (one of answer()!.withoutPhoto; track one.id) {
+            <li aeLine>
+              <span aeLineText>
+                <strong class="ae-ui">{{ listedName(one) }}</strong>
+                <span class="ae-small ae-muted">{{ one.className }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </ae-page-section>
+    }
+  }
+</gadia-page-layout>

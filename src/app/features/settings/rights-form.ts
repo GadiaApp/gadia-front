@@ -28,6 +28,11 @@ const RIGHTS: Record<Right['key'], { label: string; description: string }> = {
     description:
       'Leur nom et comment les joindre, pour leurs classes et leurs groupes seulement. Les coordonnées confidentielles restent cachées.',
   },
+  'head_teacher.photo.change': {
+    label: 'Les professeurs principaux modifient les photos',
+    description:
+      'Pour les élèves de leur classe seulement, depuis le trombinoscope.',
+  },
 };
 
 /**
