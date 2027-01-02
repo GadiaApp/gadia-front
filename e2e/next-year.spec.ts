@@ -169,10 +169,14 @@ test('shares out the pupils between the classes', async ({ page, request }) => {
   await page.getByRole('link', { name: 'Préparer les classes' }).click();
   const propose = page.getByRole('button', { name: 'Proposer des classes' });
   await expect(propose).toBeVisible();
+  const criteria = page.getByRole('list', { name: 'Critères' });
+  await criteria.getByText('Ancienne classe').click();
+  await criteria.getByText('Regrouper').click();
   await checkScreen(page);
   await propose.click();
   const classes = page.getByRole('region', { name: 'Classes', exact: true });
   await expect(classes.getByRole('article').first()).toBeVisible();
+  await expect(page.getByText('Regroupé au dernier calcul')).toBeVisible();
   await checkScreen(page);
   await classes
     .getByRole('button', { name: /^Ouvrir/ })

@@ -1,6 +1,7 @@
 import {
   Classes,
   comparePlaces,
+  describeTraits,
   findHomeless,
   findProblems,
   Places,
@@ -19,6 +20,8 @@ const school = (values: Partial<Classes> = {}): Classes => ({
   rules: [],
   maxElectives: null,
   priorities: ['options', 'apart', 'together', 'behaviour', 'sizes'],
+  gathered: [],
+  planTypes: [],
   pupils: ['Léa', 'Nina', 'Paul'].map((id) => ({
     id,
     firstName: id,
@@ -40,10 +43,33 @@ const textsOf = (data: Classes, places: Places) =>
 describe('The classes of a year to come', () => {
   const latin = (rule: object) =>
     school({
-      rules: [{ subjectId: 'Latin', classIds: [], maxClasses: null, ...rule }],
+      rules: [
+        {
+          subjectId: 'Latin',
+          classIds: [],
+          maxClasses: null,
+          isSpread: false,
+          ...rule,
+        },
+      ],
     });
   const wish = (kind: 'never' | 'apart' | 'together') =>
     school({ wishes: [{ id: 'w', kind, pupilIds: ['Léa', 'Paul'] }] });
+
+  it('says what each class has in common, without any name', () => {
+    const traits = [
+      { code: 'repeaters' as const, classId: 'A', count: 1 },
+      { code: 'repeaters' as const, classId: 'B', count: 2 },
+      { code: 'formerClasses' as const, classId: 'A', count: 3 },
+    ];
+    expect(describeTraits({ traits, isMoved: false }, 'A')).toBe(
+      '1 redoublant et 3 anciennes classes',
+    );
+    expect(describeTraits({ traits, isMoved: true }, 'B')).toBe(
+      '2 redoublants, au dernier calcul',
+    );
+    expect(describeTraits({ traits: [], isMoved: true }, 'A')).toBe('');
+  });
 
   const CASES: [string, Classes, Places, string[]][] = [
     ['nothing asked', school(), at('A', 'A', 'B'), []],

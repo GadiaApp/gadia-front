@@ -52,7 +52,9 @@ import {
   countElectives,
   countOption,
   countPlaces,
+  describeTraits,
   findProblems,
+  isTrait,
   Places,
   placesOf,
   PRIORITY_TEXTS,
@@ -71,16 +73,25 @@ const sortSetting = ({
   rules,
   maxElectives,
   priorities,
+  gathered,
+  planTypes,
 }: ClassSettingDraft) =>
   JSON.stringify([
     classes.map(({ classId, maxSize }) => `${classId} ${maxSize}`).sort(),
     rules
       .map((one) =>
-        [one.subjectId, one.maxClasses, ...[...one.classIds].sort()].join(' '),
+        [
+          one.subjectId,
+          one.maxClasses,
+          one.isSpread,
+          ...[...one.classIds].sort(),
+        ].join(' '),
       )
       .sort(),
     maxElectives,
     priorities,
+    [...gathered].sort(),
+    [...planTypes].sort(),
   ]);
 
 /**
@@ -225,6 +236,7 @@ export class YearClasses {
           count === undefined
             ? ''
             : `${counted(count, 'élève')} avec des punitions ou sanctions${isMoved ? ', au dernier calcul' : ''}`,
+        traits: describeTraits(data.plan!, id),
         kept: kept
           ? `${counted(kept, 'élève gardé', 'élèves gardés')} ici`
           : '',
@@ -242,14 +254,18 @@ export class YearClasses {
       const isRespected = !missed.length && isEven;
       const count = counted(missed.length, 'non respecté', 'non respectés');
       const broken = missed.length ? count : 'Pas tout à fait';
-      const spread = marked ? 'Réparti au dernier calcul' : 'Pas calculé';
+      const isCounted = id === 'behaviour' || isTrait(id);
+      const isGathered = isTrait(id) && data.gathered.includes(id);
+      const way = isGathered ? 'Regroupé' : 'Réparti';
+      const calculated = marked ? `${way} au dernier calcul` : 'Pas calculé';
       const result = isRespected ? 'Respecté' : broken;
       return {
         id,
         ...PRIORITY_TEXTS[id],
-        isRespected: id === 'behaviour' ? !!marked && !isMoved : isRespected,
-        isBroken: id !== 'behaviour' && !isRespected,
-        result: id === 'behaviour' ? spread : result,
+        isCounted,
+        isRespected: isCounted ? !!marked && !isMoved : isRespected,
+        isBroken: !isCounted && !isRespected,
+        result: isCounted ? calculated : result,
       };
     });
   });

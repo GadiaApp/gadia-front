@@ -192,6 +192,9 @@
               @if (card.marked) {
                 <p class="ae-small">{{ card.marked }}</p>
               }
+              @if (card.traits) {
+                <p class="ae-small">{{ card.traits }}</p>
+              }
               @if (card.problems.length) {
                 <ul class="flex flex-col gap-1">
                   @for (one of card.problems; track one.key) {
@@ -259,7 +262,7 @@
                     <strong class="ae-ui"
                       >{{ rank + 1 }}. {{ one.label }}</strong
                     >
-                    @if (one.id === "behaviour") {
+                    @if (one.isCounted) {
                       <span class="ae-small ae-muted"
                         >{{ one.hint }} Le nombre par classe se met à jour au
                         prochain calcul.</span
