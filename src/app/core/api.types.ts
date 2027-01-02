@@ -6818,6 +6818,32 @@ export interface Api {
     body: {}
     response: null
   }
+  'photos.staff': {
+    method: 'GET'
+    url: '/api/staff-photos'
+    params: {}
+    query: { kind: 'staff' | 'teachers' }
+    body: {}
+    response: {
+      people: Array<{ photo: string | null; id: string; firstName: string; lastName: string }>
+    }
+  }
+  'photos.team': {
+    method: 'GET'
+    url: '/api/groups/:id/team-photos'
+    params: { id: string | number }
+    query: {}
+    body: {}
+    response: {
+      people: Array<{
+        subjects: Array<string>
+        photo: string | null
+        id: string
+        firstName: string
+        lastName: string
+      }>
+    }
+  }
   'publications.accept': {
     method: 'POST'
     url: '/api/timetables/:id/agreements'

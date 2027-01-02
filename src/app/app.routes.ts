@@ -602,6 +602,14 @@ export const routes: Routes = [
     loadComponent: async () => (await import('@features/codes/codes')).Codes,
   },
   {
+    path: 'trombinoscopes',
+    title: 'Trombinoscopes',
+    canActivate: [signedInGuard, abilityGuard],
+    data: { action: 'photo.view' },
+    loadComponent: async () =>
+      (await import('@features/photos/staff-photos')).StaffPhotos,
+  },
+  {
     path: 'personnes/photos',
     title: 'Importer les photos',
     canActivate: [signedInGuard, abilityGuard],

@@ -12,19 +12,28 @@ import {
   AeBanner,
   AeEmptyState,
   AeModal,
+  AeSegmentedControl,
   AeSkeletonRows,
 } from '@gadia/aether-ui';
+import { map, Observable } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
-import { ApiClient, ApiFailure, Response } from '@core/api-client';
+import { ApiClient, ApiFailure } from '@core/api-client';
 import { describeFailure } from '@core/error-messages';
 import { nameOf } from '@shared/person-name';
 
-import { PhotoFrame } from './photo-frame';
+import { PhotoGrid, Photographed } from './photo-grid';
 import { PupilPhoto } from './pupil-photo';
 
+type Shown = 'pupils' | 'team';
+
+const SHOWN: { value: Shown; label: string }[] = [
+  { value: 'pupils', label: 'Élèves' },
+  { value: 'team', label: 'Équipe pédagogique' },
+];
+
 /**
- * The photos of a class or group, eight on a line, as they are printed.
+ * The photos of the pupils of a class or group, or of its teachers.
  */
 @Component({
   selector: 'gadia-class-photos',
@@ -32,53 +41,42 @@ import { PupilPhoto } from './pupil-photo';
     AeBanner,
     AeEmptyState,
     AeModal,
+    AeSegmentedControl,
     AeSkeletonRows,
-    PhotoFrame,
+    PhotoGrid,
     PupilPhoto,
   ],
   template: `
-    @if (problem(); as text) {
-      <ae-banner tone="danger">{{ text }}</ae-banner>
-    } @else if (data(); as shown) {
-      @if (shown.pupils.length) {
-        <section data-print>
-          <h2 class="ae-heading hidden print:mb-4 print:block">
-            {{ heading() }}
-          </h2>
-          <ul
-            class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:grid-cols-8 print:grid-cols-8 print:gap-x-3 print:gap-y-5"
-            aria-label="Trombinoscope"
+    <div class="flex flex-col gap-5">
+      <ae-segmented-control
+        class="self-start"
+        label="Qui montrer"
+        [options]="choices"
+        [value]="shown()"
+        (valueChange)="shown.set($event ?? 'pupils')"
+      />
+      @if (problem(); as text) {
+        <ae-banner tone="danger">{{ text }}</ae-banner>
+      } @else if (people(); as all) {
+        @if (all.length) {
+          <gadia-photo-grid
+            [people]="all"
+            [heading]="title()"
+            [canChange]="canChange && shown() === 'pupils'"
+            (opened)="openId.set($event)"
+          />
+        } @else {
+          <ae-empty-state
+            icon="student"
+            [heading]="shown() === 'team' ? 'Aucun professeur' : 'Aucun élève'"
           >
-            @for (pupil of shown.pupils; track pupil.id) {
-              <li class="ae-ui flex min-w-0 break-inside-avoid flex-col">
-                @if (canChange) {
-                  <button
-                    type="button"
-                    class="cursor-pointer"
-                    [attr.aria-label]="'Photo de ' + nameOf(pupil)"
-                    (click)="openId.set(pupil.id)"
-                  >
-                    <gadia-photo-frame [photo]="pupil.photo" />
-                  </button>
-                } @else {
-                  <gadia-photo-frame [photo]="pupil.photo" />
-                }
-                <span class="mt-1.5 break-words uppercase">{{
-                  pupil.lastName
-                }}</span>
-                <span class="break-words">{{ pupil.firstName }}</span>
-              </li>
-            }
-          </ul>
-        </section>
+            Les photos s’afficheront ici.
+          </ae-empty-state>
+        }
       } @else {
-        <ae-empty-state icon="student" heading="Aucun élève">
-          Les photos des élèves inscrits s’afficheront ici.
-        </ae-empty-state>
+        <ae-skeleton-rows [rows]="6" />
       }
-    } @else {
-      <ae-skeleton-rows [rows]="6" />
-    }
+    </div>
     <ae-modal
       [heading]="openName()"
       [open]="openId() !== null"
@@ -94,39 +92,58 @@ import { PupilPhoto } from './pupil-photo';
 export class ClassPhotos {
   private readonly api = inject(ApiClient);
   protected readonly canChange = inject(Abilities).can('photo.change');
-  protected readonly nameOf = nameOf;
+  protected readonly choices = SHOWN;
 
   readonly groupId = input.required<string>();
 
-  /** Title of the sheet of paper */
+  /** Name of the class, and its year */
   readonly heading = input.required<string>();
 
-  protected readonly data = signal<Response<'photos.group'> | null>(null);
+  protected readonly shown = signal<Shown>('pupils');
+  protected readonly title = computed(() =>
+    this.shown() === 'team'
+      ? `Équipe pédagogique, ${this.heading()}`
+      : this.heading(),
+  );
+  protected readonly people = signal<Photographed[] | null>(null);
   protected readonly problem = signal('');
   protected readonly openId = signal<string | null>(null);
   protected readonly openName = computed(() => {
-    const pupil = this.data()?.pupils.find(({ id }) => id === this.openId());
-    return pupil ? nameOf(pupil) : '';
+    const person = this.people()?.find(({ id }) => id === this.openId());
+    return person ? nameOf(person) : '';
   });
 
   constructor() {
     effect((onCleanup) => {
       this.groupId();
-      untracked(() => this.data.set(null));
-      const answer = untracked(() => this.load());
+      this.shown();
+      const answer = untracked(() => {
+        this.people.set(null);
+        return this.load();
+      });
       onCleanup(() => answer.unsubscribe());
     });
   }
 
   protected load() {
-    const params = { id: this.groupId() };
-    return this.api.call('photos.group', { params }).subscribe({
-      next: (data) => {
+    return this.read().subscribe({
+      next: (people) => {
         this.problem.set('');
-        this.data.set(data);
+        this.people.set(people);
       },
       error: (failure: ApiFailure) =>
         this.problem.set(describeFailure(failure)),
     });
+  }
+
+  private read(): Observable<Photographed[]> {
+    const params = { id: this.groupId() };
+    return this.shown() === 'team'
+      ? this.api
+          .call('photos.team', { params })
+          .pipe(map(({ people }) => people))
+      : this.api
+          .call('photos.group', { params })
+          .pipe(map(({ pupils }) => pupils));
   }
 }

@@ -302,6 +302,7 @@ const LISTS: Partial<Record<Action, string>> = {
   'detention.watch': 'la liste des retenues',
   'support.manage': 'la liste des aménagements',
   'support.apply': 'les aménagements de ses élèves',
+  'photo.view': 'le trombinoscope du personnel',
   'photo.change': 'l’autorisation de photos d’élèves',
   'photo.import': 'la liste des personnes pour leurs photos',
 };
