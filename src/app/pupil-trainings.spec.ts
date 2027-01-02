@@ -9,7 +9,7 @@ const JADE = {
   firstName: 'Jade',
   lastName: 'Brun',
   roles: ['management'],
-  actions: ['structure.view', 'pupil.enrol'],
+  actions: ['structure.view', 'pupil.enrol', 'placement.prepare'],
 };
 const NEXT = {
   id: 'next',
@@ -37,6 +37,8 @@ const training = (id: string, name: string, hasElectives: boolean) => ({
   hasElectives,
   isDefault: hasElectives,
   nextId: null,
+  electiveIds: [],
+  optionIds: [],
 });
 const TRAININGS = [
   training('g', 'Générale', true),
@@ -87,29 +89,54 @@ describe('Trainings of the pupils', () => {
     expect(app.text()).toContain('Générale, par défaut');
   });
 
-  it('gives no speciality in a technological series', async () => {
-    await app.click('Modifier les vœux de Denis Lou');
-    expect(app.text()).toContain(
-      'Un élève coché est dans une formation qui ne choisit pas de spécialités.',
-    );
+  const edit = async (name: string, orientations: object[] = []) => {
+    await app.click(`Modifier les vœux de ${name}`);
+    await app.answer('/api/years/next/orientations', orientations);
+  };
+  const select = async (label: string, value: string) => {
+    const box = app.element.querySelector<HTMLSelectElement>(
+      `[aria-label="${label}"]`,
+    )!;
+    box.value = value;
+    box.dispatchEvent(new Event('change'));
+    await app.settle();
+  };
+  const ask = (trainingId: string) => ({
+    levelId: 'l1',
+    trainingId,
+    subjectIds: [],
   });
 
-  it('notes the training of the ticked pupils at once', async () => {
-    await app.click('Modifier les vœux de Colin Lou');
-    const pick = (label: string) =>
-      [...app.element.querySelectorAll('label')]
-        .find((one) => one.textContent?.trim().startsWith(label))!
-        .click();
-    pick('Formation');
-    await app.settle();
-    pick('STI2D');
-    await app.settle();
-    const { request } = app.http.expectOne('/api/years/next/pupil-trainings');
-    expect(request.body).toEqual({ pupilIds: ['u1'], trainingId: 's' });
+  it('writes the requests of a pupil in order', async () => {
+    await edit('Colin Lou');
+    expect(app.text()).toContain('Choisissez 3 spécialités pour le vœu 1.');
+    await select('Formation du vœu 1', 's');
+    await app.click('Enregistrer pour 1 élève');
+    const { request } = app.http.expectOne('/api/years/next/orientations');
+    expect(request.body).toEqual({
+      stage: 'final',
+      requests: [ask('s')],
+      pupilIds: ['u1'],
+    });
+  });
+
+  it('confirms the intentions, and only those that are not final', async () => {
+    const own = {
+      id: 'u1',
+      intentions: [ask('s')],
+      finals: [],
+      decidedId: null,
+    };
+    await edit('Colin Lou', [own]);
+    await app.click('Confirmer les intentions de 1 élève');
+    const { request } = app.http.expectOne(
+      '/api/years/next/orientations/confirm',
+    );
+    expect(request.body).toEqual({ pupilIds: ['u1'] });
   });
 
   it('lets go a pupil who does not come back, at the end of this year', async () => {
-    await app.click('Modifier les vœux de Denis Lou');
+    await edit('Denis Lou');
     await app.click('Ne revient pas à la rentrée');
     await app.click('Enregistrer le départ');
     const { request } = app.http.expectOne('/api/departures');

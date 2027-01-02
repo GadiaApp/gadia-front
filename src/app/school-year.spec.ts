@@ -341,6 +341,8 @@ describe('School year', () => {
       hasElectives: false,
       isDefault: true,
       nextId: null,
+      electiveIds: [],
+      optionIds: [],
     };
     await app.answer('/api/trainings', [next]);
     await app.click('STI2D');
