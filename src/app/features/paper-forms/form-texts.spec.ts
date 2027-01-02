@@ -1,4 +1,9 @@
-import { compareChoices, PaperForm } from './form-texts';
+import {
+  compareChoices,
+  describeCount,
+  isWholeAnswer,
+  PaperForm,
+} from './form-texts';
 
 const answer = (id: string, answerIds: string[], choice: object | null) => ({
   id,
@@ -30,5 +35,34 @@ describe('Wishes read on paper', () => {
       [],
       [],
     ]);
+  });
+
+  it('take a series for what the pupil already has', () => {
+    const known = { levelId: 'l1', subjectIds: [], seriesId: 'sti' };
+    expect(compare(answer('u1', ['sti'], known))).toEqual([[], []]);
+    expect(compare(answer('u1', ['a', 'b'], known))).toEqual([[], ['u1']]);
+  });
+});
+
+describe('Answer of a sheet', () => {
+  const options = [
+    { id: 'a', label: 'Arts' },
+    { id: 'b', label: 'SVT' },
+    { id: 'sti', label: 'STI2D', isSeries: true },
+  ];
+
+  it('is so many specialities, or a series alone', () => {
+    const form = { count: 2, options };
+    expect(isWholeAnswer(['a', 'b'], form)).toBeTrue();
+    expect(isWholeAnswer(['sti'], form)).toBeTrue();
+    expect(isWholeAnswer(['a'], form)).toBeFalse();
+    expect(isWholeAnswer(['a', 'sti'], form)).toBeFalse();
+  });
+
+  it('only speaks of a series when the sheet has one', () => {
+    expect(describeCount({ count: 2, options })).toContain('une seule série');
+    expect(describeCount({ count: 2, options: options.slice(0, 2) })).toBe(
+      'Il en faut 2.',
+    );
   });
 });

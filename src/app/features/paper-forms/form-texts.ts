@@ -62,8 +62,8 @@ export const suggestDraft = (
   level: { name: string },
   year: { name: string; startsOn: string },
 ): FormDraft => ({
-  title: `Spécialités de ${level.name}, ${yearName(year)}`,
-  question: `Quelles spécialités souhaitez-vous suivre à la rentrée ${year.startsOn.slice(0, 4)} ?`,
+  title: `Vœux, ${level.name}, ${yearName(year)}`,
+  question: `Que souhaitez-vous suivre à la rentrée ${year.startsOn.slice(0, 4)} ?`,
   isSigned: true,
   giveBackTo: '',
   giveBackOn: '',
@@ -234,6 +234,30 @@ export const ROLES: [PageRole, RoleText][] = [
   ],
 ];
 
+/** So many specialities, or a technological series alone */
+export function isWholeAnswer(
+  ids: string[],
+  { count, options }: Pick<PaperForm, 'count' | 'options'>,
+) {
+  const hasSeries = options.some(
+    ({ id, isSeries }) => isSeries && ids.includes(id),
+  );
+  return ids.length === (hasSeries ? 1 : count);
+}
+
+/** "Il en faut 3, ou une seule série technologique." */
+export const describeCount = ({
+  count,
+  options,
+}: Pick<PaperForm, 'count' | 'options'>) =>
+  options.some(({ isSeries }) => isSeries)
+    ? `Il en faut ${count}, ou une seule série technologique.`
+    : `Il en faut ${count}.`;
+
+/** A wish as the paper would say it: its specialities, or its series */
+export const answerOfChoice = (choice: NonNullable<FormPupil['choice']>) =>
+  choice.seriesId ? [choice.seriesId] : choice.subjectIds;
+
 const isSame = (a: string[], b: string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
@@ -251,7 +275,7 @@ export function compareChoices({ levelId, pupils }: PaperForm) {
     ({ choice, sheet }) =>
       choice &&
       (choice.levelId !== levelId ||
-        !isSame(choice.subjectIds, sheet.answerIds ?? [])),
+        !isSame(answerOfChoice(choice), sheet.answerIds ?? [])),
   );
   return { fresh, different };
 }

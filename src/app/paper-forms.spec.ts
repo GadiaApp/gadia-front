@@ -217,9 +217,7 @@ describe('Forms on paper', () => {
   it('suggests the texts of a level, shows the sheet, then creates the form', async () => {
     await go('/questionnaires/nouveau');
     await app.answer('/api/levels', LEVELS);
-    expect(app.field('Titre').value).toBe(
-      'Spécialités de 1re générale, 2027–2028',
-    );
+    expect(app.field('Titre').value).toBe('Vœux, 1re générale, 2027–2028');
     app.type('À rendre à qui', ' votre professeur principal ');
     await new Promise((resolve) => setTimeout(resolve, 800));
     await app.answer('/api/years/next/forms/preview', { svg: '<svg/>' });
@@ -229,8 +227,8 @@ describe('Forms on paper', () => {
     await app.click('Enregistrer et continuer');
     expect(sent('/api/years/next/forms', 'POST')).toEqual({
       levelId: 'l1',
-      title: 'Spécialités de 1re générale, 2027–2028',
-      question: 'Quelles spécialités souhaitez-vous suivre à la rentrée 2027 ?',
+      title: 'Vœux, 1re générale, 2027–2028',
+      question: 'Que souhaitez-vous suivre à la rentrée 2027 ?',
       isSigned: true,
       giveBackTo: 'votre professeur principal',
       giveBackOn: null,

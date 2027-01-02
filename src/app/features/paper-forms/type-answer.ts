@@ -19,7 +19,13 @@ import { ApiClient } from '@core/api-client';
 import { injectChange } from '@shared/change';
 import { listedName } from '@shared/person-name';
 
-import { describeFormFailure, PaperForm, ServedPupil } from './form-texts';
+import {
+  describeCount,
+  describeFormFailure,
+  isWholeAnswer,
+  PaperForm,
+  ServedPupil,
+} from './form-texts';
 
 /**
  * The answer of a pupil whose sheet never came back, typed by a person.
@@ -50,6 +56,9 @@ import { describeFormFailure, PaperForm, ServedPupil } from './form-texts';
           [most]="form().count"
           [(value)]="subjectIds"
         />
+        @if (!isWhole()) {
+          <p class="ae-ui ae-muted">{{ describeCount(form()) }}</p>
+        }
         <p class="ae-small ae-muted">
           Votre nom et la date seront gardés avec cette réponse. Si la feuille
           revient avec une autre réponse, Gadia vous montrera les deux.
@@ -60,7 +69,7 @@ import { describeFormFailure, PaperForm, ServedPupil } from './form-texts';
         <button
           aeButton
           variant="primary"
-          [disabled]="subjectIds().length !== form().count"
+          [disabled]="!isWhole()"
           [loading]="change.sending()"
           (click)="save()"
         >
@@ -83,7 +92,11 @@ export class TypeAnswer {
   /** Somebody else settled this sheet: what is shown is too old to be saved */
   readonly outdated = output<void>();
 
+  protected readonly describeCount = describeCount;
   protected readonly subjectIds = signal<string[]>([]);
+  protected readonly isWhole = computed(() =>
+    isWholeAnswer(this.subjectIds(), this.form()),
+  );
   protected readonly who = computed(() =>
     [listedName(this.pupil()), this.pupil().class?.name]
       .filter(Boolean)
