@@ -1,11 +1,12 @@
 import { Response } from '@core/api-client';
-import { counted, oneOf } from '@shared/texts';
+import { counted, listed, oneOf } from '@shared/texts';
 
 import { byText } from './group-texts';
 
 export type Classes = Response<'classes.show'>;
 export type ClassPlan = NonNullable<Classes['plan']>;
 export type Priority = Classes['priorities'][number];
+export type Trait = Classes['gathered'][number];
 export type OptionRule = Classes['rules'][number];
 export type Places = Map<string, string | null>;
 
@@ -47,7 +48,65 @@ export const PRIORITY_TEXTS: Record<Priority, { label: string; hint: string }> =
       label: 'Effectifs équilibrés',
       hint: 'À peu près autant d’élèves partout.',
     },
+    repeaters: {
+      label: 'Redoublants',
+      hint: 'Ceux qui restent au même niveau.',
+    },
+    ages: {
+      label: 'Âge',
+      hint: 'D’après l’année de naissance.',
+    },
+    formerClasses: {
+      label: 'Ancienne classe',
+      hint: 'Les élèves qui sont dans la même classe cette année.',
+    },
+    supportPlans: {
+      label: 'Projets d’accompagnement',
+      hint: 'Ceux que la famille a acceptés. Gadia ne montre jamais les noms.',
+    },
   };
+
+/** What the school can leave out */
+export const OPTIONAL_PRIORITIES = [
+  'apart',
+  'together',
+  'behaviour',
+  'repeaters',
+  'ages',
+  'formerClasses',
+  'supportPlans',
+] as const satisfies Priority[];
+
+const TRAITS: readonly Priority[] = [
+  'repeaters',
+  'ages',
+  'formerClasses',
+  'supportPlans',
+] satisfies Trait[];
+
+export const isTrait = (priority: Priority): priority is Trait =>
+  TRAITS.includes(priority);
+
+const TRAIT_COUNTS: Record<Trait, (count: number) => string> = {
+  repeaters: (count) => counted(count, 'redoublant'),
+  ages: (count) => `${counted(count, 'élève')} d’une autre année de naissance`,
+  formerClasses: (count) =>
+    counted(count, 'ancienne classe', 'anciennes classes'),
+  supportPlans: (count) =>
+    `${counted(count, 'élève')} avec un projet d’accompagnement`,
+};
+
+/** What a class had of each trait at the last calculation */
+export function describeTraits(
+  { traits, isMoved }: Pick<ClassPlan, 'traits' | 'isMoved'>,
+  classId: string,
+) {
+  const texts = traits
+    .filter((one) => one.classId === classId)
+    .map(({ code, count }) => TRAIT_COUNTS[code](count));
+  if (!texts.length) return '';
+  return `${listed(texts)}${isMoved ? ', au dernier calcul' : ''}`;
+}
 
 /** The trainings that no class takes, with how many pupils they have */
 export function findHomeless(

@@ -97,6 +97,44 @@
     </section>
   </div>
   <aside class="flex min-w-0 flex-[1_1_360px] flex-col gap-4">
+    <section class="flex flex-col gap-3" aria-label="Critères">
+      <div>
+        <h2 class="ae-heading">Critères</h2>
+        <p class="ae-ui ae-muted">
+          Les options et les effectifs comptent toujours. Choisissez le reste.
+        </p>
+      </div>
+      <ul aeLines aria-label="Critères">
+        @for (one of criteria(); track one.id) {
+          <li aeLine>
+            <ae-checkbox
+              class="w-full"
+              [label]="one.label"
+              [hint]="one.hint"
+              [value]="one.isActive"
+              (valueChange)="toggle(one.id, $event)"
+            />
+            @if (one.hasWays) {
+              <ae-segmented-control
+                [label]="'Que faire : ' + one.label"
+                [options]="ways"
+                [value]="one.way"
+                (valueChange)="direct(one.id, $event)"
+              />
+            }
+            @if (one.hasPlans) {
+              <ae-toggle-tiles
+                class="w-full"
+                label="Projets qui comptent"
+                [tiles]="plans"
+                [value]="draft().planTypes"
+                (valueChange)="choosePlans($event)"
+              />
+            }
+          </li>
+        }
+      </ul>
+    </section>
     <section class="flex flex-col gap-3" aria-label="L’ordre de ce qui compte">
       <div>
         <h2 class="ae-heading">L’ordre de ce qui compte</h2>

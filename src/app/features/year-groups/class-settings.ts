@@ -10,11 +10,13 @@ import {
 import {
   AeButton,
   AeCard,
+  AeCheckbox,
   AeField,
   AeInput,
   AeLine,
   AeLines,
   AeLineText,
+  AeSegmentedControl,
   AeSortableList,
   AeToggleTiles,
   AeWarning,
@@ -23,24 +25,42 @@ import {
 import { counted } from '@shared/texts';
 
 import { ClassTrainings } from './class-trainings';
-import { Classes, OptionRule, Priority, PRIORITY_TEXTS } from './class-texts';
+import {
+  Classes,
+  isTrait,
+  OPTIONAL_PRIORITIES,
+  OptionRule,
+  Priority,
+  PRIORITY_TEXTS,
+  Trait,
+} from './class-texts';
 import { byText } from './group-texts';
 import { GroupsStore } from './groups-store';
 
 export type ClassSettingDraft = Pick<
   Classes,
-  'rules' | 'maxElectives' | 'priorities'
+  'rules' | 'maxElectives' | 'priorities' | 'gathered' | 'planTypes'
 > & { classes: { classId: string; maxSize: number }[] };
 
 const FIXED = 'fixed';
 const FREE = 'free';
+const SPREAD = 'spread';
 const WHERE = [
   { value: FREE, label: 'Peu importe' },
   { value: '1', label: 'Regrouper en 1 classe' },
   { value: '2', label: 'Regrouper en 2 classes au plus' },
   { value: '3', label: 'Regrouper en 3 classes au plus' },
+  { value: SPREAD, label: 'Répartir dans toutes les classes' },
   { value: FIXED, label: 'Je choisis les classes' },
 ];
+const WAYS = [
+  { value: 'spread', label: 'Répartir' },
+  { value: 'gather', label: 'Regrouper' },
+];
+const PLANS = (['ppre', 'pap', 'pps', 'pai'] as const).map((value) => ({
+  value,
+  label: value.toUpperCase(),
+}));
 const MOST_DIGITS = 2;
 
 interface Draft {
@@ -48,6 +68,8 @@ interface Draft {
   maxElectives: number | null;
   where: Record<string, { choice: string; classIds: string[] }>;
   priorities: Priority[];
+  gathered: Trait[];
+  planTypes: Classes['planTypes'];
 }
 
 const readDigits = (box: HTMLInputElement) => {
@@ -58,6 +80,7 @@ const readDigits = (box: HTMLInputElement) => {
 
 const choiceOf = (rule?: OptionRule) => {
   if (!rule) return FREE;
+  if (rule.isSpread) return SPREAD;
   return rule.maxClasses ? String(rule.maxClasses) : FIXED;
 };
 
@@ -70,11 +93,13 @@ const choiceOf = (rule?: OptionRule) => {
   imports: [
     AeButton,
     AeCard,
+    AeCheckbox,
     AeField,
     AeInput,
     AeLine,
     AeLines,
     AeLineText,
+    AeSegmentedControl,
     AeSortableList,
     AeToggleTiles,
     AeWarning,
@@ -87,6 +112,8 @@ export class ClassSettings {
   protected readonly store = inject(GroupsStore);
   protected readonly where = WHERE;
   protected readonly fixed = FIXED;
+  protected readonly ways = WAYS;
+  protected readonly plans = PLANS;
   protected readonly counted = counted;
 
   readonly classes = input.required<Classes>();
@@ -96,7 +123,8 @@ export class ClassSettings {
   readonly asked = output<{ setting: ClassSettingDraft; isByHand: boolean }>();
 
   protected readonly draft = linkedSignal<Draft>(() => {
-    const { classes, rules, maxElectives, priorities } = this.classes();
+    const { classes, rules, maxElectives, priorities, gathered, planTypes } =
+      this.classes();
     return {
       sizes: Object.fromEntries(
         classes.map(({ id, maxSize }) => [id, maxSize]),
@@ -109,7 +137,24 @@ export class ClassSettings {
         ]),
       ),
       priorities,
+      gathered,
+      planTypes,
     };
+  });
+  protected readonly criteria = computed(() => {
+    const { priorities, gathered } = this.draft();
+    return OPTIONAL_PRIORITIES.map((id) => {
+      const isActive = priorities.includes(id);
+      const isGathered = isTrait(id) && gathered.includes(id);
+      return {
+        id,
+        ...PRIORITY_TEXTS[id],
+        isActive,
+        way: isGathered ? 'gather' : 'spread',
+        hasWays: isActive && isTrait(id),
+        hasPlans: isActive && id === 'supportPlans',
+      };
+    });
   });
   protected readonly classTiles = computed(() =>
     this.classes().classes.map(({ id, name }) => ({ value: id, label: name })),
@@ -145,6 +190,9 @@ export class ClassSettings {
   protected readonly lack = computed(() => {
     if (Object.values(this.draft().sizes).some((size) => !size))
       return 'Donnez une taille à chaque classe.';
+    const { priorities, planTypes } = this.draft();
+    if (priorities.includes('supportPlans') && !planTypes.length)
+      return 'Choisissez au moins un type de projet d’accompagnement.';
     const empty = this.options().find(({ isEmpty }) => isEmpty);
     return empty ? `Choisissez au moins une classe pour ${empty.name}.` : '';
   });
@@ -180,16 +228,43 @@ export class ClassSettings {
     this.draft.update((draft) => ({ ...draft, priorities }));
   }
 
+  /** A new criterion comes before the last one, so that it changes little */
+  protected toggle(id: Priority, isActive: boolean) {
+    this.draft.update((draft) => {
+      const others = draft.priorities.filter((one) => one !== id);
+      const priorities = isActive
+        ? [...others.slice(0, -1), id, ...others.slice(-1)]
+        : others;
+      return { ...draft, priorities };
+    });
+  }
+
+  protected direct(id: Priority, way: string | null) {
+    if (!isTrait(id)) return;
+    this.draft.update((draft) => {
+      const others = draft.gathered.filter((one) => one !== id);
+      return {
+        ...draft,
+        gathered: way === 'gather' ? [...others, id] : others,
+      };
+    });
+  }
+
+  protected choosePlans(planTypes: Draft['planTypes']) {
+    this.draft.update((draft) => ({ ...draft, planTypes }));
+  }
+
   protected ask(isByHand: boolean) {
     if (this.lack()) return;
-    const { sizes, maxElectives, where, priorities } = this.draft();
+    const { sizes, where, ...draft } = this.draft();
     const rules = Object.entries(where).flatMap(([subjectId, one]) => {
       if (one.choice === FREE) return [];
-      const isFixed = one.choice === FIXED;
+      const isSpread = one.choice === SPREAD;
       return {
         subjectId,
-        classIds: isFixed ? one.classIds : [],
-        maxClasses: isFixed ? null : Number(one.choice),
+        classIds: one.choice === FIXED ? one.classIds : [],
+        maxClasses: Number(one.choice) || null,
+        isSpread,
       };
     });
     const classes = Object.entries(sizes).map(([classId, maxSize]) => ({
@@ -197,7 +272,7 @@ export class ClassSettings {
       maxSize: maxSize!,
     }));
     this.asked.emit({
-      setting: { classes, rules, maxElectives, priorities },
+      setting: { classes, rules, ...draft },
       isByHand,
     });
   }
