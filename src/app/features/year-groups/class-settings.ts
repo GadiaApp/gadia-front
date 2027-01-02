@@ -22,6 +22,7 @@ import {
 
 import { counted } from '@shared/texts';
 
+import { ClassTrainings } from './class-trainings';
 import { Classes, OptionRule, Priority, PRIORITY_TEXTS } from './class-texts';
 import { byText } from './group-texts';
 import { GroupsStore } from './groups-store';
@@ -77,6 +78,7 @@ const choiceOf = (rule?: OptionRule) => {
     AeSortableList,
     AeToggleTiles,
     AeWarning,
+    ClassTrainings,
   ],
   templateUrl: './class-settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

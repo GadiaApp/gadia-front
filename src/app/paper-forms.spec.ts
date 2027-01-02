@@ -435,6 +435,7 @@ describe('Forms on paper', () => {
     await go('/annee/preparer/groupes/voeux?annee=next&niveau=l1');
     await app.answer('/api/levels', LEVELS);
     await app.answer('/api/subjects', []);
+    await app.answer('/api/trainings', []);
     const known = { levelId: 'l1', subjectIds: ['arts', 'maths'] };
     await app.answer('/api/years/next/choices', [
       {

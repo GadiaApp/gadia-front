@@ -105,6 +105,8 @@ export const SPECIALITIES: Speciality[] = [
     created: 'Spécialité AMC',
     aliases: [
       'amc',
+      'llce amc',
+      'llcer amc',
       'anglais monde contemporain',
       'llcer anglais monde contemporain',
       'llce anglais monde contemporain',

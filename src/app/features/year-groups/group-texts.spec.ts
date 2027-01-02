@@ -7,7 +7,11 @@ import {
   Unplaced,
 } from './group-texts';
 
-const LEVELS = ['2de', '1re', 'Tle'].map((name) => ({ id: name, name }));
+const LEVELS = ['2de', '1re', 'Tle'].map((name) => ({
+  id: name,
+  name,
+  shortName: null,
+}));
 const pupil = (
   id: string,
   former: string | null,

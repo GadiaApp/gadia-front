@@ -49,6 +49,20 @@ export const PRIORITY_TEXTS: Record<Priority, { label: string; hint: string }> =
     },
   };
 
+/** The trainings that no class takes, with how many pupils they have */
+export function findHomeless(
+  pupils: Pick<Classes['pupils'][number], 'trainingId'>[],
+  trainingsOfClasses: string[][],
+) {
+  if (trainingsOfClasses.some((ids) => !ids.length)) return [];
+  const open = new Set(trainingsOfClasses.flat());
+  const counts = new Map<string, number>();
+  for (const { trainingId } of pupils)
+    if (trainingId && !open.has(trainingId))
+      counts.set(trainingId, (counts.get(trainingId) ?? 0) + 1);
+  return [...counts].map(([trainingId, count]) => ({ trainingId, count }));
+}
+
 export const placesOf = ({ pupils }: Pick<ClassPlan, 'pupils'>): Places =>
   new Map(pupils.map(({ id, classId }) => [id, classId]));
 

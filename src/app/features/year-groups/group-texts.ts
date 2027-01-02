@@ -24,6 +24,10 @@ const RARE = 2;
 export const pupilsOf = (pupils: PupilChoice[], id: string) =>
   pupils.filter(({ levelId }) => levelId === id);
 
+/** Whether a pupil has specialities to choose: the technological series decide of them */
+export const canChoose = ({ training }: PupilChoice) =>
+  training?.hasElectives ?? true;
+
 /** The level that the page opens on: the one with the most choices, or else the second one */
 export function firstLevel(pupils: PupilChoice[], levels: Level[]) {
   const counts = levels.map(

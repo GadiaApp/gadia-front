@@ -314,6 +314,44 @@ describe('School year', () => {
     expect(app.text()).toContain('Ce nom est déjà pris.');
   });
 
+  it('keeps the short name of a level', async () => {
+    await open();
+    await show();
+    await app.click('Renommer Première');
+    const short = app.element.querySelector<HTMLInputElement>(
+      '[aria-label="Nom court du niveau"]',
+    )!;
+    expect(short.value).toBe('1RE');
+    await app.click('Enregistrer');
+    expect(sent('/api/levels/l2', 'PATCH')).toEqual({
+      name: 'Première',
+      shortName: '1RE',
+    });
+  });
+
+  it('adds a technological series to a level', async () => {
+    await open();
+    await show();
+    await app.click('Formations de Première');
+    const next = {
+      id: 't1',
+      levelId: 'l3',
+      name: 'STI2D',
+      shortName: 'TSTI2D',
+      hasElectives: false,
+      isDefault: true,
+      nextId: null,
+    };
+    await app.answer('/api/trainings', [next]);
+    await app.click('STI2D');
+    expect(sent('/api/levels/l2/trainings', 'POST')).toEqual({
+      name: 'STI2D',
+      shortName: '1STI2D',
+      hasElectives: false,
+      nextId: 't1',
+    });
+  });
+
   it('puts a level back when its move is refused', async () => {
     await open();
     await show();
