@@ -354,6 +354,46 @@ describe('School year', () => {
     });
   });
 
+  it('says what a training offers', async () => {
+    await open();
+    await show();
+    await app.click('Formations de Première');
+    const general = {
+      id: 'g',
+      levelId: 'l2',
+      name: 'Générale',
+      shortName: null,
+      hasElectives: true,
+      isDefault: true,
+      nextId: null,
+      electiveIds: [],
+      optionIds: ['latin'],
+    };
+    await app.answer('/api/trainings', [general]);
+    await app.click('Matières proposées, Générale');
+    const subject = (id: string, name: string, isElective: boolean) => ({
+      id,
+      name,
+      shortName: name,
+      code: null,
+      colour: 1,
+      isActive: true,
+      isElective,
+      isGeneric: false,
+      wholeId: null,
+    });
+    await app.answer('/api/subjects', [
+      subject('maths', 'Spé maths', true),
+      subject('latin', 'Latin', false),
+    ]);
+    await app.click('Spé maths');
+    await app.click('Enregistrer les matières');
+    expect(sent('/api/trainings/g/offers', 'PUT')).toEqual({
+      electiveIds: ['maths'],
+      optionIds: ['latin'],
+    });
+  });
+
   it('puts a level back when its move is refused', async () => {
     await open();
     await show();

@@ -309,8 +309,17 @@ export class PupilChoices {
   private readonly followed = computed(
     () => new Set(this.store.pupils().flatMap(({ optionIds }) => optionIds)),
   );
+
+  /** What the trainings of the ticked pupils offer, even if nobody has it yet */
+  private readonly offeredOptions = computed(() => {
+    const ids = new Set(this.chosen().map(({ training }) => training?.id));
+    return this.store
+      .trainings()
+      .filter(({ id }) => ids.has(id))
+      .flatMap(({ optionIds }) => optionIds);
+  });
   protected readonly optionTiles = computed(() =>
-    [...this.followed()]
+    [...new Set([...this.followed(), ...this.offeredOptions()])]
       .map((id) => ({ value: id, label: this.store.subjectName(id) }))
       .sort((a, b) => byText(a.label, b.label)),
   );
@@ -322,6 +331,7 @@ export class PupilChoices {
           isActive &&
           !isElective &&
           !this.followed().has(id) &&
+          !this.offeredOptions().includes(id) &&
           (!wholeId || wholeId === id),
       )
       .sort((a, b) => byText(a.name, b.name)),
