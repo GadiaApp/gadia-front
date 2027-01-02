@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the tests of the former one
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -27,11 +32,18 @@ jobs:
       - run: bun run test
       - run: bun run build
 
-  e2e:
+  # Each half has its own school, in its own database
+  e2e-half:
     strategy:
       fail-fast: false
       matrix:
         project: [computer, phone, firefox, webkit]
+        half: [1, 2]
+        include:
+          - { project: computer, browser: chromium }
+          - { project: phone, browser: chromium }
+          - { project: firefox, browser: firefox }
+          - { project: webkit, browser: webkit }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -56,7 +68,8 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: bunx playwright install --with-deps chromium firefox webkit
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+        timeout-minutes: 10
       - name: Install Typst, which makes the letters
         run: |
           curl -sSfL -o "$RUNNER_TEMP/typst.tar.xz" \
@@ -64,14 +77,30 @@ jobs:
           echo "a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c  $RUNNER_TEMP/typst.tar.xz" | sha256sum -c
           tar -xJf "$RUNNER_TEMP/typst.tar.xz" -C "$RUNNER_TEMP" --strip-components 1
           echo "TYPST_PATH=$RUNNER_TEMP/typst" >> "$GITHUB_ENV"
-      - run: bun run e2e --project=${{ matrix.project }}
+      - run: bun run e2e --project=${{ matrix.project }} --shard=${{ matrix.half }}/2
         env:
           E2E_ALL: 1
           DB_PASSWORD: unused
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: end-to-end-traces-${{ matrix.project }}
+          name: end-to-end-traces-${{ matrix.project }}-${{ matrix.half }}
           path: .e2e/results
           include-hidden-files: true
           retention-days: 7
+
+  # The names that the rules of the repository ask for. Without "always", a failure would skip
+  # them, and GitHub takes a skipped check for a success.
+  e2e:
+    needs: e2e-half
+    if: always()
+    strategy:
+      matrix:
+        project: [computer, phone, firefox, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Both halves passed, in every browser
+        env:
+          RESULT: ${{ needs.e2e-half.result }}
+        run: test "$RESULT" = success
