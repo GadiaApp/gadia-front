@@ -39,6 +39,11 @@ jobs:
       matrix:
         project: [computer, phone, firefox, webkit]
         half: [1, 2]
+        include:
+          - { project: computer, browser: chromium }
+          - { project: phone, browser: chromium }
+          - { project: firefox, browser: firefox }
+          - { project: webkit, browser: webkit }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -63,7 +68,8 @@ jobs:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: bunx playwright install --with-deps chromium firefox webkit
+      - run: bunx playwright install --with-deps ${{ matrix.browser }}
+        timeout-minutes: 10
       - name: Install Typst, which makes the letters
         run: |
           curl -sSfL -o "$RUNNER_TEMP/typst.tar.xz" \

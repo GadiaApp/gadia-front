@@ -70,6 +70,7 @@ const FIELDS: Record<string, string> = {
   types: 'types de salle',
   subjects: 'spécialités',
   options: 'options',
+  training: 'formation',
 };
 
 /** As in the middle of a sentence */
@@ -133,6 +134,7 @@ export function describeItem({ subject, values }: Item): string[] {
     ...((subject === 'group' || subject === 'choice') && values.level
       ? [`Niveau : ${values.level}`]
       : []),
+    ...(values.training ? [`Formation : ${values.training.name}`] : []),
   ];
 }
 
@@ -240,6 +242,14 @@ const PROBLEMS: Record<string, [string, string]> = {
   LEVEL_UNKNOWN: [
     'Le niveau « % » n’existe pas',
     'Corrigez son nom dans le fichier.',
+  ],
+  TRAINING_UNKNOWN: [
+    'La formation « % » n’existe pas à ce niveau',
+    'Corrigez son nom, ou ajoutez-la dans « Année scolaire ».',
+  ],
+  TRAINING_WITHOUT_ELECTIVES: [
+    'La formation « % » n’a pas de spécialités au choix',
+    'Videz la colonne des spécialités, ou corrigez la formation.',
   ],
   PUPIL_UNKNOWN: [
     'L’élève « % » est introuvable',

@@ -37,6 +37,8 @@ import {
 
 import { Abilities } from '@core/abilities';
 import { ApiClient } from '@core/api-client';
+import { Done } from '@features/class-forms/enrolment-texts';
+import { LeaveSchool } from '@features/class-forms/leave-school';
 import { PaperWishes } from '@features/paper-forms/paper-wishes';
 import { SpecialityDrawer } from '@features/subjects/speciality-drawer';
 import { injectChange } from '@shared/change';
@@ -90,6 +92,7 @@ const MOST_AT_ONCE = 200;
     RouterLink,
     PaperWishes,
     SpecialityDrawer,
+    LeaveSchool,
   ],
   providers: [GroupsStore],
   templateUrl: './pupil-choices.html',
@@ -147,6 +150,8 @@ export class PupilChoices {
     this.chosen().filter((pupil) => !canChoose(pupil)),
   );
   protected readonly canChoose = canChoose;
+  protected readonly former = this.store.former;
+  protected readonly isLeaving = signal(false);
   protected readonly columns = computed<TableColumn[]>(() => [
     { key: 'name', label: 'Élève', width: '34%' },
     { key: 'class', label: 'Classe actuelle', width: '18%' },
@@ -399,6 +404,17 @@ export class PupilChoices {
       this.paper()?.load();
     });
   }
+
+  /** They leave every level, group and class of the year to come */
+  protected readonly finishDeparture = ({ text, undo }: Done) => {
+    this.isLeaving.set(false);
+    this.chosenIds.set([]);
+    this.toaster.show(text, {
+      tone: 'success',
+      action: undo && { label: 'Annuler', run: undo },
+    });
+    this.store.reload();
+  };
 
   /** Applies at once. What they had chosen goes away in a training without specialities */
   protected setTraining(trainingId: string | null) {

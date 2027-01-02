@@ -30,6 +30,8 @@ describe('core', () => {
   let page: jasmine.SpyObj<BrowserPage>;
 
   beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
     page = jasmine.createSpyObj<BrowserPage>('BrowserPage', ['open', 'reload']);
     TestBed.configureTestingModule({
       providers: [

@@ -89,6 +89,7 @@ const FIELD_NAMES: Record<string, string> = {
   subject: 'Matière',
   groupKind: 'Classe ou groupe : la sorte',
   level: 'Niveau',
+  training: 'Formation : générale, STI2D…',
   specialities: 'Spécialités',
   speciality1: 'Spécialité 1',
   speciality2: 'Spécialité 2',

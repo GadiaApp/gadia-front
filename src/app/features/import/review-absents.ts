@@ -102,7 +102,7 @@ const MANY = 10;
                   class="w-[10.5rem]"
                   [attr.aria-label]="'Dernier jour de ' + item.label"
                   [min]="item.values.since ?? ''"
-                  [max]="year().endsOn"
+                  [max]="item.values.lastDay ?? year().endsOn"
                   [value]="until"
                   (change)="
                     day.validity.valid &&
@@ -157,8 +157,12 @@ export class ReviewAbsents {
     return choice === 'keep' ? null : choice;
   }
 
-  /** The day of the file, or today, within their time in the class */
+  /**
+   * The last day of this year for somebody who does not come back the next one. Otherwise the day
+   * of the file, or today, within their time in the class.
+   */
   protected suggestDay({ values }: Item) {
+    if (values.lastDay) return values.lastDay;
     const { endsOn } = this.year();
     const startsOn = values.since ?? this.year().startsOn;
     const { leftOn } = values;
