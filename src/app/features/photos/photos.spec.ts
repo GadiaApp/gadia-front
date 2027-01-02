@@ -1,14 +1,18 @@
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Observable, of } from 'rxjs';
 
 import { Abilities } from '@core/abilities';
 import { ApiClient } from '@core/api-client';
 import { Proof } from '@core/proof';
+import { PageLayout } from '@shared/page-layout';
 
 import { ChildPhotos } from '../account/child-photos';
 import { ClassPhotos } from './class-photos';
 import { sortFiles } from './photo-texts';
 import { PupilPhoto } from './pupil-photo';
+import { StaffPhotos } from './staff-photos';
 
 const PHOTO = 'data:image/jpeg;base64,AAAA';
 
@@ -26,6 +30,7 @@ describe('Photos', () => {
     await TestBed.configureTestingModule({
       providers: [
         { provide: ApiClient, useValue: { call } },
+        provideRouter([]),
         { provide: Proof, useValue: proof },
         {
           provide: Abilities,
@@ -74,6 +79,64 @@ describe('Photos', () => {
     const element = await openClass(['photo.view', 'photo.change']);
     const button = element.querySelector('li button');
     expect(button?.getAttribute('aria-label')).toBe('Photo de Maxime Bouet');
+  });
+
+  it('shows the teachers of the class, with what they teach', async () => {
+    const people = [
+      {
+        id: 't',
+        firstName: 'Claire',
+        lastName: 'Petit',
+        photo: null,
+        subjects: ['Mathématiques', 'NSI'],
+      },
+    ];
+    await setUp({ 'photos.group': group, 'photos.team': { people } }, [
+      'photo.view',
+      'photo.change',
+    ]);
+    const page = TestBed.createComponent(ClassPhotos);
+    page.componentRef.setInput('groupId', 'g');
+    page.componentRef.setInput('heading', '2de B');
+    await page.whenStable();
+    const element = page.nativeElement as HTMLElement;
+    [...element.querySelectorAll('label')]
+      .find((one) => one.textContent?.includes('Équipe'))!
+      .click();
+    await page.whenStable();
+    const [teacher, ...others] = element.querySelectorAll('li');
+    expect(teacher.textContent).toContain('Mathématiques, NSI');
+    expect(teacher.querySelector('button')).toBeNull();
+    expect(others).toEqual([]);
+  });
+
+  const openStaff = async (rights: string[]) => {
+    const { pupils: people } = group;
+    await setUp({ 'photos.staff': { people } }, rights);
+    TestBed.overrideComponent(StaffPhotos, {
+      remove: { imports: [PageLayout] },
+      add: { schemas: [CUSTOM_ELEMENTS_SCHEMA] },
+    });
+    const page = TestBed.createComponent(StaffPhotos);
+    await page.whenStable();
+    return page.nativeElement as HTMLElement;
+  };
+
+  it('only lets the management export and change those of the staff', async () => {
+    const manager = await openStaff(['photo.view', 'photo.import']);
+    const links = [...manager.querySelectorAll('a[download]')];
+    expect(links.map((one) => one.getAttribute('href'))).toEqual(
+      ['pupils', 'teachers', 'staff'].map(
+        (kind) => `/api/photos/export?kind=${kind}`,
+      ),
+    );
+    expect(manager.querySelectorAll('li button').length).toBe(2);
+  });
+
+  it('only shows them to the others', async () => {
+    const teacher = await openStaff(['photo.view', 'photo.change']);
+    expect(teacher.querySelectorAll('li').length).toBe(2);
+    expect(teacher.querySelector('li button, a[download]')).toBeNull();
   });
 
   const openPupil = async (answer: object) => {

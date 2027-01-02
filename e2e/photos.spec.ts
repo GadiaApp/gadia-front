@@ -60,4 +60,12 @@ test('gives the photos to the pupils, then shows them by class', async ({
   await expect(
     window.getByRole('button', { name: 'Supprimer la photo' }),
   ).toBeVisible();
+
+  await page.goto('/trombinoscopes');
+  const staff = page.getByRole('list', { name: 'Trombinoscope' });
+  await expect(staff.getByRole('button').first()).toBeVisible();
+  await checkScreen(page);
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Exporter celles des élèves' }).click();
+  expect((await download).suggestedFilename()).toBe('photos.zip');
 });

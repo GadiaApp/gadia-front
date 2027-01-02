@@ -308,6 +308,15 @@ export const SCHOOL_PAGES: PageEntry[] = [
     isOpen: (abilities) => abilities.can('family_account.manage'),
   },
   {
+    address: '/trombinoscopes',
+    group: 'Personnes',
+    icon: 'student',
+    label: 'Trombinoscopes',
+    detail: 'Voyez les photos des professeurs et des personnels.',
+    button: 'Voir les photos',
+    isOpen: (abilities) => abilities.can('photo.view'),
+  },
+  {
     address: '/personnel',
     group: 'Personnes',
     icon: 'identification-badge',

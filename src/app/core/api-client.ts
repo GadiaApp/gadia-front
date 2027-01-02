@@ -410,6 +410,8 @@ const ROUTES = {
   'people.update_staff': ['PATCH', '/api/staff/people/:id'],
   'pupils.show': ['GET', '/api/pupils/:id'],
   'photos.group': ['GET', '/api/groups/:id/photos'],
+  'photos.team': ['GET', '/api/groups/:id/team-photos'],
+  'photos.staff': ['GET', '/api/staff-photos'],
   'photos.pupil': ['GET', '/api/pupils/:id/photo'],
   'photos.put': ['PUT', '/api/people/:id/photo'],
   'photos.remove': ['DELETE', '/api/people/:id/photo'],
