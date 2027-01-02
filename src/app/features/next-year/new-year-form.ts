@@ -23,7 +23,9 @@ import { ApiClient, Response } from '@core/api-client';
 import { SchoolYear, yearName } from '@core/school-years';
 import { injectChange } from '@shared/change';
 import { yearAfter } from '@shared/dates';
-import { counted, listed } from '@shared/texts';
+import { counted } from '@shared/texts';
+
+import { CopiedContent } from './copy-year';
 
 /** "2027–2028", from "2026-2027". Another name is left to the person. */
 function nameAfter({ name }: SchoolYear) {
@@ -34,7 +36,7 @@ function nameAfter({ name }: SchoolYear) {
 /** What the page does once the year exists */
 export interface NewYear {
   id: string;
-  copy: { withCourses: boolean } | null;
+  copy: CopiedContent | null;
 }
 
 /**
@@ -100,13 +102,20 @@ export interface NewYear {
         </legend>
         <ae-checkbox
           class="py-2"
-          label="Classes et groupes"
+          label="Classes"
           [hint]="places()"
           [value]="withClasses()"
           (valueChange)="withClasses.set(!!$event)"
         />
         <div class="pl-7">
           @if (withClasses()) {
+            <ae-checkbox
+              class="py-2"
+              label="Groupes"
+              [hint]="groups()"
+              [value]="withGroups()"
+              (valueChange)="withGroups.set(!!$event)"
+            />
             <ae-checkbox
               class="py-2"
               label="Enseignements"
@@ -116,8 +125,8 @@ export interface NewYear {
             />
           } @else {
             <p class="ae-ui ae-muted flex min-h-[60px] items-center gap-2">
-              <ae-icon name="info" />Les enseignements se recopient avec les
-              classes. Cochez d’abord « Classes et groupes ».
+              <ae-icon name="info" />Les groupes et les enseignements se
+              recopient avec les classes. Cochez d’abord « Classes ».
             </p>
           }
         </div>
@@ -176,18 +185,27 @@ export class NewYearForm {
     yearAfter(this.former().endsOn),
   );
   protected readonly withClasses = signal(true);
+  protected readonly withGroups = signal(true);
   protected readonly withCourses = signal(true);
 
   protected readonly places = computed(() => {
     const content = this.content();
     if (!content) return 'Vides';
-    const parts = [
-      ...(content.classes ? [counted(content.classes, 'classe')] : []),
-      ...(content.groups ? [counted(content.groups, 'groupe')] : []),
-    ];
-    return parts.length ? `${listed(parts)}, vides` : 'Aucune classe';
+    return content.classes
+      ? `${counted(content.classes, 'classe')}, ${content.classes > 1 ? 'vides' : 'vide'}`
+      : 'Aucune classe';
+  });
+  protected readonly groups = computed(() => {
+    const content = this.content();
+    const advice =
+      'Décochez si Gadia doit les proposer d’après les vœux des élèves.';
+    return content
+      ? `${content.groups ? counted(content.groups, 'groupe') : 'Aucun groupe'}. ${advice}`
+      : advice;
   });
   protected readonly courses = computed(() => {
+    if (!this.withGroups())
+      return 'Ceux des classes entières seulement, avec leur matière et leur durée';
     const content = this.content();
     return content
       ? `${counted(content.courses, 'enseignement')}, avec leur matière et leur durée`
@@ -203,7 +221,7 @@ export class NewYearForm {
     if (endsOn < startsOn)
       return this.change.problem.set('Le dernier jour est avant le premier.');
     const copy = this.withClasses()
-      ? { withCourses: this.withCourses() }
+      ? { withGroups: this.withGroups(), withCourses: this.withCourses() }
       : null;
     this.change.send(
       this.api.call('school_years.create', {
